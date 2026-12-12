@@ -140,6 +140,23 @@
     visibility: visible;
   }
 
+  /* Wireless Tripod Remote Viewfinder Image */
+  #remoteCam {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    display: none;
+    background: #000;
+    z-index: 0;
+    transform: scaleX(-1) translateZ(0);
+    pointer-events: none;
+  }
+  body.remote-cam #remoteCam { display: block; }
+  body.remote-cam #cam { display: none !important; }
+
   #camScrim {
     position: absolute;
     inset: 0;
@@ -826,6 +843,208 @@
     background: var(--brass-dim);
     border-color: var(--brass);
     color: var(--brass-hi);
+  }
+
+  .dock-btn.studio-opt {
+    border-color: rgba(148, 179, 209, 0.26);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink-soft);
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .dock-btn.studio-opt:hover {
+    border-color: var(--cyan);
+    color: var(--ink);
+    background: rgba(56, 217, 207, 0.1);
+  }
+  .dock-btn.studio-opt.armed {
+    border-color: var(--cyan);
+    background: linear-gradient(180deg, rgba(56, 217, 207, 0.24), rgba(18, 92, 96, 0.4));
+    color: #fff;
+    box-shadow: 0 0 16px rgba(56, 217, 207, 0.26);
+  }
+
+  /* QR Pairing Modal Layout */
+  .pair-grid {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .pair-grid { grid-template-columns: 1fr; justify-items: center; }
+  }
+  .qr-box {
+    width: 200px;
+    height: 200px;
+    padding: 10px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qr-box svg { width: 100%; height: 100%; display: block; }
+  .pair-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+  .pair-status-pill.ready {
+    background: rgba(56, 217, 207, 0.16);
+    border-color: var(--cyan);
+    color: var(--cyan-hi);
+  }
+  .pair-url-box {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--brass-hi);
+    word-break: break-all;
+    user-select: all;
+    -webkit-user-select: all;
+  }
+
+  /* =========================================================
+     TRIPOD CAMERA UNIT MODE (Phone on Tripod: ?pair=XXXX)
+     ========================================================= */
+  #tripodRig {
+    position: absolute;
+    inset: 0;
+    z-index: 200;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #04070c;
+    overflow: hidden;
+  }
+  body.tripod-unit #tripodRig { display: flex; }
+  body.tripod-unit #stage,
+  body.tripod-unit #topBar,
+  body.tripod-unit #topHudArea,
+  body.tripod-unit #bottomDock,
+  body.tripod-unit #settingsDrawer {
+    display: none !important;
+  }
+  #tripodVideo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    background: #000;
+  }
+  #tripodVideo.front { transform: scaleX(-1); }
+  #tripodTally {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border: 0 solid var(--crimson);
+    transition: border-width 0.12s ease;
+  }
+  body.tripod-rec #tripodTally {
+    border-width: 8px;
+    box-shadow: inset 0 0 36px rgba(239, 68, 68, 0.65);
+  }
+  .tr-top {
+    position: relative;
+    z-index: 5;
+    padding: calc(var(--sat) + 10px) calc(var(--sar) + 14px) 10px calc(var(--sal) + 14px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: linear-gradient(180deg, rgba(6, 10, 17, 0.88), rgba(6, 10, 17, 0));
+  }
+  .tr-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(10, 16, 25, 0.88);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .tr-badge.live { border-color: var(--cyan); color: var(--cyan-hi); }
+  .tr-badge.onair {
+    background: rgba(220, 38, 38, 0.92);
+    border-color: #fca5a5;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  .tr-center {
+    position: relative;
+    z-index: 5;
+    margin: auto;
+    padding: 20px;
+    max-width: 420px;
+    width: calc(100% - 28px);
+  }
+  .tr-card {
+    padding: 20px;
+    border-radius: 20px;
+    background: rgba(12, 20, 32, 0.95);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: center;
+  }
+  .tr-bottom {
+    position: relative;
+    z-index: 5;
+    padding: 12px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(0deg, rgba(6, 10, 17, 0.92), rgba(6, 10, 17, 0));
+  }
+  .tr-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .tr-upload-box {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(11, 19, 30, 0.94);
+    border: 1px solid rgba(56, 217, 207, 0.45);
+  }
+  .tr-upload-box.show { display: flex; }
+  .tr-prog-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .tr-prog-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--brass-hi));
+    transition: width 0.15s ease;
   }
 
   .dock-sep {
@@ -1608,6 +1827,7 @@
   <!-- ==================== STAGE ==================== -->
   <main id="stage" aria-label="Teleprompter reading stage">
     <video id="cam" autoplay playsinline webkit-playsinline muted></video>
+    <img id="remoteCam" alt="Wireless tripod camera viewfinder">
     <div id="camScrim"></div>
     <div id="scroller"><div id="text"></div></div>
     <div id="focusMask"></div>
@@ -1742,6 +1962,18 @@
     <button class="dock-btn rec" id="recBtn" title="Camera preview & video recording" aria-label="Record video">
       <span class="dot"></span>
       <span class="lbl" id="recLbl">Record</span>
+    </button>
+
+    <!-- Wireless Tripod Camera Pairing (Desktop) -->
+    <button class="dock-btn studio-opt desktop-only" id="tripodBtn" title="Pair wireless phone on a tripod as your camera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="15" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M12 17v5"/><path d="M8 22l4-5 4 5"/></svg>
+      <span class="lbl" id="tripodBtnLbl">Tripod</span>
+    </button>
+
+    <!-- Dual Screen Capture Toggle (Desktop) -->
+    <button class="dock-btn studio-opt desktop-only" id="screenBtn" title="Capture a display or app window as a second synced video file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span class="lbl" id="screenBtnLbl">+ Screen</span>
     </button>
 
     <div class="dock-sep desktop-only"></div>
@@ -1883,6 +2115,7 @@
         <button class="chip-toggle" id="chipFocusMask">Focus Mask</button>
         <button class="chip-toggle" id="chipMirrorH">Mirror H</button>
         <button class="chip-toggle" id="chipMirrorV">Flip V</button>
+        <button class="chip-toggle on" id="chipSyncBeep" title="Play a short audible clapper chirp at take start for 1-click Premiere/Final Cut audio sync">Sync Beep</button>
         <button class="chip-toggle" id="chipTop">↺ Back to Top</button>
         <button class="chip-toggle" id="chipEditScript">✎ Edit Script</button>
       </div>
@@ -1997,6 +2230,89 @@
       <div class="modal-foot">
         <span class="hint-text">Architect Teleprompter</span>
         <button class="btn-act gold" data-close-modal="helpModal">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WIRELESS TRIPOD PAIRING MODAL ==================== -->
+  <div class="modal-backdrop" id="pairModal" role="dialog" aria-modal="true" aria-label="Pair wireless tripod phone">
+    <div class="modal-card" style="max-width:600px;">
+      <div class="modal-head">
+        <h2>Wireless Tripod Camera</h2>
+        <button class="close-x" data-close-modal="pairModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="pairModalBody">
+        <div id="pairServerMissing" style="display:none;" class="section-box">
+          <strong style="color:var(--brass-hi); font-size:14px;">Start the Local Studio Server to Pair Your Phone</strong>
+          <p class="hint-text">Double-click <strong>Start Architect Studio.command</strong> inside your Architect Teleprompter folder (or run <code>node studio-server.js</code>). It creates the encrypted local Wi-Fi bridge required by iPhone &amp; Android cameras.</p>
+        </div>
+
+        <div id="pairActiveWrap" style="display:none; flex-direction:column; gap:14px;">
+          <div class="pair-grid">
+            <div class="qr-box" id="pairQrBox" aria-label="Scan QR code with your tripod phone"></div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div>
+                <span class="pair-status-pill" id="pairStatusPill">Waiting for phone to scan…</span>
+              </div>
+              <p class="hint-text">1. Connect your phone &amp; Mac to the same Wi-Fi.<br>2. Scan this QR code with your phone's Camera app.<br>3. First time on iPhone: tap <em>Show Details → Visit This Website</em>, then tap <strong>Arm Tripod Camera</strong>.</p>
+              <div class="pair-url-box" id="pairUrlText"></div>
+            </div>
+          </div>
+          <div class="section-box" style="padding:10px 12px;">
+            <span class="hint-text">Need permanent zero-warning iOS certificate trust? Open <strong id="pairSetupUrl" style="color:var(--cyan-hi);"></strong> in Safari on your iPhone once.</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-act danger" id="unpairTripodBtn" style="display:none;">Disconnect Tripod</button>
+        <span class="hint-text" id="pairTakesDirNote">Files save straight to ./takes/</span>
+        <button class="btn-act gold" data-close-modal="pairModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TRIPOD CAMERA UNIT FULL-SCREEN RIG ==================== -->
+  <div id="tripodRig" aria-label="Tripod camera unit">
+    <video id="tripodVideo" autoplay playsinline webkit-playsinline muted></video>
+    <div id="tripodTally"></div>
+
+    <div class="tr-top">
+      <span class="tr-badge" id="trConnBadge">○ Connecting to Monitor…</span>
+      <span class="tr-badge" id="trSpecBadge">Standby</span>
+      <span class="tr-badge onair" id="trRecBadge" style="display:none;">● REC <span id="trRecTime">0:00</span></span>
+    </div>
+
+    <div class="tr-center" id="trCenterWrap">
+      <div class="tr-card" id="trArmCard">
+        <div style="font-size:12px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; color:var(--brass-hi);">Architect Tripod Camera</div>
+        <p class="hint-text" id="trArmDesc">Mount your phone on the tripod. Your monitor will receive a live framing viewfinder and trigger full-resolution local recording here.</p>
+        <button class="btn-act gold" id="trArmRearBtn" style="min-height:48px; height:auto; padding:10px 14px; font-size:14px;">🎥 Arm Rear Camera (Best Quality)</button>
+        <button class="btn-act cyan" id="trArmFrontBtn" style="min-height:44px; height:auto; padding:8px 14px;">🤳 Arm Front Selfie Camera</button>
+        <a class="btn-act" id="trSetupLink" href="/setup" style="display:none;">Open HTTPS Certificate Helper</a>
+      </div>
+    </div>
+
+    <div class="tr-bottom">
+      <div class="tr-upload-box" id="trUploadBox">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; font-weight:700;">
+          <span id="trUploadStatus">Sending take to Mac…</span>
+          <span id="trUploadPct" style="color:var(--brass-hi); font-variant-numeric:tabular-nums;">0%</span>
+        </div>
+        <div class="tr-prog-bar"><div class="tr-prog-fill" id="trUploadFill"></div></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <button class="btn-act" id="trRetryUploadBtn" style="display:none; height:34px; font-size:12px;">↻ Retry Send to Mac</button>
+          <a class="btn-act gold" id="trLocalSaveBtn" href="#" download="architect-tripod-take.mp4" style="height:34px; font-size:12px;">⬇ Save Copy on Phone</a>
+        </div>
+      </div>
+
+      <div class="tr-controls" id="trLiveControls" style="display:none;">
+        <button class="cam-btn" id="trFlipBtn">Flip Lens</button>
+        <button class="cam-btn" id="trQualBtn">1080p</button>
+        <label id="trZoomWrap" style="display:none; align-items:center; gap:6px; padding:0 10px; height:36px; border-radius:10px; background:rgba(10,16,25,.85); border:1px solid var(--border); font-size:12px; font-weight:700; color:var(--cyan-hi);">
+          <span id="trZoomVal">1.0×</span>
+          <input type="range" id="trZoomIn" min="1" max="4" step="0.1" value="1" style="width:96px; accent-color:var(--cyan);">
+        </label>
+        <button class="btn-act danger" id="trStopTakeBtn" style="display:none; height:38px;">■ Stop Recording</button>
       </div>
     </div>
   </div>
@@ -2181,7 +2497,8 @@ When you're ready, press Record to frame your shot and capture crisp takes on de
     voiceLang: storeGet('archVoiceLang', 'auto'),
     voiceSens: parseInt(storeGet('archVoiceSens', '65'), 10),
     scrimLevel: parseInt(storeGet('archScrim', '1'), 10), // 0=35%, 1=55%, 2=78%
-    camQuality: ['720', '1080', '2160'].includes(storeGet('archCamQuality', '1080')) ? storeGet('archCamQuality', '1080') : '1080'
+    camQuality: ['720', '1080', '2160'].includes(storeGet('archCamQuality', '1080')) ? storeGet('archCamQuality', '1080') : '1080',
+    syncBeep: storeGet('archSyncBeep', '1') !== '0'
   };
 
   const CAM_QUALITY_PRESETS = {
@@ -2470,6 +2787,8 @@ Let's dive right in.`;
     document.getElementById('chipMirrorH').classList.toggle('on', state.mirrorH);
     document.getElementById('chipMirrorV').classList.toggle('on', state.mirrorV);
     document.getElementById('chipFocusMask').classList.toggle('on', state.focusMask);
+    const chipSyncBeep = document.getElementById('chipSyncBeep');
+    if (chipSyncBeep) chipSyncBeep.classList.toggle('on', state.syncBeep);
 
     document.querySelectorAll('#countdownGroup .seg-btn').forEach(b => {
       b.classList.toggle('active', parseInt(b.dataset.cd, 10) === state.countdown);
@@ -3531,35 +3850,577 @@ Let's dive right in.`;
     return '';
   }
 
-  function beginRecordingTake() {
-    if (!camStream) { closeCamera(); return; }
-    const vTrack = camStream.getVideoTracks()[0];
-    const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
-    const actualW = vSet.width || 0;
-    const actualH = vSet.height || 0;
-    const is4K = Math.max(actualW, actualH) >= 3200 || Math.min(actualW, actualH) >= 1800;
-    const isHD1080 = !is4K && Math.min(actualW, actualH) >= 900;
-    const mime = pickVideoMime(is4K);
-    const recOpts = {
-      videoBitsPerSecond: is4K ? 12000000 : (isHD1080 ? 5000000 : 3000000),
-      audioBitsPerSecond: 128000
-    };
-    if (mime) recOpts.mimeType = mime;
+  /* =========================================================
+     STUDIO SYNC BEEP, WIRELESS TRIPOD HOST & DUAL SCREEN CAPTURE
+     ========================================================= */
+  const pairModal = document.getElementById('pairModal');
+  const remoteCamImg = document.getElementById('remoteCam');
+  const tripodBtn = document.getElementById('tripodBtn');
+  const tripodBtnLbl = document.getElementById('tripodBtnLbl');
+  const screenBtn = document.getElementById('screenBtn');
+  const screenBtnLbl = document.getElementById('screenBtnLbl');
 
-    recChunks = [];
+  let studioServerAvailable = false;
+  let localTakeSeq = 0;
+  let activeTakeNum = 1;
+  let activeTakeTag = 'T001';
+  let syncBeepTimer = null;
+
+  const remoteTripod = {
+    room: '',
+    hostToken: '',
+    pairUrl: '',
+    setupUrl: '',
+    es: null,
+    connected: false,
+    armed: false,
+    recording: false,
+    facing: 'environment',
+    resTag: '1080p',
+    fps: 30,
+    frameLoading: false,
+    pendingSeq: 0
+  };
+
+  let screenRawStream = null;
+  let screenMicStream = null;
+  let screenAudioCtx = null;
+  let screenCompositeStream = null;
+  let screenRecorder = null;
+  let screenChunks = [];
+  let screenArmed = false;
+
+  // Probe whether studio-server.js is serving this page
+  fetch('/api/ping', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(info => {
+      if (info && info.studioServer) {
+        studioServerAvailable = true;
+      }
+    })
+    .catch(() => {});
+
+  function playSyncChirp() {
+    if (!state.syncBeep) return;
     try {
-      recorder = new MediaRecorder(camStream, recOpts);
-    } catch (e) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1046.5, ctx.currentTime); // Clean C6 clapper tone
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + 0.008);
+      gain.gain.setValueAtTime(0.28, ctx.currentTime + 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.072);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.078);
+      setTimeout(() => ctx.close().catch(() => {}), 200);
+    } catch (e) {}
+  }
+
+  async function allocateTakeNumber() {
+    if (studioServerAvailable) {
       try {
-        recorder = new MediaRecorder(camStream, mime ? { mimeType: mime } : undefined);
-      } catch (e2) {
-        recorder = new MediaRecorder(camStream);
+        const res = await fetch('/api/next-take', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(remoteTripod.room ? { room: remoteTripod.room, token: remoteTripod.hostToken } : {})
+        });
+        if (res.ok) {
+          const d = await res.json();
+          activeTakeNum = d.takeNum;
+          activeTakeTag = d.tag;
+          return d;
+        }
+      } catch (e) {}
+    }
+    localTakeSeq++;
+    activeTakeNum = localTakeSeq;
+    activeTakeTag = 'T' + String(localTakeSeq).padStart(3, '0');
+    return { takeNum: activeTakeNum, tag: activeTakeTag };
+  }
+
+  async function uploadBlobToStudioServer(blob, opts) {
+    if (!studioServerAvailable) return null;
+    try {
+      const params = new URLSearchParams({
+        takeNum: String(opts.takeNum || activeTakeNum || 1),
+        kind: opts.kind || 'camera',
+        res: opts.res || '1080p',
+        ext: opts.ext || 'mp4',
+        ms: String(opts.ms || 0)
+      });
+      if (remoteTripod.room && remoteTripod.hostToken) {
+        params.set('room', remoteTripod.room);
+        params.set('role', 'host');
+        params.set('token', remoteTripod.hostToken);
+      }
+      const res = await fetch('/api/upload?' + params.toString(), {
+        method: 'POST',
+        body: blob
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return data.take || null;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function refreshReadyLabel() {
+    if (camState === 'recording') return;
+    const hasCam = !!(camStream || remoteTripod.armed);
+    if (hasCam && screenArmed) {
+      camState = 'preview';
+      setRecButtonState('preview', 'Start Dual Take');
+    } else if (remoteTripod.armed) {
+      camState = 'preview';
+      setRecButtonState('preview', 'Start Tripod Take');
+    } else if (camStream) {
+      camState = 'preview';
+      setRecButtonState('preview', 'Start Take');
+    } else if (screenArmed) {
+      camState = 'preview';
+      setRecButtonState('preview', 'Start Screen Take');
+    } else {
+      camState = 'off';
+      setRecButtonState('off', 'Record');
+    }
+  }
+
+  function sendHostSignal(type, payload = {}) {
+    if (!remoteTripod.room || !remoteTripod.hostToken) return Promise.resolve(false);
+    return fetch('/api/signal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        room: remoteTripod.room,
+        role: 'host',
+        token: remoteTripod.hostToken,
+        type,
+        payload
+      })
+    }).then(r => r.ok).catch(() => false);
+  }
+
+  function pullRemoteViewfinderFrame(seq) {
+    if (!remoteTripod.room || camState === 'recording') return;
+    if (remoteTripod.frameLoading) {
+      remoteTripod.pendingSeq = seq;
+      return;
+    }
+    remoteTripod.frameLoading = true;
+    const url = `/api/frame?room=${encodeURIComponent(remoteTripod.room)}&token=${encodeURIComponent(remoteTripod.hostToken)}&s=${seq}`;
+    const loader = new Image();
+    loader.onload = () => {
+      remoteCamImg.src = url;
+      remoteTripod.frameLoading = false;
+      if (remoteTripod.pendingSeq > seq) {
+        const next = remoteTripod.pendingSeq;
+        remoteTripod.pendingSeq = 0;
+        pullRemoteViewfinderFrame(next);
+      }
+    };
+    loader.onerror = () => {
+      remoteTripod.frameLoading = false;
+    };
+    loader.src = url;
+  }
+
+  function updatePairModalStatus() {
+    const pill = document.getElementById('pairStatusPill');
+    const unpairBtn = document.getElementById('unpairTripodBtn');
+    if (!pill) return;
+    unpairBtn.style.display = remoteTripod.room ? 'inline-flex' : 'none';
+    if (remoteTripod.armed) {
+      pill.textContent = `✓ Tripod Ready · ${remoteTripod.resTag} · ${remoteTripod.fps}fps (${remoteTripod.facing === 'user' ? 'Front' : 'Rear'})`;
+      pill.classList.add('ready');
+      tripodBtn.classList.add('armed');
+      tripodBtnLbl.textContent = 'Tripod · Ready';
+    } else if (remoteTripod.connected) {
+      pill.textContent = 'Phone connected — tap "Arm Camera" on phone';
+      pill.classList.add('ready');
+      tripodBtn.classList.add('armed');
+      tripodBtnLbl.textContent = 'Tripod · Linked';
+    } else {
+      pill.textContent = remoteTripod.room ? `Room ${remoteTripod.room} · Waiting for phone scan…` : 'Waiting for phone…';
+      pill.classList.remove('ready');
+      tripodBtn.classList.remove('armed');
+      tripodBtnLbl.textContent = 'Tripod';
+    }
+  }
+
+  function applyRemoteTripodVisualState() {
+    if (remoteTripod.armed) {
+      // Close local webcam if open so remote viewfinder owns the stage
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+        camEl.srcObject = null;
+      }
+      bodyEl.classList.add('camon', 'remote-cam');
+      zoomWrap.style.display = 'none';
+      flipCamLbl.textContent = remoteTripod.facing === 'user' ? 'Phone Front' : 'Phone Rear';
+      liveCamResTag = remoteTripod.resTag || '1080p';
+      liveCamQualLabel = `${liveCamResTag} · ${remoteTripod.fps || 30}fps`;
+      const camQualLbl = document.getElementById('camQualLbl');
+      if (camQualLbl) camQualLbl.textContent = liveCamQualLabel;
+    } else {
+      bodyEl.classList.remove('remote-cam');
+      remoteCamImg.removeAttribute('src');
+      if (!camStream) {
+        bodyEl.classList.remove('camon');
+        liveCamQualLabel = '';
       }
     }
-    recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
-    recorder.onstop = onTakeFinished;
-    // Start WITHOUT a short timeslice (no 250ms forced chunk flushes / keyframe stalls!)
-    recorder.start();
+    updatePairModalStatus();
+    refreshReadyLabel();
+    applyVisualSettings();
+  }
+
+  async function openTripodPairingModal() {
+    openModal(pairModal);
+    const missingBox = document.getElementById('pairServerMissing');
+    const activeWrap = document.getElementById('pairActiveWrap');
+
+    // Re-probe server in case it was just started
+    try {
+      const ping = await fetch('/api/ping', { cache: 'no-store' });
+      if (ping.ok) {
+        const d = await ping.json();
+        studioServerAvailable = !!d.studioServer;
+      }
+    } catch (e) {}
+
+    if (!studioServerAvailable) {
+      missingBox.style.display = 'flex';
+      activeWrap.style.display = 'none';
+      return;
+    }
+
+    missingBox.style.display = 'none';
+    activeWrap.style.display = 'flex';
+
+    if (!remoteTripod.room) {
+      try {
+        const res = await fetch('/api/room', { method: 'POST' });
+        if (!res.ok) throw new Error('Room creation failed');
+        const data = await res.json();
+        remoteTripod.room = data.room;
+        remoteTripod.hostToken = data.hostToken;
+        remoteTripod.pairUrl = data.pairUrl;
+        remoteTripod.setupUrl = data.setupUrl;
+
+        document.getElementById('pairQrBox').innerHTML = data.qrSvg;
+        document.getElementById('pairUrlText').textContent = data.pairUrl;
+        document.getElementById('pairSetupUrl').textContent = data.setupUrl;
+
+        connectHostSse();
+      } catch (e) {
+        showToast('Could not start pairing session — make sure you opened http://127.0.0.1:8765 on your Mac.');
+      }
+    }
+    updatePairModalStatus();
+  }
+
+  function connectHostSse() {
+    if (remoteTripod.es) {
+      try { remoteTripod.es.close(); } catch (e) {}
+    }
+    const url = `/api/events?room=${encodeURIComponent(remoteTripod.room)}&role=host&token=${encodeURIComponent(remoteTripod.hostToken)}`;
+    const es = new EventSource(url);
+    remoteTripod.es = es;
+
+    es.addEventListener('connected', (ev) => {
+      try {
+        const d = JSON.parse(ev.data);
+        remoteTripod.connected = !!d.camConnected;
+        if (d.camInfo && d.camInfo.armed) {
+          Object.assign(remoteTripod, d.camInfo, { armed: true });
+        }
+        applyRemoteTripodVisualState();
+      } catch (e) {}
+    });
+
+    es.addEventListener('peer_status', (ev) => {
+      try {
+        const d = JSON.parse(ev.data);
+        if (d.role === 'cam') {
+          remoteTripod.connected = !!d.connected;
+          if (!d.connected) {
+            remoteTripod.armed = false;
+            remoteTripod.recording = false;
+            showToast('Tripod phone disconnected.');
+          } else {
+            showToast('Tripod phone connected — tap Arm Camera on your phone.');
+          }
+          applyRemoteTripodVisualState();
+        }
+      } catch (e) {}
+    });
+
+    es.addEventListener('signal', (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        const p = msg.payload || {};
+        if (msg.type === 'cam_info') {
+          const wasArmed = remoteTripod.armed;
+          remoteTripod.connected = true;
+          remoteTripod.armed = !!p.armed;
+          remoteTripod.facing = p.facing || 'environment';
+          remoteTripod.resTag = p.resTag || '1080p';
+          remoteTripod.fps = p.fps || 30;
+          applyRemoteTripodVisualState();
+          if (!wasArmed && remoteTripod.armed) {
+            closeModal(pairModal);
+            showToast(`Tripod armed (${remoteTripod.resTag} · ${remoteTripod.fps}fps) — live viewfinder active!`);
+          }
+        } else if (msg.type === 'cam_rec_started') {
+          remoteTripod.recording = true;
+          clearTimeout(syncBeepTimer);
+          // Fire audible clapper beep now that both recorders are actively rolling!
+          setTimeout(() => playSyncChirp(), 65);
+        } else if (msg.type === 'cam_stopped_take') {
+          remoteTripod.recording = false;
+          if (camState === 'recording') stopRecordingTake(true);
+        } else if (msg.type === 'cam_upload_progress') {
+          if (p.pct < 100) {
+            recLbl.textContent = `Sync ${p.pct}%`;
+          }
+        }
+      } catch (e) {}
+    });
+
+    es.addEventListener('frame', (ev) => {
+      try {
+        const d = JSON.parse(ev.data);
+        pullRemoteViewfinderFrame(d.seq);
+      } catch (e) {}
+    });
+
+    es.addEventListener('take_saved', (ev) => {
+      try {
+        const info = JSON.parse(ev.data);
+        // Only auto-insert camera uploads from the Tripod Phone (host uploads add themselves directly)
+        if (info.kind === 'camera') {
+          const take = {
+            id: Date.now() + Math.random(),
+            tag: info.tag,
+            kindLabel: 'Tripod Cam',
+            url: info.url,
+            dlUrl: info.url + '?dl=1',
+            ext: info.ext,
+            res: info.res,
+            ms: info.ms,
+            saved: true,
+            diskFileName: info.fileName,
+            when: info.when,
+            name: info.fileName
+          };
+          takes.push(take);
+          updateTakesBadge();
+          refreshReadyLabel();
+          showToast(`✓ ${info.fileName} received & saved in ./takes/!`);
+        }
+      } catch (e) {}
+    });
+  }
+
+  function disconnectTripod() {
+    if (camState === 'recording') return;
+    sendHostSignal('host_disconnect', {});
+    if (remoteTripod.es) {
+      try { remoteTripod.es.close(); } catch (e) {}
+      remoteTripod.es = null;
+    }
+    remoteTripod.room = '';
+    remoteTripod.hostToken = '';
+    remoteTripod.connected = false;
+    remoteTripod.armed = false;
+    remoteTripod.recording = false;
+    applyRemoteTripodVisualState();
+    closeModal(pairModal);
+    showToast('Disconnected wireless tripod.');
+  }
+
+  /* ---------- Desktop Screen Capture (+ Scratch Audio for Waveform Sync) ---------- */
+  async function armScreenCapture() {
+    if (camState === 'recording') return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      showToast('Screen capture is not supported in this browser.');
+      return;
+    }
+    showToast('Select the app window, slides, or second monitor to capture (avoid picking this prompter tab).', 4200);
+    try {
+      screenRawStream = await navigator.mediaDevices.getDisplayMedia({
+        video: {
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { ideal: 30, max: 30 }
+        },
+        audio: true
+      });
+
+      const vTrack = screenRawStream.getVideoTracks()[0];
+      if (!vTrack) throw new Error('No screen video track');
+      if ('contentHint' in vTrack) {
+        try { vTrack.contentHint = 'detail'; } catch (e) {}
+      }
+      vTrack.addEventListener('ended', () => {
+        if (camState === 'recording' && screenRecorder && screenRecorder.state === 'recording') {
+          stopRecordingTake();
+        }
+        disarmScreenCapture(true);
+      });
+
+      // Build composite stream mixing any display audio + Mac scratch mic audio for 1-click Premiere waveform sync!
+      const AC = window.AudioContext || window.webkitAudioContext;
+      let mixedAudioTrack = null;
+      if (AC) {
+        try {
+          screenAudioCtx = new AC();
+          const dest = screenAudioCtx.createMediaStreamDestination();
+          let connectedAny = false;
+
+          if (screenRawStream.getAudioTracks().length) {
+            const sysSrc = screenAudioCtx.createMediaStreamSource(new MediaStream([screenRawStream.getAudioTracks()[0]]));
+            sysSrc.connect(dest);
+            connectedAny = true;
+          }
+
+          try {
+            screenMicStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+            });
+            const micSrc = screenAudioCtx.createMediaStreamSource(screenMicStream);
+            micSrc.connect(dest);
+            connectedAny = true;
+          } catch (micErr) {
+            // Mic optional if user declined; system audio or silent video still works
+          }
+
+          if (connectedAny && dest.stream.getAudioTracks().length) {
+            mixedAudioTrack = dest.stream.getAudioTracks()[0];
+          }
+        } catch (mixErr) {}
+      }
+
+      const tracks = [vTrack];
+      if (mixedAudioTrack) tracks.push(mixedAudioTrack);
+      else if (screenRawStream.getAudioTracks().length) tracks.push(screenRawStream.getAudioTracks()[0]);
+
+      screenCompositeStream = new MediaStream(tracks);
+      screenArmed = true;
+      screenBtn.classList.add('armed');
+      screenBtnLbl.textContent = 'Screen Armed';
+      refreshReadyLabel();
+
+      const sSet = vTrack.getSettings ? vTrack.getSettings() : {};
+      const sh = sSet.height ? `${sSet.height}p` : 'HD';
+      showToast(`Screen capture armed (${sh}${mixedAudioTrack ? ' + sync audio' : ''})!`);
+    } catch (e) {
+      disarmScreenCapture(true);
+    }
+  }
+
+  function disarmScreenCapture(silent = false) {
+    screenArmed = false;
+    if (screenRawStream) { screenRawStream.getTracks().forEach(t => t.stop()); screenRawStream = null; }
+    if (screenMicStream) { screenMicStream.getTracks().forEach(t => t.stop()); screenMicStream = null; }
+    if (screenAudioCtx) { screenAudioCtx.close().catch(() => {}); screenAudioCtx = null; }
+    screenCompositeStream = null;
+    screenBtn.classList.remove('armed');
+    screenBtnLbl.textContent = '+ Screen';
+    refreshReadyLabel();
+    if (!silent) showToast('Screen capture turned off.');
+  }
+
+  async function beginRecordingTake() {
+    const useRemoteCam = remoteTripod.armed;
+    const useLocalCam = !useRemoteCam && !!camStream;
+    const useScreen = screenArmed && !!screenCompositeStream;
+
+    if (!useRemoteCam && !useLocalCam && !useScreen) {
+      closeCamera();
+      return;
+    }
+
+    const takeAlloc = await allocateTakeNumber();
+    const curTakeNum = takeAlloc.takeNum;
+    const curTakeTag = takeAlloc.tag;
+
+    // 1) Trigger Wireless Tripod Phone recorder if paired & armed
+    if (useRemoteCam) {
+      remoteTripod.recording = true;
+      sendHostSignal('start_take', { takeNum: curTakeNum, tag: curTakeTag });
+      // Fallback sync beep if ACK takes >450ms
+      clearTimeout(syncBeepTimer);
+      syncBeepTimer = setTimeout(() => playSyncChirp(), 450);
+    }
+
+    // 2) Start Local Webcam MediaRecorder if active
+    if (useLocalCam) {
+      const vTrack = camStream.getVideoTracks()[0];
+      const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
+      const actualW = vSet.width || 0;
+      const actualH = vSet.height || 0;
+      const is4K = Math.max(actualW, actualH) >= 3200 || Math.min(actualW, actualH) >= 1800;
+      const isHD1080 = !is4K && Math.min(actualW, actualH) >= 900;
+      const mime = pickVideoMime(is4K);
+      const recOpts = {
+        videoBitsPerSecond: is4K ? 12000000 : (isHD1080 ? 5000000 : 3000000),
+        audioBitsPerSecond: 128000
+      };
+      if (mime) recOpts.mimeType = mime;
+
+      recChunks = [];
+      try { recorder = new MediaRecorder(camStream, recOpts); }
+      catch (e) {
+        try { recorder = new MediaRecorder(camStream, mime ? { mimeType: mime } : undefined); }
+        catch (e2) { recorder = new MediaRecorder(camStream); }
+      }
+      const capturedTakeNum = curTakeNum;
+      const capturedTag = curTakeTag;
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+      recorder.onstop = () => onLocalTakeFinished('camera', 'Webcam', recChunks, recorder, liveCamResTag || '1080p', capturedTakeNum, capturedTag);
+      recorder.start();
+    }
+
+    // 3) Start Desktop Screen MediaRecorder if armed (separate full-res file!)
+    if (useScreen) {
+      const sTrack = screenCompositeStream.getVideoTracks()[0];
+      const sSet = sTrack && sTrack.getSettings ? sTrack.getSettings() : {};
+      const sH = sSet.height || 1080;
+      const sIs4K = Math.max(sSet.width || 0, sH) >= 3200 || sH >= 1800;
+      const sResTag = sIs4K ? '4K' : `${sH}p`;
+      const sMime = pickVideoMime(sIs4K);
+      const sOpts = {
+        videoBitsPerSecond: sIs4K ? 16000000 : 10000000,
+        audioBitsPerSecond: 128000
+      };
+      if (sMime) sOpts.mimeType = sMime;
+
+      screenChunks = [];
+      try { screenRecorder = new MediaRecorder(screenCompositeStream, sOpts); }
+      catch (e) {
+        try { screenRecorder = new MediaRecorder(screenCompositeStream, sMime ? { mimeType: sMime } : undefined); }
+        catch (e2) { screenRecorder = new MediaRecorder(screenCompositeStream); }
+      }
+      const capturedTakeNum = curTakeNum;
+      const capturedTag = curTakeTag;
+      screenRecorder.ondataavailable = (e) => { if (e.data && e.data.size) screenChunks.push(e.data); };
+      screenRecorder.onstop = () => onLocalTakeFinished('screen', 'Screen', screenChunks, screenRecorder, sResTag, capturedTakeNum, capturedTag);
+      screenRecorder.start();
+    }
+
+    // If Dual Local Webcam + Screen (no remote tripod ACK wait), fire sync chirp right after both start!
+    if (!useRemoteCam && useLocalCam && useScreen) {
+      setTimeout(() => playSyncChirp(), 120);
+    }
 
     camState = 'recording';
     bodyEl.classList.add('recording');
@@ -3587,26 +4448,34 @@ Let's dive right in.`;
     syncWakeLock();
   }
 
-  function stopRecordingTake() {
+  function stopRecordingTake(fromRemote = false) {
     clearInterval(recTimer);
+    clearTimeout(syncBeepTimer);
     lastTakeMs = Date.now() - recStart;
     if (recorder && recorder.state === 'recording') {
       recorder.stop();
     }
-    camState = 'preview';
+    if (screenRecorder && screenRecorder.state === 'recording') {
+      screenRecorder.stop();
+    }
+    if (remoteTripod.armed && !fromRemote) {
+      sendHostSignal('stop_take', { ms: lastTakeMs });
+    }
+    remoteTripod.recording = false;
     bodyEl.classList.remove('recording');
-    setRecButtonState('preview', 'Start Take');
     pause();
+    refreshReadyLabel();
     syncWakeLock();
   }
 
   async function handleRecordButton() {
     if (camState === 'recording') { stopRecordingTake(); return; }
-    if (camState === 'countdown') { cancelCountdown(); return; }
+    if (camState === 'countdown') { cancelCountdown(); refreshReadyLabel(); return; }
     if (camState === 'preview') {
       closeSettings();
       if (playing) pause();
       camState = 'countdown';
+      if (remoteTripod.armed) sendHostSignal('countdown', { seconds: state.countdown });
       runCountdown(() => beginRecordingTake());
       return;
     }
@@ -3622,7 +4491,7 @@ Let's dive right in.`;
     bodyEl.classList.add('camon');
     syncCamLayout(true);
     requestAnimationFrame(() => syncCamLayout(true));
-    setRecButtonState('preview', 'Start Take');
+    refreshReadyLabel();
     if (state.camQuality === '2160' && camRes.resTag !== '4K') {
       showToast(`Camera ready (${camRes.resTag} · ${camRes.actualFps}fps) — this camera maxes out below 4K.`);
     } else {
@@ -3630,26 +4499,46 @@ Let's dive right in.`;
     }
   }
 
-  function onTakeFinished() {
-    const mime = (recorder && recorder.mimeType) || 'video/webm';
-    const blob = new Blob(recChunks, { type: mime });
-    const url = URL.createObjectURL(blob);
+  async function onLocalTakeFinished(kind, kindLabel, chunksArr, recInstance, resTag, takeNum, takeTag) {
+    const mime = (recInstance && recInstance.mimeType) || 'video/webm';
+    const blob = new Blob(chunksArr, { type: mime });
+    const blobUrl = URL.createObjectURL(blob);
     const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-    const d = new Date();
-    const pad = n => String(n).padStart(2, '0');
+    const fileName = `${takeTag}_${kind}_${resTag}.${ext}`;
     const take = {
       id: Date.now() + Math.random(),
-      url,
+      tag: takeTag,
+      kindLabel,
+      url: blobUrl,
+      dlUrl: blobUrl,
       ext,
-      res: liveCamResTag || (CAM_QUALITY_PRESETS[state.camQuality] ? CAM_QUALITY_PRESETS[state.camQuality].label : '1080p'),
+      res: resTag,
       ms: lastTakeMs,
       saved: false,
-      when: d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-      name: `architect-take-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`
+      diskFileName: '',
+      when: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      name: fileName
     };
     takes.push(take);
     updateTakesBadge();
-    showToast(`Take ${takes.length} captured (${take.res} · ${fmtMs(take.ms)}) — tap Takes to review.`);
+
+    // Auto-save straight into ./takes/ folder when Studio Server is running!
+    const savedInfo = await uploadBlobToStudioServer(blob, {
+      takeNum,
+      kind,
+      res: resTag,
+      ext,
+      ms: lastTakeMs
+    });
+    if (savedInfo) {
+      take.saved = true;
+      take.diskFileName = savedInfo.fileName;
+      take.dlUrl = savedInfo.url + '?dl=1';
+      take.name = savedInfo.fileName;
+      showToast(`✓ Saved ${savedInfo.fileName} to ./takes/ (${fmtMs(take.ms)})`);
+    } else {
+      showToast(`${takeTag} ${kindLabel} captured (${take.res} · ${fmtMs(take.ms)}) — tap Takes to save.`);
+    }
   }
 
   function updateTakesBadge() {
@@ -3664,11 +4553,13 @@ Let's dive right in.`;
     if (selectedTake) {
       takePreviewWrap.style.display = 'flex';
       takeVideo.src = selectedTake.url;
-      dlTakeBtn.href = selectedTake.url;
+      dlTakeBtn.href = selectedTake.dlUrl || selectedTake.url;
       dlTakeBtn.download = selectedTake.name;
       const fmtLabel = selectedTake.ext === 'mp4' ? 'MP4 (H.264)' : 'WebM';
-      takeMetaInfo.textContent = `${fmtLabel} · ${selectedTake.res || 'HD'} · ${fmtMs(selectedTake.ms)} · ${selectedTake.when}${selectedTake.saved ? ' · ✓ Saved' : ''}`;
-      takeModalTitle.textContent = `Take ${takes.indexOf(selectedTake) + 1} of ${takes.length}`;
+      const srcTag = selectedTake.kindLabel ? `${selectedTake.kindLabel} · ` : '';
+      const diskNote = selectedTake.diskFileName ? ` · ✓ In takes/${selectedTake.diskFileName}` : (selectedTake.saved ? ' · ✓ Saved' : '');
+      takeMetaInfo.textContent = `${srcTag}${fmtLabel} · ${selectedTake.res || 'HD'} · ${fmtMs(selectedTake.ms)} · ${selectedTake.when}${diskNote}`;
+      takeModalTitle.textContent = `${selectedTake.tag || ('Take ' + (takes.indexOf(selectedTake) + 1))} · ${selectedTake.kindLabel || 'Video'}`;
     } else {
       takePreviewWrap.style.display = 'none';
       takeVideo.removeAttribute('src');
@@ -3685,13 +4576,15 @@ Let's dive right in.`;
     takes.forEach((t, i) => {
       const row = document.createElement('div');
       row.className = 'lib-row' + (t === selectedTake ? ' active' : '');
+      const titleStr = `${t.tag || ('Take ' + (i + 1))} — ${t.kindLabel || 'Camera'} · ${t.res || 'HD'} (${fmtMs(t.ms)})`;
+      const savedStr = t.diskFileName ? `<span class="lib-badge">✓ ./takes/${t.diskFileName}</span>` : (t.saved ? '<span class="lib-badge">✓ Saved</span>' : '');
       row.innerHTML = `
         <div class="lib-info">
-          <div class="lib-name">Take ${i + 1} · ${fmtMs(t.ms)}</div>
-          <div class="lib-meta"><span>${t.when}</span><span>${t.ext.toUpperCase()}</span>${t.saved ? '<span class="lib-badge">✓ Saved</span>' : ''}</div>
+          <div class="lib-name">${titleStr}</div>
+          <div class="lib-meta"><span>${t.when}</span><span>${t.ext.toUpperCase()}</span>${savedStr}</div>
         </div>
         <div class="lib-actions">
-          <button class="lib-icon-btn del" title="Delete take" aria-label="Delete take">✕</button>
+          <button class="lib-icon-btn del" title="Remove from list" aria-label="Delete take">✕</button>
         </div>
       `;
       row.addEventListener('click', () => renderTakesModal(t));
@@ -3705,7 +4598,7 @@ Let's dive right in.`;
 
   function deleteTake(t) {
     takes = takes.filter(x => x !== t);
-    URL.revokeObjectURL(t.url);
+    if (t.url && t.url.startsWith('blob:')) URL.revokeObjectURL(t.url);
     if (selectedTake === t) selectedTake = takes[takes.length - 1] || null;
     updateTakesBadge();
     renderTakesModal(selectedTake);
@@ -3739,7 +4632,7 @@ Let's dive right in.`;
      MODALS & SETTINGS DRAWER MANAGEMENT
      ========================================================= */
   function anyModalOpen() {
-    return [libModal, editModal, takeModal, helpModal].some(m => m.classList.contains('open'));
+    return [libModal, editModal, takeModal, helpModal, pairModal].some(m => m && m.classList.contains('open'));
   }
 
   function openModal(modal) {
@@ -3763,7 +4656,7 @@ Let's dive right in.`;
   }
 
   function closeAllModals() {
-    [libModal, editModal, takeModal, helpModal].forEach(closeModal);
+    [libModal, editModal, takeModal, helpModal, pairModal].forEach(m => { if (m) closeModal(m); });
     closeSettings();
   }
 
@@ -3945,8 +4838,13 @@ Let's dive right in.`;
     }
   });
 
-  // Camera strip buttons (native, direct clicks!)
+  // Camera strip buttons (native, direct clicks — works for both Local Webcam & Wireless Tripod!)
   document.getElementById('flipCamBtn').addEventListener('click', async () => {
+    if (remoteTripod.armed) {
+      sendHostSignal('cam_cmd', { cmd: 'flip' });
+      showToast('Switching Tripod Phone camera lens…');
+      return;
+    }
     facing = facing === 'user' ? 'environment' : 'user';
     if (camState !== 'off') await openCamera();
   });
@@ -3956,11 +4854,16 @@ Let's dive right in.`;
     storeSet('archCamQuality', state.camQuality);
     liveCamQualLabel = '';
     applyVisualSettings();
-    if (camState !== 'off' && camState !== 'recording') {
+    if (remoteTripod.armed) {
+      sendHostSignal('cam_cmd', { cmd: 'quality', quality: nextQual });
+      showToast(`Requesting ${CAM_QUALITY_PRESETS[nextQual].label} on Tripod Phone…`);
+      return;
+    }
+    if (camState !== 'off' && camState !== 'recording' && camStream) {
       const res = await openCamera();
       if (res.ok) {
         if (nextQual === '2160' && res.resTag !== '4K') {
-          showToast(`Requested 4K — this camera maxes out at ${res.resTag} · ${res.actualFps}fps (use a 4K webcam or iPhone Continuity Camera for 4K).`, 4600);
+          showToast(`Requested 4K — this camera maxes out at ${res.resTag} · ${res.actualFps}fps (use a 4K webcam or Tripod Phone for 4K).`, 4600);
         } else {
           showToast(`Camera set to ${res.resTag} (${res.actualW}×${res.actualH} · ${res.actualFps}fps)`);
         }
@@ -3984,7 +4887,27 @@ Let's dive right in.`;
     storeSet('archScrim', state.scrimLevel);
     applyVisualSettings();
   });
-  document.getElementById('camOffBtn').addEventListener('click', closeCamera);
+  document.getElementById('camOffBtn').addEventListener('click', () => {
+    if (remoteTripod.armed) disconnectTripod();
+    else {
+      closeCamera();
+      refreshReadyLabel();
+    }
+  });
+
+  // Wireless Tripod & Dual Screen Capture buttons
+  tripodBtn.addEventListener('click', openTripodPairingModal);
+  document.getElementById('unpairTripodBtn').addEventListener('click', disconnectTripod);
+  screenBtn.addEventListener('click', () => {
+    if (screenArmed) disarmScreenCapture(false);
+    else armScreenCapture();
+  });
+  document.getElementById('chipSyncBeep').addEventListener('click', () => {
+    state.syncBeep = !state.syncBeep;
+    storeSet('archSyncBeep', state.syncBeep ? '1' : '0');
+    applyVisualSettings();
+    if (state.syncBeep) playSyncChirp();
+  });
 
   // Takes modal triggers
   takesTrigger.addEventListener('click', () => {
@@ -4061,7 +4984,8 @@ Let's dive right in.`;
   document.querySelectorAll('[data-close-modal]').forEach(btn => {
     btn.addEventListener('click', () => closeModal(document.getElementById(btn.dataset.closeModal)));
   });
-  [libModal, editModal, takeModal, helpModal].forEach(modal => {
+  [libModal, editModal, takeModal, helpModal, pairModal].forEach(modal => {
+    if (!modal) return;
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModal(modal);
     });
@@ -4219,17 +5143,398 @@ Let's dive right in.`;
   });
 
   /* =========================================================
+     TRIPOD CAMERA UNIT CONTROLLER (Runs on Phone when ?pair=XXXX)
+     ========================================================= */
+  function initTripodUnitMode(pairRoom, pairToken) {
+    bodyEl.classList.add('tripod-unit');
+    document.title = `Tripod Cam · Room ${pairRoom}`;
+
+    const trVideo = document.getElementById('tripodVideo');
+    const trConnBadge = document.getElementById('trConnBadge');
+    const trSpecBadge = document.getElementById('trSpecBadge');
+    const trRecBadge = document.getElementById('trRecBadge');
+    const trRecTime = document.getElementById('trRecTime');
+    const trCenterWrap = document.getElementById('trCenterWrap');
+    const trArmDesc = document.getElementById('trArmDesc');
+    const trArmRearBtn = document.getElementById('trArmRearBtn');
+    const trArmFrontBtn = document.getElementById('trArmFrontBtn');
+    const trSetupLink = document.getElementById('trSetupLink');
+    const trLiveControls = document.getElementById('trLiveControls');
+    const trFlipBtn = document.getElementById('trFlipBtn');
+    const trQualBtn = document.getElementById('trQualBtn');
+    const trZoomWrap = document.getElementById('trZoomWrap');
+    const trZoomIn = document.getElementById('trZoomIn');
+    const trZoomVal = document.getElementById('trZoomVal');
+    const trStopTakeBtn = document.getElementById('trStopTakeBtn');
+    const trUploadBox = document.getElementById('trUploadBox');
+    const trUploadStatus = document.getElementById('trUploadStatus');
+    const trUploadPct = document.getElementById('trUploadPct');
+    const trUploadFill = document.getElementById('trUploadFill');
+    const trRetryUploadBtn = document.getElementById('trRetryUploadBtn');
+    const trLocalSaveBtn = document.getElementById('trLocalSaveBtn');
+
+    let trStream = null;
+    let trFacing = 'environment';
+    let trQuality = '1080';
+    let trArmed = false;
+    let trRecording = false;
+    let trRecorder = null;
+    let trChunks = [];
+    let trRecStart = 0;
+    let trRecIv = null;
+    let trTakeNum = 1;
+    let trResTag = '1080p';
+    let trFps = 30;
+    let trWake = null;
+    let trFrameBusy = false;
+    let lastBlobInfo = null;
+
+    const snapCanvas = document.createElement('canvas');
+    const snapCtx = snapCanvas.getContext('2d');
+
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      trArmDesc.textContent = 'Camera access requires an encrypted HTTPS connection on local Wi-Fi. Tap below to open the HTTPS setup helper.';
+      trArmRearBtn.style.display = 'none';
+      trArmFrontBtn.style.display = 'none';
+      trSetupLink.style.display = 'inline-flex';
+      trSetupLink.href = `http://${location.hostname}:8765/setup?pair=${encodeURIComponent(pairRoom)}&token=${encodeURIComponent(pairToken)}`;
+    }
+
+    function sendCamSignal(type, payload = {}) {
+      return fetch('/api/signal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room: pairRoom, role: 'cam', token: pairToken, type, payload })
+      }).catch(() => {});
+    }
+
+    async function acquireTripodWake() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (!trWake) {
+          trWake = await navigator.wakeLock.request('screen');
+          trWake.addEventListener('release', () => { trWake = null; });
+        }
+      } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && trArmed) acquireTripodWake();
+    });
+
+    async function armTripodStream(nextFacing, nextQual) {
+      if (trRecording) return;
+      if (nextFacing) trFacing = nextFacing;
+      if (nextQual && CAM_QUALITY_PRESETS[nextQual]) trQuality = nextQual;
+
+      const preset = CAM_QUALITY_PRESETS[trQuality] || CAM_QUALITY_PRESETS['1080'];
+      const isPort = window.innerHeight > window.innerWidth;
+      const reqW = isPort ? preset.h : preset.w;
+      const reqH = isPort ? preset.w : preset.h;
+
+      try {
+        if (trStream) trStream.getTracks().forEach(t => t.stop());
+        try {
+          trStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: trFacing }, width: { ideal: reqW }, height: { ideal: reqH }, frameRate: { ideal: 30, min: 24, max: 30 } },
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+          });
+        } catch (err1) {
+          trStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: trFacing, width: { ideal: reqW }, height: { ideal: reqH }, frameRate: { ideal: 30 } },
+            audio: true
+          });
+        }
+
+        trVideo.srcObject = trStream;
+        trVideo.classList.toggle('front', trFacing === 'user');
+        await trVideo.play().catch(() => {});
+
+        const vt = trStream.getVideoTracks()[0];
+        if (vt && 'contentHint' in vt) {
+          try { vt.contentHint = 'motion'; } catch (e) {}
+        }
+        const vs = vt && vt.getSettings ? vt.getSettings() : {};
+        const aw = vs.width || reqW;
+        const ah = vs.height || reqH;
+        trFps = vs.frameRate ? Math.round(vs.frameRate) : 30;
+        const maxD = Math.max(aw, ah), minD = Math.min(aw, ah);
+        trResTag = (maxD >= 3200 || minD >= 1800) ? '4K' : (minD >= 900 ? '1080p' : `${minD}p`);
+
+        // Zoom support check
+        try {
+          const caps = vt && vt.getCapabilities ? vt.getCapabilities() : {};
+          if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+            trZoomIn.min = caps.zoom.min;
+            trZoomIn.max = caps.zoom.max;
+            trZoomIn.step = caps.zoom.step || 0.1;
+            const cz = vs.zoom || caps.zoom.min;
+            trZoomIn.value = cz;
+            trZoomVal.textContent = Number(cz).toFixed(1) + '×';
+            trZoomWrap.style.display = 'inline-flex';
+          } else {
+            trZoomWrap.style.display = 'none';
+          }
+        } catch (ze) { trZoomWrap.style.display = 'none'; }
+
+        trArmed = true;
+        trCenterWrap.style.display = 'none';
+        trLiveControls.style.display = 'flex';
+        trSpecBadge.textContent = `${trResTag} · ${trFps}fps · ${trFacing === 'user' ? 'Front' : 'Rear'}`;
+        trQualBtn.textContent = trResTag;
+        trFlipBtn.textContent = trFacing === 'user' ? 'Front Lens' : 'Rear Lens';
+
+        acquireTripodWake();
+        sendCamSignal('cam_info', {
+          armed: true,
+          facing: trFacing,
+          resTag: trResTag,
+          fps: trFps,
+          w: aw,
+          h: ah
+        });
+      } catch (e) {
+        showToast('Could not open phone camera — check Safari camera & microphone permissions.');
+      }
+    }
+
+    trArmRearBtn.addEventListener('click', () => armTripodStream('environment', trQuality));
+    trArmFrontBtn.addEventListener('click', () => armTripodStream('user', trQuality));
+    trFlipBtn.addEventListener('click', () => {
+      if (trRecording) return;
+      armTripodStream(trFacing === 'user' ? 'environment' : 'user', trQuality);
+    });
+    trQualBtn.addEventListener('click', () => {
+      if (trRecording) return;
+      const order = ['720', '1080', '2160'];
+      const next = order[(order.indexOf(trQuality) + 1) % order.length];
+      armTripodStream(trFacing, next);
+    });
+    trZoomIn.addEventListener('input', () => {
+      if (trRecording) return; // Lock zoom mid-take to avoid track renegotiation glitches!
+      const z = parseFloat(trZoomIn.value);
+      trZoomVal.textContent = z.toFixed(1) + '×';
+      const vt = trStream && trStream.getVideoTracks()[0];
+      if (vt && vt.applyConstraints) {
+        vt.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+      }
+    });
+
+    // ~5fps lightweight framing viewfinder loop (AUTOMATICALLY PAUSED DURING RECORDING!)
+    setInterval(() => {
+      if (!trArmed || trRecording || trFrameBusy || !trVideo.videoWidth) return;
+      trFrameBusy = true;
+      const vw = trVideo.videoWidth;
+      const vh = trVideo.videoHeight;
+      const scale = 440 / Math.max(vw, vh);
+      const cw = Math.max(160, Math.round(vw * scale));
+      const ch = Math.max(160, Math.round(vh * scale));
+      if (snapCanvas.width !== cw || snapCanvas.height !== ch) {
+        snapCanvas.width = cw;
+        snapCanvas.height = ch;
+      }
+      snapCtx.drawImage(trVideo, 0, 0, cw, ch);
+      snapCanvas.toBlob((blob) => {
+        if (!blob || trRecording) { trFrameBusy = false; return; }
+        fetch(`/api/frame?room=${encodeURIComponent(pairRoom)}&token=${encodeURIComponent(pairToken)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: blob
+        }).finally(() => { trFrameBusy = false; });
+      }, 'image/jpeg', 0.52);
+    }, 210);
+
+    function startTripodRecording(takeNum) {
+      if (!trStream || trRecording) return;
+      trTakeNum = takeNum || 1;
+      const is4K = trResTag === '4K';
+      const is1080 = trResTag === '1080p';
+      const mime = pickVideoMime(is4K);
+      const opts = {
+        videoBitsPerSecond: is4K ? 14000000 : (is1080 ? 6000000 : 3200000),
+        audioBitsPerSecond: 128000
+      };
+      if (mime) opts.mimeType = mime;
+
+      trChunks = [];
+      try { trRecorder = new MediaRecorder(trStream, opts); }
+      catch (e) {
+        try { trRecorder = new MediaRecorder(trStream, mime ? { mimeType: mime } : undefined); }
+        catch (e2) { trRecorder = new MediaRecorder(trStream); }
+      }
+
+      trRecorder.ondataavailable = (e) => { if (e.data && e.data.size) trChunks.push(e.data); };
+      trRecorder.onstop = onTripodRecordingComplete;
+      trRecorder.start();
+
+      trRecording = true;
+      bodyEl.classList.add('tripod-rec');
+      trRecBadge.style.display = 'inline-flex';
+      trStopTakeBtn.style.display = 'inline-flex';
+      trFlipBtn.disabled = true;
+      trQualBtn.disabled = true;
+      trZoomIn.disabled = true;
+      trUploadBox.classList.remove('show');
+
+      trRecStart = Date.now();
+      trRecTime.textContent = '0:00';
+      clearInterval(trRecIv);
+      trRecIv = setInterval(() => {
+        trRecTime.textContent = fmtMs(Date.now() - trRecStart);
+      }, 250);
+
+      // Immediately notify Monitor so it plays the Sync Beep while both mics are live!
+      sendCamSignal('cam_rec_started', { takeNum: trTakeNum, ts: Date.now() });
+    }
+
+    function stopTripodRecording(notifyHost = false) {
+      if (!trRecording) return;
+      clearInterval(trRecIv);
+      const durMs = Date.now() - trRecStart;
+      trRecording = false;
+      bodyEl.classList.remove('tripod-rec');
+      trRecBadge.style.display = 'none';
+      trStopTakeBtn.style.display = 'none';
+      trFlipBtn.disabled = false;
+      trQualBtn.disabled = false;
+      trZoomIn.disabled = false;
+      trRecorder._durMs = durMs;
+      if (trRecorder && trRecorder.state === 'recording') {
+        trRecorder.stop();
+      }
+      if (notifyHost) {
+        sendCamSignal('cam_stopped_take', { takeNum: trTakeNum, ms: durMs });
+      }
+    }
+
+    trStopTakeBtn.addEventListener('click', () => stopTripodRecording(true));
+
+    function uploadTripodBlob(info) {
+      trUploadBox.classList.add('show');
+      trRetryUploadBtn.style.display = 'none';
+      trUploadStatus.textContent = `Sending ${info.fileName} to Mac…`;
+      trUploadPct.textContent = '0%';
+      trUploadFill.style.width = '0%';
+
+      const params = new URLSearchParams({
+        room: pairRoom,
+        role: 'cam',
+        token: pairToken,
+        takeNum: String(info.takeNum),
+        kind: 'camera',
+        res: info.resTag,
+        ext: info.ext,
+        ms: String(info.ms)
+      });
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload?' + params.toString(), true);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+          trUploadPct.textContent = pct + '%';
+          trUploadFill.style.width = pct + '%';
+          if (pct % 15 === 0) sendCamSignal('cam_upload_progress', { pct });
+        }
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          trUploadStatus.textContent = `✓ Saved ${info.fileName} on Mac (./takes/)`;
+          trUploadPct.textContent = '100%';
+          trUploadFill.style.width = '100%';
+        } else {
+          trUploadStatus.textContent = 'Transfer interrupted — tap Retry or Save Copy below';
+          trRetryUploadBtn.style.display = 'inline-flex';
+        }
+      };
+      xhr.onerror = () => {
+        trUploadStatus.textContent = 'Wi-Fi transfer failed — tap Retry or Save Copy on Phone';
+        trRetryUploadBtn.style.display = 'inline-flex';
+      };
+      xhr.send(info.blob);
+    }
+
+    trRetryUploadBtn.addEventListener('click', () => {
+      if (lastBlobInfo) uploadTripodBlob(lastBlobInfo);
+    });
+
+    function onTripodRecordingComplete() {
+      const mime = (trRecorder && trRecorder.mimeType) || 'video/mp4';
+      const blob = new Blob(trChunks, { type: mime });
+      const ext = mime.includes('webm') ? 'webm' : 'mp4';
+      const tag = 'T' + String(trTakeNum).padStart(3, '0');
+      const fileName = `${tag}_camera_${trResTag}.${ext}`;
+      if (lastBlobInfo && lastBlobInfo.localUrl) {
+        URL.revokeObjectURL(lastBlobInfo.localUrl);
+      }
+      const localUrl = URL.createObjectURL(blob);
+      lastBlobInfo = {
+        blob,
+        localUrl,
+        ext,
+        resTag: trResTag,
+        takeNum: trTakeNum,
+        ms: (trRecorder && trRecorder._durMs) || 0,
+        fileName
+      };
+      trLocalSaveBtn.href = localUrl;
+      trLocalSaveBtn.download = fileName;
+      uploadTripodBlob(lastBlobInfo);
+    }
+
+    // Connect SSE to Mac Studio Server
+    const es = new EventSource(`/api/events?room=${encodeURIComponent(pairRoom)}&role=cam&token=${encodeURIComponent(pairToken)}`);
+    es.addEventListener('connected', () => {
+      trConnBadge.textContent = `● Paired · Room ${pairRoom}`;
+      trConnBadge.classList.add('live');
+      if (trArmed) {
+        sendCamSignal('cam_info', { armed: true, facing: trFacing, resTag: trResTag, fps: trFps });
+      }
+    });
+    es.addEventListener('error', () => {
+      trConnBadge.textContent = `○ Reconnecting · Room ${pairRoom}`;
+      trConnBadge.classList.remove('live');
+    });
+    es.addEventListener('signal', (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        const p = msg.payload || {};
+        if (msg.type === 'countdown' && p.seconds > 0) {
+          showToast(`Rolling in ${p.seconds}…`, p.seconds * 850);
+        } else if (msg.type === 'start_take') {
+          startTripodRecording(p.takeNum || 1);
+        } else if (msg.type === 'stop_take') {
+          stopTripodRecording(false);
+        } else if (msg.type === 'cam_cmd') {
+          if (p.cmd === 'flip') armTripodStream(trFacing === 'user' ? 'environment' : 'user', trQuality);
+          else if (p.cmd === 'quality' && p.quality) armTripodStream(trFacing, p.quality);
+        } else if (msg.type === 'host_disconnect') {
+          showToast('Monitor ended pairing session.');
+        }
+      } catch (e) {}
+    });
+  }
+
+  /* =========================================================
      BOOT SEQUENCE
      ========================================================= */
+  const urlParams = new URLSearchParams(location.search);
+  const pairParam = urlParams.get('pair');
+  const tokenParam = urlParams.get('token');
+
   layoutMode = detectLayoutMode();
   profileKey = layoutMode === 'desktop' ? 'Desktop' : 'Mobile';
   htmlEl.dataset.layout = layoutMode;
 
-  loadProfilePrefs(profileKey);
-  loadLibrary();
-  renderScript();
-  syncViewport(false);
-  updateTakesBadge();
+  if (pairParam && tokenParam) {
+    syncViewport(false);
+    initTripodUnitMode(pairParam, tokenParam);
+  } else {
+    loadProfilePrefs(profileKey);
+    loadLibrary();
+    renderScript();
+    syncViewport(false);
+    updateTakesBadge();
+  }
 })();
 </script>
 </body>

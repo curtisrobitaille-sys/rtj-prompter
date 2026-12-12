@@ -140,13 +140,13 @@
     visibility: visible;
   }
 
-  /* Wireless Tripod Remote Viewfinder Image */
+  /* Wireless Tripod Remote Viewfinder Image (contain shows full uncropped tripod frame!) */
   #remoteCam {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     object-position: center center;
     display: none;
     background: #000;
@@ -155,7 +155,30 @@
     pointer-events: none;
   }
   body.remote-cam #remoteCam { display: block; }
-  body.remote-cam #cam { display: none !important; }
+  body.remote-cam:not(.multicam) #cam { display: none !important; }
+  /* Multi-Cam PiP: when BOTH Tripod Phone & MacBook Camera are armed, show MacBook angle in corner while framing */
+  body.remote-cam.multicam #cam {
+    display: block !important;
+    inset: auto;
+    right: 16px;
+    bottom: 84px;
+    width: 176px;
+    height: 100px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(56, 217, 207, 0.72);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    z-index: 22;
+  }
+  body.remote-cam.multicam.recording #cam {
+    opacity: 0.25;
+  }
+  #macCamToggleBtn { display: none; }
+  body.remote-cam #macCamToggleBtn { display: inline-flex; }
+  #macCamToggleBtn.on {
+    border-color: var(--cyan);
+    background: rgba(56, 217, 207, 0.2);
+    color: var(--cyan-hi);
+  }
 
   #camScrim {
     position: absolute;
@@ -1907,6 +1930,13 @@
   <!-- ==================== TOP HUD AREA (Camera Strip + Follow Me HUD) ==================== -->
   <div id="topHudArea">
     <div id="camStrip" role="toolbar" aria-label="Camera controls">
+      <select class="lang-select desktop-only" id="camDeviceSel" title="Choose camera device" aria-label="Choose camera device" style="height:36px; max-width:190px;">
+        <option value="auto">Default Camera</option>
+      </select>
+      <button class="cam-btn desktop-only" id="macCamToggleBtn" title="Record MacBook camera simultaneously with your Tripod Phone (Multi-Cam)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        <span id="macCamToggleLbl">+ Mac Cam</span>
+      </button>
       <button class="cam-btn" id="flipCamBtn" title="Switch front / rear camera">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         <span id="flipCamLbl">Flip</span>
@@ -2108,6 +2138,12 @@
             <button class="seg-btn active" data-qual="1080">1080p HD</button>
             <button class="seg-btn" data-qual="2160">4K Ultra HD</button>
           </div>
+        </div>
+        <div class="ctrl-item full desktop-only">
+          <div class="ctrl-top"><span>Camera Device (Desktop)</span></div>
+          <select class="lang-select" id="settingsCamSel" aria-label="Select camera device" style="width:100%; height:36px;">
+            <option value="auto">Default Camera</option>
+          </select>
         </div>
       </div>
 
@@ -2499,6 +2535,7 @@ When you're ready, press Record to frame your shot and capture crisp takes on de
     voiceSens: parseInt(storeGet('archVoiceSens', '65'), 10),
     scrimLevel: parseInt(storeGet('archScrim', '1'), 10), // 0=35%, 1=55%, 2=78%
     camQuality: ['720', '1080', '2160'].includes(storeGet('archCamQuality', '1080')) ? storeGet('archCamQuality', '1080') : '1080',
+    camDeviceId: storeGet('archCamDeviceId', 'auto'),
     syncBeep: storeGet('archSyncBeep', '1') !== '0'
   };
 
@@ -3699,6 +3736,10 @@ Let's dive right in.`;
   zoomIn.addEventListener('input', () => {
     const z = parseFloat(zoomIn.value);
     zoomVal.textContent = z.toFixed(1) + '×';
+    if (remoteTripod.armed) {
+      sendHostSignal('cam_cmd', { cmd: 'zoom', value: z });
+      return;
+    }
     const track = camStream && camStream.getVideoTracks()[0];
     if (track && track.applyConstraints) {
       track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
@@ -3725,6 +3766,51 @@ Let's dive right in.`;
     });
   });
 
+  const camDeviceSel = document.getElementById('camDeviceSel');
+  const settingsCamSel = document.getElementById('settingsCamSel');
+
+  async function refreshCameraDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === 'videoinput');
+      const optsHtml = ['<option value="auto">Default Camera</option>']
+        .concat(cams.map((d, idx) => {
+          const label = d.label || `Camera ${idx + 1}`;
+          const esc = label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+          return `<option value="${d.deviceId}">${esc}</option>`;
+        })).join('');
+      [camDeviceSel, settingsCamSel].forEach(sel => {
+        if (!sel) return;
+        sel.innerHTML = optsHtml;
+        const hasSaved = cams.some(d => d.deviceId === state.camDeviceId);
+        sel.value = hasSaved ? state.camDeviceId : 'auto';
+      });
+    } catch (e) {}
+  }
+
+  async function selectCameraDevice(deviceId) {
+    state.camDeviceId = deviceId || 'auto';
+    storeSet('archCamDeviceId', state.camDeviceId);
+    [camDeviceSel, settingsCamSel].forEach(sel => { if (sel) sel.value = state.camDeviceId; });
+    if (camState === 'recording') return;
+    if (camStream) {
+      const res = await openCamera();
+      if (res.ok) {
+        const activeLabel = (camDeviceSel && camDeviceSel.selectedOptions[0]) ? camDeviceSel.selectedOptions[0].textContent : 'Camera';
+        showToast(`Switched Mac camera to ${activeLabel} (${res.resTag} · ${res.actualFps}fps)`);
+      }
+    }
+  }
+
+  [camDeviceSel, settingsCamSel].forEach(sel => {
+    if (sel) sel.addEventListener('change', () => selectCameraDevice(sel.value));
+  });
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', refreshCameraDevices);
+  }
+  refreshCameraDevices();
+
   async function openCamera() {
     try {
       if (camStream) camStream.getTracks().forEach(t => t.stop());
@@ -3733,12 +3819,14 @@ Let's dive right in.`;
       const isPortraitCam = layoutMode === 'mobile-portrait' || (vvH > vvW && window.matchMedia('(pointer: coarse)').matches);
       const reqW = isPortraitCam ? preset.h : preset.w;
       const reqH = isPortraitCam ? preset.w : preset.h;
+      const useExplicitDevice = layoutMode === 'desktop' && state.camDeviceId && state.camDeviceId !== 'auto';
       const videoConstraints = {
-        facingMode: facing,
         width: { ideal: reqW },
         height: { ideal: reqH },
         frameRate: { ideal: 30, min: 24, max: 30 }
       };
+      if (useExplicitDevice) videoConstraints.deviceId = { exact: state.camDeviceId };
+      else videoConstraints.facingMode = facing;
       const audioConstraints = {
         echoCancellation: true,
         noiseSuppression: true,
@@ -3766,6 +3854,7 @@ Let's dive right in.`;
       camEl.play().catch(() => {});
       flipCamLbl.textContent = facing === 'user' ? 'Front' : 'Rear';
       setupCameraZoom();
+      refreshCameraDevices();
       requestAnimationFrame(() => syncCamLayout(true));
       setTimeout(() => syncCamLayout(true), 220);
 
@@ -3974,10 +4063,17 @@ Let's dive right in.`;
 
   function refreshReadyLabel() {
     if (camState === 'recording') return;
-    const hasCam = !!(camStream || remoteTripod.armed);
-    if (hasCam && screenArmed) {
+    const sources = (remoteTripod.armed ? 1 : 0) + (camStream ? 1 : 0) + (screenArmed ? 1 : 0);
+    bodyEl.classList.toggle('multicam', !!(remoteTripod.armed && camStream));
+    const macBtn = document.getElementById('macCamToggleBtn');
+    const macLbl = document.getElementById('macCamToggleLbl');
+    if (macBtn && macLbl) {
+      macBtn.classList.toggle('on', !!camStream);
+      macLbl.textContent = camStream ? 'Mac Cam On' : '+ Mac Cam';
+    }
+    if (sources >= 2) {
       camState = 'preview';
-      setRecButtonState('preview', 'Start Dual Take');
+      setRecButtonState('preview', sources === 3 ? 'Start 3-Cam Take' : 'Start Multi-Cam');
     } else if (remoteTripod.armed) {
       camState = 'preview';
       setRecButtonState('preview', 'Start Tripod Take');
@@ -4057,14 +4153,18 @@ Let's dive right in.`;
 
   function applyRemoteTripodVisualState() {
     if (remoteTripod.armed) {
-      // Close local webcam if open so remote viewfinder owns the stage
-      if (camStream) {
-        camStream.getTracks().forEach(t => t.stop());
-        camStream = null;
-        camEl.srcObject = null;
-      }
+      // Keep local MacBook camera open if already armed so true Multi-Cam works!
       bodyEl.classList.add('camon', 'remote-cam');
-      zoomWrap.style.display = 'none';
+      if (remoteTripod.zoomCaps && remoteTripod.zoomCaps.max > remoteTripod.zoomCaps.min) {
+        zoomIn.min = remoteTripod.zoomCaps.min;
+        zoomIn.max = remoteTripod.zoomCaps.max;
+        zoomIn.step = remoteTripod.zoomCaps.step || 0.1;
+        zoomIn.value = remoteTripod.zoomCaps.val;
+        zoomVal.textContent = Number(remoteTripod.zoomCaps.val).toFixed(1) + '×';
+        zoomWrap.style.display = 'flex';
+      } else {
+        zoomWrap.style.display = 'none';
+      }
       flipCamLbl.textContent = remoteTripod.facing === 'user' ? 'Phone Front' : 'Phone Rear';
       liveCamResTag = remoteTripod.resTag || '1080p';
       liveCamQualLabel = `${liveCamResTag} · ${remoteTripod.fps || 30}fps`;
@@ -4175,6 +4275,7 @@ Let's dive right in.`;
           remoteTripod.facing = p.facing || 'environment';
           remoteTripod.resTag = p.resTag || '1080p';
           remoteTripod.fps = p.fps || 30;
+          remoteTripod.zoomCaps = p.zoomCaps || null;
           applyRemoteTripodVisualState();
           if (!wasArmed && remoteTripod.armed) {
             closeModal(pairModal);
@@ -4342,7 +4443,7 @@ Let's dive right in.`;
 
   async function beginRecordingTake() {
     const useRemoteCam = remoteTripod.armed;
-    const useLocalCam = !useRemoteCam && !!camStream;
+    const useLocalCam = !!camStream;
     const useScreen = screenArmed && !!screenCompositeStream;
 
     if (!useRemoteCam && !useLocalCam && !useScreen) {
@@ -4387,7 +4488,9 @@ Let's dive right in.`;
       const capturedTakeNum = curTakeNum;
       const capturedTag = curTakeTag;
       recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
-      recorder.onstop = () => onLocalTakeFinished('camera', 'Webcam', recChunks, recorder, liveCamResTag || '1080p', capturedTakeNum, capturedTag);
+      const localKind = useRemoteCam ? 'macbook' : 'camera';
+      const localLabel = useRemoteCam ? 'MacBook Cam' : 'Webcam';
+      recorder.onstop = () => onLocalTakeFinished(localKind, localLabel, recChunks, recorder, liveCamResTag || '1080p', capturedTakeNum, capturedTag);
       recorder.start();
     }
 
@@ -4899,6 +5002,23 @@ Let's dive right in.`;
     }
   });
 
+  document.getElementById('macCamToggleBtn').addEventListener('click', async () => {
+    if (camState === 'recording') return;
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+      camEl.srcObject = null;
+      refreshReadyLabel();
+      showToast('MacBook camera turned off (Tripod Phone still armed).');
+    } else {
+      const res = await openCamera();
+      if (res.ok) {
+        refreshReadyLabel();
+        showToast(`Multi-Cam ready! MacBook (${res.resTag}) + Tripod Phone will record together.`);
+      }
+    }
+  });
+
   // Wireless Tripod & Dual Screen Capture buttons
   tripodBtn.addEventListener('click', openTripodPairingModal);
   document.getElementById('unpairTripodBtn').addEventListener('click', disconnectTripod);
@@ -5265,6 +5385,7 @@ Let's dive right in.`;
         trResTag = (maxD >= 3200 || minD >= 1800) ? '4K' : (minD >= 900 ? '1080p' : `${minD}p`);
 
         // Zoom support check
+        let zoomCaps = null;
         try {
           const caps = vt && vt.getCapabilities ? vt.getCapabilities() : {};
           if (caps.zoom && caps.zoom.max > caps.zoom.min) {
@@ -5275,6 +5396,7 @@ Let's dive right in.`;
             trZoomIn.value = cz;
             trZoomVal.textContent = Number(cz).toFixed(1) + '×';
             trZoomWrap.style.display = 'inline-flex';
+            zoomCaps = { min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1, val: cz };
           } else {
             trZoomWrap.style.display = 'none';
           }
@@ -5294,7 +5416,8 @@ Let's dive right in.`;
           resTag: trResTag,
           fps: trFps,
           w: aw,
-          h: ah
+          h: ah,
+          zoomCaps
         });
       } catch (e) {
         showToast('Could not open phone camera — check Safari camera & microphone permissions.');
@@ -5515,6 +5638,14 @@ Let's dive right in.`;
         } else if (msg.type === 'cam_cmd') {
           if (p.cmd === 'flip') armTripodStream(trFacing === 'user' ? 'environment' : 'user', trQuality);
           else if (p.cmd === 'quality' && p.quality) armTripodStream(trFacing, p.quality);
+          else if (p.cmd === 'zoom' && !trRecording && typeof p.value === 'number') {
+            trZoomIn.value = p.value;
+            trZoomVal.textContent = p.value.toFixed(1) + '×';
+            const vt = trStream && trStream.getVideoTracks()[0];
+            if (vt && vt.applyConstraints) {
+              vt.applyConstraints({ advanced: [{ zoom: p.value }] }).catch(() => {});
+            }
+          }
         } else if (msg.type === 'host_disconnect') {
           showToast('Monitor ended pairing session.');
         }

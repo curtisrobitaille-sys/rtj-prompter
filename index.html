@@ -2297,7 +2297,11 @@
               <div>
                 <span class="pair-status-pill" id="pairStatusPill">Waiting for phone to scan…</span>
               </div>
-              <p class="hint-text">1. Connect your phone &amp; Mac to the same Wi-Fi.<br>2. Scan this QR code with your phone's Camera app.<br>3. First time on iPhone: tap <em>Show Details → Visit This Website</em>, then tap <strong>Arm Tripod Camera</strong>.</p>
+              <div id="pairNetRow" style="display:none; align-items:center; gap:6px;">
+                <select class="lang-select" id="pairIpSel" aria-label="Network address for QR code" style="flex:1; min-width:0; height:32px; font-size:12px;"></select>
+                <button class="btn-act" id="pairRefreshNetBtn" type="button" title="Re-scan Mac network interfaces" aria-label="Refresh network addresses" style="height:32px; padding:0 10px; font-size:13px;">↻</button>
+              </div>
+              <p class="hint-text">1. Connect your phone &amp; Mac to the same Wi-Fi (or Mac Internet Sharing / Tailscale).<br>2. Scan this QR code with your phone's Camera app.<br>3. First time on iPhone: tap <em>Show Details → Visit This Website</em>, then tap <strong>Arm Tripod Camera</strong>.</p>
               <div class="pair-url-box" id="pairUrlText"></div>
             </div>
           </div>
@@ -4187,6 +4191,8 @@ Let's dive right in.`;
     hostToken: '',
     pairUrl: '',
     setupUrl: '',
+    selectedIp: '',
+    candidates: [],
     es: null,
     connected: false,
     armed: false,
@@ -4443,12 +4449,88 @@ Let's dive right in.`;
     applyVisualSettings();
   }
 
+  function renderPairingNetworkSelector(candidates, activeIp) {
+    const netRow = document.getElementById('pairNetRow');
+    const ipSel = document.getElementById('pairIpSel');
+    if (!netRow || !ipSel) return;
+    const list = Array.isArray(candidates) ? candidates : [];
+    ipSel.textContent = '';
+    if (!list.length) {
+      netRow.style.display = 'none';
+      return;
+    }
+    list.forEach((c) => {
+      const opt = document.createElement('option');
+      opt.value = c.ip;
+      opt.textContent = c.label || c.ip;
+      ipSel.appendChild(opt);
+    });
+    if (activeIp && list.some(c => c.ip === activeIp)) {
+      ipSel.value = activeIp;
+    }
+    netRow.style.display = 'flex';
+  }
+
+  function applyPairingQrPayload(data) {
+    if (!data) return;
+    remoteTripod.pairUrl = data.pairUrl || remoteTripod.pairUrl;
+    remoteTripod.setupUrl = data.setupUrl || remoteTripod.setupUrl;
+    remoteTripod.selectedIp = data.lanIp || '';
+    remoteTripod.candidates = Array.isArray(data.candidates) ? data.candidates : [];
+
+    if (data.qrSvg) document.getElementById('pairQrBox').innerHTML = data.qrSvg;
+    document.getElementById('pairUrlText').textContent = remoteTripod.pairUrl;
+    document.getElementById('pairSetupUrl').textContent = remoteTripod.setupUrl;
+    renderPairingNetworkSelector(remoteTripod.candidates, remoteTripod.selectedIp);
+  }
+
+  async function refreshPairingQr(preferredIp = '', announce = false) {
+    if (!remoteTripod.room || !remoteTripod.hostToken) return;
+    try {
+      const params = new URLSearchParams({
+        room: remoteTripod.room,
+        token: remoteTripod.hostToken
+      });
+      if (preferredIp) params.set('ip', preferredIp);
+      const res = await fetch('/api/room-qr?' + params.toString(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('QR refresh failed');
+      const data = await res.json();
+      const prevIp = remoteTripod.selectedIp;
+      applyPairingQrPayload(data);
+      if (announce) {
+        const chosen = remoteTripod.candidates.find(c => c.ip === data.lanIp);
+        if (chosen && chosen.kind === 'phone-hotspot') {
+          showToast('iPhone Personal Hotspot blocks local routes — switch to Mac Hotspot or Tailscale if available.', 4500);
+        } else if (data.lanIp !== prevIp || preferredIp) {
+          showToast(`QR ready for ${(chosen && chosen.label) || data.lanIp}`, 2600);
+        } else {
+          showToast(`Network refreshed (${data.lanIp})`, 2000);
+        }
+      }
+    } catch (e) {
+      if (announce) showToast('Could not refresh network address.');
+    }
+  }
+
+  const pairIpSelEl = document.getElementById('pairIpSel');
+  if (pairIpSelEl) {
+    pairIpSelEl.addEventListener('change', () => {
+      if (pairIpSelEl.value) refreshPairingQr(pairIpSelEl.value, true);
+    });
+  }
+  const pairRefreshNetBtnEl = document.getElementById('pairRefreshNetBtn');
+  if (pairRefreshNetBtnEl) {
+    pairRefreshNetBtnEl.addEventListener('click', () => {
+      refreshPairingQr('', true);
+    });
+  }
+
   async function openTripodPairingModal() {
     openModal(pairModal);
     const missingBox = document.getElementById('pairServerMissing');
     const activeWrap = document.getElementById('pairActiveWrap');
 
-    // Re-probe server in case it was just started
+    // Re-probe server in case it was just started (also hot-reloads TLS cert if network changed)
     try {
       const ping = await fetch('/api/ping', { cache: 'no-store' });
       if (ping.ok) {
@@ -4473,17 +4555,14 @@ Let's dive right in.`;
         const data = await res.json();
         remoteTripod.room = data.room;
         remoteTripod.hostToken = data.hostToken;
-        remoteTripod.pairUrl = data.pairUrl;
-        remoteTripod.setupUrl = data.setupUrl;
-
-        document.getElementById('pairQrBox').innerHTML = data.qrSvg;
-        document.getElementById('pairUrlText').textContent = data.pairUrl;
-        document.getElementById('pairSetupUrl').textContent = data.setupUrl;
-
+        applyPairingQrPayload(data);
         connectHostSse();
       } catch (e) {
         showToast('Could not start pairing session — make sure you opened http://127.0.0.1:8765 on your Mac.');
       }
+    } else {
+      // Re-scan active interfaces & hot-reload TLS cert in case Wi-Fi / Internet Sharing changed
+      await refreshPairingQr(remoteTripod.selectedIp || '', false);
     }
     updatePairModalStatus();
   }

@@ -2301,12 +2301,12 @@
                 <select class="lang-select" id="pairIpSel" aria-label="Network address for QR code" style="flex:1; min-width:0; height:32px; font-size:12px;"></select>
                 <button class="btn-act" id="pairRefreshNetBtn" type="button" title="Re-scan Mac network interfaces" aria-label="Refresh network addresses" style="height:32px; padding:0 10px; font-size:13px;">↻</button>
               </div>
-              <p class="hint-text">1. Connect your phone &amp; Mac to the same Wi-Fi (or Mac Internet Sharing / Tailscale).<br>2. Scan this QR code with your phone's Camera app.<br>3. First time on iPhone: tap <em>Show Details → Visit This Website</em>, then tap <strong>Arm Tripod Camera</strong>.</p>
+              <p class="hint-text">1. Connect your phone &amp; Mac to the same Wi-Fi (or USB Cable / Mac Internet Sharing / Tailscale).<br>2. Scan this QR code with your phone's Camera app.<br>3. First time on iPhone: tap <em>Show Details → Visit This Website</em>, then tap <strong>Arm Tripod Camera</strong>.</p>
               <div class="pair-url-box" id="pairUrlText"></div>
             </div>
           </div>
           <div class="section-box" style="padding:10px 12px;">
-            <span class="hint-text">Need permanent zero-warning iOS certificate trust? Open <strong id="pairSetupUrl" style="color:var(--cyan-hi);"></strong> in Safari on your iPhone once.</span>
+            <span class="hint-text">Need permanent zero-warning iOS certificate trust? Open <strong id="pairSetupUrl" style="color:var(--cyan-hi); word-break:break-all;"></strong> in Safari on your iPhone once.</span>
           </div>
         </div>
       </div>
@@ -4500,7 +4500,7 @@ Let's dive right in.`;
       if (announce) {
         const chosen = remoteTripod.candidates.find(c => c.ip === data.lanIp);
         if (chosen && chosen.kind === 'phone-hotspot') {
-          showToast('iPhone Personal Hotspot blocks local routes — switch to Mac Hotspot or Tailscale if available.', 4500);
+          showToast('iPhone Personal Hotspot blocks local routes — switch to USB Cable, Mac Hotspot, or Tailscale if available.', 4500);
         } else if (data.lanIp !== prevIp || preferredIp) {
           showToast(`QR ready for ${(chosen && chosen.label) || data.lanIp}`, 2600);
         } else {

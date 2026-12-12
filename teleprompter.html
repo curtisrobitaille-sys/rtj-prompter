@@ -107,20 +107,26 @@
 
   #cam {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
+    min-width: 100%;
+    min-height: 100%;
     object-fit: cover;
-    display: none;
+    object-position: center center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
     background: #000;
     z-index: 0;
-    contain: strict;
-    transform: translateZ(0);
-    backface-visibility: hidden;
   }
-  #cam.front { transform: scaleX(-1) translateZ(0); }
+  #cam.front { transform: scaleX(-1); }
   #cam.fit { object-fit: contain; }
-  body.camon #cam { display: block; }
+  body.camon #cam {
+    opacity: 1;
+    visibility: visible;
+  }
 
   #camScrim {
     position: absolute;
@@ -1580,7 +1586,7 @@
 <div id="app">
   <!-- ==================== STAGE ==================== -->
   <main id="stage" aria-label="Teleprompter reading stage">
-    <video id="cam" autoplay playsinline muted></video>
+    <video id="cam" autoplay playsinline webkit-playsinline muted></video>
     <div id="camScrim"></div>
     <div id="scroller"><div id="text"></div></div>
     <div id="focusMask"></div>
@@ -2618,6 +2624,7 @@ Let's dive right in.`;
     htmlEl.style.setProperty('--vv-h', vvH + 'px');
     htmlEl.style.setProperty('--vv-top', vvTop + 'px');
     htmlEl.style.setProperty('--vv-left', vvLeft + 'px');
+    if (typeof syncCamLayout === 'function') syncCamLayout(false);
 
     const nextLayout = detectLayoutMode();
     const nextProfile = nextLayout === 'desktop' ? 'Desktop' : 'Mobile';
@@ -3355,14 +3362,32 @@ Let's dive right in.`;
     }
   });
 
+  function syncCamLayout(nudge = false) {
+    camEl.style.width = vvW + 'px';
+    camEl.style.height = vvH + 'px';
+    if (nudge && bodyEl.classList.contains('camon')) {
+      // Force iOS Safari's native video layer to recompute object-fit: cover immediately on first frame
+      camEl.style.objectFit = 'fill';
+      void camEl.offsetWidth;
+      camEl.style.objectFit = '';
+    }
+  }
+  ['loadedmetadata', 'loadeddata', 'playing', 'resize'].forEach(ev => {
+    camEl.addEventListener(ev, () => syncCamLayout(ev === 'loadedmetadata' || ev === 'playing'));
+  });
+
   async function openCamera() {
     try {
       if (camStream) camStream.getTracks().forEach(t => t.stop());
       const preset = CAM_QUALITY_PRESETS[state.camQuality] || CAM_QUALITY_PRESETS['1080'];
+      // Match portrait sensor aspect on vertical phones so iOS Safari opens full-width immediately
+      const isPortraitCam = layoutMode === 'mobile-portrait' || (vvH > vvW && window.matchMedia('(pointer: coarse)').matches);
+      const reqW = isPortraitCam ? preset.h : preset.w;
+      const reqH = isPortraitCam ? preset.w : preset.h;
       const videoConstraints = {
         facingMode: facing,
-        width: { ideal: preset.w },
-        height: { ideal: preset.h },
+        width: { ideal: reqW },
+        height: { ideal: reqH },
         frameRate: { ideal: 30, min: 24, max: 30 }
       };
       const audioConstraints = {
@@ -3376,21 +3401,24 @@ Let's dive right in.`;
         // Fallback if a device rejects min frameRate or specific resolution constraints
         try {
           camStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: facing, width: { ideal: preset.w }, height: { ideal: preset.h }, frameRate: { ideal: 30 } },
+            video: { facingMode: facing, width: { ideal: reqW }, height: { ideal: reqH }, frameRate: { ideal: 30 } },
             audio: true
           });
         } catch (fallbackErr) {
           camStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+            video: { facingMode: facing, width: { ideal: isPortraitCam ? 1080 : 1920 }, height: { ideal: isPortraitCam ? 1920 : 1080 }, frameRate: { ideal: 30 } },
             audio: true
           });
         }
       }
+      syncCamLayout(false);
+      camEl.classList.toggle('front', facing === 'user');
       camEl.srcObject = camStream;
       camEl.play().catch(() => {});
-      camEl.classList.toggle('front', facing === 'user');
       flipCamLbl.textContent = facing === 'user' ? 'Front' : 'Rear';
       setupCameraZoom();
+      requestAnimationFrame(() => syncCamLayout(true));
+      setTimeout(() => syncCamLayout(true), 220);
 
       const vTrack = camStream.getVideoTracks()[0];
       const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
@@ -3556,6 +3584,8 @@ Let's dive right in.`;
     if (!camRes.ok) return;
     camState = 'preview';
     bodyEl.classList.add('camon');
+    syncCamLayout(true);
+    requestAnimationFrame(() => syncCamLayout(true));
     setRecButtonState('preview', 'Start Take');
     if (state.camQuality === '2160' && camRes.resTag !== '4K') {
       showToast(`Camera ready (${camRes.resTag} · ${camRes.actualFps}fps) — this camera maxes out below 4K.`);

@@ -4560,6 +4560,7 @@ Let's dive right in.`;
           setTimeout(() => playSyncChirp(), 65);
         } else if (msg.type === 'cam_stopped_take') {
           remoteTripod.recording = false;
+          if (p.audioSettings) remoteTripod.lastAudioSettings = p.audioSettings;
           if (camState === 'recording') stopRecordingTake(true);
         } else if (msg.type === 'cam_upload_progress') {
           if (camState !== 'recording' && p.pct < 100) {
@@ -4606,7 +4607,10 @@ Let's dive right in.`;
           takes.push(take);
           updateTakesBadge();
           refreshReadyLabel();
-          showToast(`✓ ${info.fileName} received & saved in ./takes/!`);
+          const as = remoteTripod.lastAudioSettings;
+          const fmtFlag = (v) => v === false ? 'off' : (v === true ? 'on' : '?');
+          const audioNote = as ? ` [Audio EC:${fmtFlag(as.echoCancellation)} NS:${fmtFlag(as.noiseSuppression)} AGC:${fmtFlag(as.autoGainControl)}]` : '';
+          showToast(`✓ ${info.fileName} received & saved in ./takes/${audioNote}`);
         }
       } catch (e) {}
     });
@@ -4944,29 +4948,37 @@ Let's dive right in.`;
     syncWakeLock();
   }
 
+  let stopTailTimer = null;
   function stopRecordingTake(fromRemote = false) {
+    if (camState === 'stopping') return;
     clearInterval(recTimer);
     clearTimeout(syncBeepTimer);
-    lastTakeMs = Date.now() - recStart;
-    if (recorder && recorder.state === 'recording') {
-      recorder._durMs = lastTakeMs;
-      recorder.stop();
-    }
-    if (screenRecorder && screenRecorder.state === 'recording') {
-      screenRecorder._durMs = lastTakeMs;
-      screenRecorder.stop();
-    }
-    if (remoteTripod.armed && !fromRemote) {
-      sendHostSignal('stop_take', { ms: lastTakeMs });
-    }
-    remoteTripod.recording = false;
-    bodyEl.classList.remove('recording');
+    clearTimeout(stopTailTimer);
+    camState = 'stopping';
     pause();
-    // Leave the 'recording' state first, otherwise refreshReadyLabel() bails out early
-    // and the Record button stays stuck showing the timer.
-    camState = 'preview';
-    refreshReadyLabel();
-    syncWakeLock();
+    playSyncChirp();
+    const finalizeStop = () => {
+      lastTakeMs = Date.now() - recStart;
+      if (recorder && recorder.state === 'recording') {
+        recorder._durMs = lastTakeMs;
+        recorder.stop();
+      }
+      if (screenRecorder && screenRecorder.state === 'recording') {
+        screenRecorder._durMs = lastTakeMs;
+        screenRecorder.stop();
+      }
+      if (remoteTripod.armed && !fromRemote) {
+        sendHostSignal('stop_take', { ms: lastTakeMs });
+      }
+      remoteTripod.recording = false;
+      bodyEl.classList.remove('recording');
+      // Leave the 'recording'/'stopping' state first, otherwise refreshReadyLabel() bails out early
+      // and the Record button stays stuck showing the timer.
+      camState = 'preview';
+      refreshReadyLabel();
+      syncWakeLock();
+    };
+    stopTailTimer = setTimeout(finalizeStop, 1500);
   }
 
   async function handleRecordButton() {
@@ -5797,9 +5809,12 @@ Let's dive right in.`;
     let trActiveDeviceId = '';
     let trLensSwitchBusy = false;
     let trRawCaps = null;
+    let trArmGen = 0;
 
     async function armTripodStream(nextFacing, nextQual, opts = {}) {
       if (trRecording) return;
+      const myGen = ++trArmGen;
+      if (typeof trLensSel !== 'undefined' && trLensSel) trLensSel.disabled = true;
       const explicitDevId = (opts && opts.deviceId) || '';
       const preserveZoom = (opts && typeof opts.preserveZoom === 'number') ? opts.preserveZoom : null;
       if (nextFacing) trFacing = nextFacing;
@@ -5823,18 +5838,28 @@ Let's dive right in.`;
       };
 
       try {
-        if (trStream) trStream.getTracks().forEach(t => t.stop());
+        let nextStream = null;
         try {
-          trStream = await navigator.mediaDevices.getUserMedia({
+          nextStream = await navigator.mediaDevices.getUserMedia({
             video: buildVideoReq(!!explicitDevId),
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+            audio: {
+              echoCancellation: { ideal: false },
+              noiseSuppression: { ideal: false },
+              autoGainControl: { ideal: false }
+            }
           });
         } catch (err1) {
-          trStream = await navigator.mediaDevices.getUserMedia({
+          nextStream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: trFacing, width: { ideal: reqW }, height: { ideal: reqH }, frameRate: { ideal: 30 } },
             audio: true
           });
         }
+        if (myGen !== trArmGen) {
+          if (nextStream) nextStream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        if (trStream) trStream.getTracks().forEach(t => t.stop());
+        trStream = nextStream;
 
         trVideo.srcObject = trStream;
         trVideo.classList.toggle('front', trFacing === 'user');
@@ -5844,6 +5869,13 @@ Let's dive right in.`;
         if (vt && 'contentHint' in vt) {
           try { vt.contentHint = 'motion'; } catch (e) {}
         }
+        const at = trStream.getAudioTracks()[0];
+        const aSettings = at && at.getSettings ? at.getSettings() : {};
+        window._trAudioSettings = {
+          echoCancellation: aSettings.echoCancellation,
+          noiseSuppression: aSettings.noiseSuppression,
+          autoGainControl: aSettings.autoGainControl
+        };
         const vs = vt && vt.getSettings ? vt.getSettings() : {};
         const aw = vs.width || trVideo.videoWidth || reqW;
         const ah = vs.height || trVideo.videoHeight || reqH;
@@ -5911,7 +5943,7 @@ Let's dive right in.`;
           // Native plain 1.0x on launch — NEVER apply a default/saved zoom constraint!
           const startVal = preserveZoom !== null ? preserveZoom : (activeIsUltra ? 0.5 : 1.0);
 
-          if (effMax > effMin) {
+          if (hasTrackZoom && effMax > effMin) {
             trZoomIn.min = effMin;
             trZoomIn.max = effMax;
             trZoomIn.step = effStep;
@@ -5934,7 +5966,8 @@ Let's dive right in.`;
 
         const exportedLenses = (sideLenses.matching.length > 1 ? sideLenses.matching : trDevices).map((d, idx) => {
           const rawLbl = d.label || `Lens ${idx + 1}`;
-          return { deviceId: d.deviceId, label: isUltraWideLabel(rawLbl) ? `${rawLbl} (0.5×)` : rawLbl };
+          const cleanLbl = isUltraWideLabel(rawLbl) ? 'Ultra Wide' : (/wide|main|back|rear/i.test(rawLbl) && !/tele|ultra/i.test(rawLbl) ? 'Main' : rawLbl);
+          return { deviceId: d.deviceId, label: cleanLbl };
         });
 
         acquireTripodWake();
@@ -5952,6 +5985,10 @@ Let's dive right in.`;
         });
       } catch (e) {
         showToast('Could not open phone camera — check Safari camera & microphone permissions.');
+      } finally {
+        if (myGen === trArmGen && typeof trLensSel !== 'undefined' && trLensSel) {
+          trLensSel.disabled = false;
+        }
       }
     }
 
@@ -6211,7 +6248,7 @@ Let's dive right in.`;
         }
       }
       if (notifyHost) {
-        sendCamSignal('cam_stopped_take', { takeNum: trTakeNum, ms: durMs });
+        sendCamSignal('cam_stopped_take', { takeNum: trTakeNum, ms: durMs, audioSettings: window._trAudioSettings || null });
       }
     }
 
@@ -6238,9 +6275,17 @@ Let's dive right in.`;
 
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/upload?' + params.toString(), true);
-      // Stall-based inactivity timer (30s with zero progress) instead of a fixed 2-min total cap
+      // Split upload into two phases:
+      // 1) Sending: stallTimer resets on upload progress, clears on xhr.upload.onload
+      // 2) Commit-wait: generous 60s deadline waiting for server's commit response
       let stallTimer = null;
+      let commitWaitTimer = null;
       let stalledOut = false;
+      let commitTimedOut = false;
+      const clearTimers = () => {
+        clearTimeout(stallTimer);
+        clearTimeout(commitWaitTimer);
+      };
       const resetStallTimer = () => {
         clearTimeout(stallTimer);
         stallTimer = setTimeout(() => {
@@ -6258,7 +6303,7 @@ Let's dive right in.`;
           const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
           trUploadPct.textContent = pct + '%';
           trUploadFill.style.width = pct + '%';
-          if (pct >= 100) trUploadStatus.textContent = `Finalizing ${info.fileName} on Mac…`;
+          if (pct >= 100) trUploadStatus.textContent = `Sent ${info.fileName} — waiting for Mac commit…`;
           const nowT = Date.now();
           if (pct === 100 || !xhr._lastSig || nowT - xhr._lastSig > 700) {
             xhr._lastSig = nowT;
@@ -6266,8 +6311,31 @@ Let's dive right in.`;
           }
         }
       };
-      xhr.onload = () => {
+      xhr.upload.onload = () => {
         clearTimeout(stallTimer);
+        trUploadStatus.textContent = `Finalizing ${info.fileName} on Mac…`;
+        clearTimeout(commitWaitTimer);
+        commitWaitTimer = setTimeout(async () => {
+          commitTimedOut = true;
+          try { xhr.abort(); } catch (e) {}
+          trUploadStatus.textContent = `Checking commit status for ${info.fileName}…`;
+          try {
+            const stRes = await fetch(`/api/upload-status?recId=${encodeURIComponent(info.recId || '')}&source=camera`);
+            const stData = await stRes.json();
+            if (stData && stData.committed) {
+              trUploadStatus.textContent = `✓ Saved ${info.fileName} on Mac (./takes/)`;
+              trUploadPct.textContent = '100%';
+              trUploadFill.style.width = '100%';
+              return;
+            }
+          } catch (e) {}
+          trUploadStatus.textContent = 'Commit timed out — tap Retry or Save Copy below';
+          trRetryUploadBtn.style.display = 'inline-flex';
+          sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'Commit timeout' });
+        }, 60000);
+      };
+      xhr.onload = () => {
+        clearTimers();
         if (xhr.status >= 200 && xhr.status < 300) {
           trUploadStatus.textContent = `✓ Saved ${info.fileName} on Mac (./takes/)`;
           trUploadPct.textContent = '100%';
@@ -6279,14 +6347,14 @@ Let's dive right in.`;
         }
       };
       xhr.onerror = () => {
-        clearTimeout(stallTimer);
+        clearTimers();
         trUploadStatus.textContent = 'Wi-Fi transfer failed — tap Retry or Save Copy on Phone';
         trRetryUploadBtn.style.display = 'inline-flex';
         sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'Network error' });
       };
       xhr.onabort = () => {
-        clearTimeout(stallTimer);
-        if (stalledOut) return;
+        clearTimers();
+        if (stalledOut || commitTimedOut) return;
         trUploadStatus.textContent = 'Wi-Fi transfer cancelled — tap Retry or Save Copy on Phone';
         trRetryUploadBtn.style.display = 'inline-flex';
         sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'aborted' });

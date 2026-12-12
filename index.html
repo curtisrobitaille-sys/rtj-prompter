@@ -966,7 +966,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     z-index: 0;
     background: #000;
   }
@@ -1938,6 +1938,7 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
         <span id="macCamToggleLbl">+ Mac Cam</span>
       </button>
+      <select class="lang-select" id="remoteLensSel" title="Choose Tripod Phone camera lens" aria-label="Choose Tripod Phone camera lens" style="display:none; height:36px; max-width:175px;"></select>
       <button class="cam-btn" id="flipCamBtn" title="Switch front / rear camera">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         <span id="flipCamLbl">Flip</span>
@@ -1956,7 +1957,11 @@
       </button>
       <label id="zoomWrap">
         <span id="zoomVal">1.0×</span>
-        <input type="range" id="zoomIn" min="1" max="3" step="0.1" value="1" aria-label="Camera zoom">
+        <input type="range" id="zoomIn" min="0.5" max="3" step="0.1" value="1" aria-label="Camera zoom">
+      </label>
+      <label id="macZoomWrap" style="display:none; align-items:center; gap:8px; padding:0 8px; height:36px; border-radius:10px; background:rgba(0,0,0,0.35); border:1px solid rgba(148,179,209,0.16); font-size:11.5px; font-weight:700; color:var(--brass-hi); font-variant-numeric:tabular-nums;">
+        <span id="macZoomVal">Mac 1.0×</span>
+        <input type="range" id="macZoomIn" min="0.5" max="3" step="0.1" value="1" aria-label="Mac camera zoom" style="width:92px; height:28px; accent-color:var(--brass); touch-action:none; cursor:pointer;">
       </label>
     </div>
 
@@ -2345,10 +2350,11 @@
 
       <div class="tr-controls" id="trLiveControls" style="display:none;">
         <button class="cam-btn" id="trFlipBtn">Flip Lens</button>
+        <select class="lang-select" id="trLensSel" aria-label="Select phone camera lens" style="display:none; height:36px; max-width:168px;"></select>
         <button class="cam-btn" id="trQualBtn">1080p</button>
         <label id="trZoomWrap" style="display:none; align-items:center; gap:6px; padding:0 10px; height:36px; border-radius:10px; background:rgba(10,16,25,.85); border:1px solid var(--border); font-size:12px; font-weight:700; color:var(--cyan-hi);">
           <span id="trZoomVal">1.0×</span>
-          <input type="range" id="trZoomIn" min="1" max="4" step="0.1" value="1" style="width:96px; accent-color:var(--cyan);">
+          <input type="range" id="trZoomIn" min="0.5" max="4" step="0.1" value="1" style="width:104px; accent-color:var(--cyan);">
         </label>
         <button class="btn-act danger" id="trStopTakeBtn" style="display:none; height:38px;">■ Stop Recording</button>
       </div>
@@ -3719,38 +3725,207 @@ Let's dive right in.`;
     recLbl.textContent = label;
   }
 
-  function setupCameraZoom() {
+  const macZoomWrap = document.getElementById('macZoomWrap');
+  const macZoomIn = document.getElementById('macZoomIn');
+  const macZoomVal = document.getElementById('macZoomVal');
+  const remoteLensSel = document.getElementById('remoteLensSel');
+
+  let localVideoDevices = [];
+  let localStandardDeviceId = '';
+  let localUltraWideDeviceId = '';
+  let localUsingUltraWideDevice = false;
+  let localNativeMaxZoom = 1;
+  let localZoomSupported = false;
+  let localSwitchInFlight = false;
+
+  function formatZoomReadout(z) {
+    const num = Number(z);
+    if (!Number.isFinite(num)) return '1.0×';
+    const rounded2 = Math.round(num * 100) / 100;
+    const isTenth = Math.abs(rounded2 * 10 - Math.round(rounded2 * 10)) < 0.001;
+    return (isTenth ? rounded2.toFixed(1) : rounded2.toFixed(2)) + '×';
+  }
+
+  function pickZoomStep(rawStep) {
+    if (typeof rawStep === 'number' && rawStep > 0 && rawStep <= 0.1) {
+      // Ensure 0.5 and 1.0 are reachable cleanly
+      return rawStep < 0.05 ? 0.05 : rawStep;
+    }
+    return 0.05;
+  }
+
+  function applyTrackZoomConstraint(track, z) {
+    if (!track || !track.applyConstraints) return;
+    track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {
+      track.applyConstraints({ zoom: z }).catch(() => {});
+    });
+  }
+
+  function isUltraWideLabel(label) {
+    return /ultra\s*wide|0\.5\s*x|desk\s*view/i.test(label || '');
+  }
+
+  function findSideLenses(devices, facingDir, activeDeviceId) {
+    const isFrontLabel = (lbl) => /front|facetime|true\s*depth|user|selfie/i.test(lbl || '');
+    const isBackLabel = (lbl) => /back|rear|environment/i.test(lbl || '');
+    const matching = devices.filter(d => {
+      if (!d.label) return false;
+      return facingDir === 'user' ? isFrontLabel(d.label) : (isBackLabel(d.label) || !isFrontLabel(d.label));
+    });
+    const ultra = matching.find(d => isUltraWideLabel(d.label)) || null;
+    const std = matching.find(d => d.deviceId === activeDeviceId && !isUltraWideLabel(d.label)) ||
+                matching.find(d => !isUltraWideLabel(d.label) && !/telephoto|dual|triple/i.test(d.label)) ||
+                matching.find(d => !isUltraWideLabel(d.label) && !/telephoto/i.test(d.label)) ||
+                null;
+    return { matching, ultra, std };
+  }
+
+  function summarizeTrackCapabilities(track) {
+    if (!track) return null;
+    const caps = (track.getCapabilities && track.getCapabilities()) || {};
+    const sets = (track.getSettings && track.getSettings()) || {};
+    return {
+      label: track.label || '',
+      zoom: caps.zoom ? { min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || null } : null,
+      width: caps.width ? { min: caps.width.min, max: caps.width.max } : null,
+      height: caps.height ? { min: caps.height.min, max: caps.height.max } : null,
+      frameRate: caps.frameRate ? { min: caps.frameRate.min, max: caps.frameRate.max } : null,
+      facingMode: caps.facingMode || null,
+      settings: {
+        width: sets.width || null,
+        height: sets.height || null,
+        frameRate: sets.frameRate ? Math.round(sets.frameRate * 100) / 100 : null,
+        zoom: typeof sets.zoom === 'number' ? sets.zoom : null,
+        deviceId: sets.deviceId || null,
+        facingMode: sets.facingMode || null
+      }
+    };
+  }
+
+  function setupCameraZoom(preserveDisplayZoom = null) {
     try {
       const track = camStream && camStream.getVideoTracks()[0];
-      const caps = track && track.getCapabilities ? track.getCapabilities() : {};
-      if (caps.zoom && caps.zoom.max > caps.zoom.min) {
-        zoomIn.min = caps.zoom.min;
-        zoomIn.max = caps.zoom.max;
-        zoomIn.step = caps.zoom.step || 0.1;
-        const cur = (track.getSettings && track.getSettings().zoom) || caps.zoom.min;
-        zoomIn.value = cur;
-        zoomVal.textContent = Number(cur).toFixed(1) + '×';
+      const caps = (track && track.getCapabilities) ? track.getCapabilities() : {};
+      const sets = (track && track.getSettings) ? track.getSettings() : {};
+      const activeId = sets.deviceId || '';
+      const activeIsUltra = isUltraWideLabel(track && track.label);
+      localUsingUltraWideDevice = activeIsUltra;
+
+      const lenses = layoutMode !== 'desktop' ? findSideLenses(localVideoDevices, facing, activeId) : { ultra: null, std: null };
+      localUltraWideDeviceId = (lenses.ultra && lenses.ultra.deviceId) || '';
+      if (!activeIsUltra && activeId) localStandardDeviceId = activeId;
+      else if (lenses.std) localStandardDeviceId = lenses.std.deviceId;
+
+      const hasTrackZoom = !!(caps.zoom && typeof caps.zoom.max === 'number' && typeof caps.zoom.min === 'number' && caps.zoom.max > caps.zoom.min);
+      localZoomSupported = hasTrackZoom;
+      if (hasTrackZoom && !activeIsUltra) localNativeMaxZoom = caps.zoom.max;
+
+      const canSub1ViaTrack = hasTrackZoom && caps.zoom.min < 1;
+      const canSub1ViaSeparateLens = !canSub1ViaTrack && !!localUltraWideDeviceId;
+      const effMin = canSub1ViaTrack ? Math.max(0.5, caps.zoom.min) : (canSub1ViaSeparateLens ? 0.5 : (hasTrackZoom ? caps.zoom.min : 1));
+      const effMax = activeIsUltra ? Math.max(1, localNativeMaxZoom) : (hasTrackZoom ? caps.zoom.max : 1);
+      const effStep = pickZoomStep(caps.zoom && caps.zoom.step);
+
+      // Start at plain native 1.0x on launch (or 0.5x only if user explicitly picked the Ultra-Wide device)
+      const displayZoom = preserveDisplayZoom !== null
+        ? preserveDisplayZoom
+        : (activeIsUltra ? 0.5 : 1.0);
+
+      if (remoteTripod.armed) {
+        // Multi-Cam: keep #zoomWrap dedicated to Tripod Phone; show #macZoomWrap only if Mac camera has real zoom
+        if (macZoomWrap) {
+          if (effMax > effMin) {
+            macZoomIn.min = effMin;
+            macZoomIn.max = effMax;
+            macZoomIn.step = effStep;
+            macZoomIn.value = displayZoom;
+            macZoomVal.textContent = 'Mac ' + formatZoomReadout(displayZoom);
+            macZoomWrap.style.display = 'inline-flex';
+          } else {
+            macZoomWrap.style.display = 'none';
+          }
+        }
+        return;
+      }
+
+      if (macZoomWrap) macZoomWrap.style.display = 'none';
+      if (effMax > effMin) {
+        zoomIn.min = effMin;
+        zoomIn.max = effMax;
+        zoomIn.step = effStep;
+        zoomIn.value = displayZoom;
+        zoomVal.textContent = formatZoomReadout(displayZoom);
         zoomWrap.style.display = 'flex';
       } else {
         zoomWrap.style.display = 'none';
       }
     } catch (e) {
-      zoomWrap.style.display = 'none';
+      if (!remoteTripod.armed) zoomWrap.style.display = 'none';
+      if (macZoomWrap) macZoomWrap.style.display = 'none';
+    }
+  }
+
+  async function applyLocalZoomInput(z) {
+    const track = camStream && camStream.getVideoTracks()[0];
+    if (!track) return;
+    const caps = (track.getCapabilities && track.getCapabilities()) || {};
+    const canSub1ViaTrack = !!(caps.zoom && caps.zoom.min < 1);
+
+    if (!canSub1ViaTrack && localUltraWideDeviceId && layoutMode !== 'desktop') {
+      if (z < 1 && !localUsingUltraWideDevice && !localSwitchInFlight) {
+        localSwitchInFlight = true;
+        await openCamera({ explicitDeviceId: localUltraWideDeviceId, preserveZoom: z });
+        localSwitchInFlight = false;
+        const uwTrack = camStream && camStream.getVideoTracks()[0];
+        const uwCaps = (uwTrack && uwTrack.getCapabilities) ? uwTrack.getCapabilities() : {};
+        if (z > 0.5 && uwCaps.zoom && uwCaps.zoom.max > 1) {
+          applyTrackZoomConstraint(uwTrack, Math.min(uwCaps.zoom.max, z / 0.5));
+        }
+        return;
+      }
+      if (z >= 1 && localUsingUltraWideDevice && localStandardDeviceId && !localSwitchInFlight) {
+        localSwitchInFlight = true;
+        await openCamera({ explicitDeviceId: localStandardDeviceId, preserveZoom: z });
+        localSwitchInFlight = false;
+        const stdTrack = camStream && camStream.getVideoTracks()[0];
+        const stdCaps = (stdTrack && stdTrack.getCapabilities) ? stdTrack.getCapabilities() : {};
+        if (z > 1 && stdCaps.zoom && stdCaps.zoom.max > 1) {
+          applyTrackZoomConstraint(stdTrack, Math.min(stdCaps.zoom.max, z));
+        }
+        return;
+      }
+      if (localUsingUltraWideDevice) {
+        if (caps.zoom && caps.zoom.max > 1) {
+          applyTrackZoomConstraint(track, Math.min(caps.zoom.max, Math.max(caps.zoom.min || 1, z / 0.5)));
+        }
+        return;
+      }
+    }
+
+    if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+      const clamped = Math.min(caps.zoom.max, Math.max(caps.zoom.min, z));
+      applyTrackZoomConstraint(track, clamped);
     }
   }
 
   zoomIn.addEventListener('input', () => {
     const z = parseFloat(zoomIn.value);
-    zoomVal.textContent = z.toFixed(1) + '×';
+    zoomVal.textContent = formatZoomReadout(z);
     if (remoteTripod.armed) {
+      if (remoteTripod.zoomCaps) remoteTripod.zoomCaps.val = z;
       sendHostSignal('cam_cmd', { cmd: 'zoom', value: z });
       return;
     }
-    const track = camStream && camStream.getVideoTracks()[0];
-    if (track && track.applyConstraints) {
-      track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
-    }
+    applyLocalZoomInput(z);
   });
+
+  if (macZoomIn) {
+    macZoomIn.addEventListener('input', () => {
+      const z = parseFloat(macZoomIn.value);
+      macZoomVal.textContent = 'Mac ' + formatZoomReadout(z);
+      applyLocalZoomInput(z);
+    });
+  }
 
   function syncCamLayout(nudge = false) {
     // Only apply explicit pixel nudges on mobile (keeps desktop GPU layer completely untouched)
@@ -3780,6 +3955,7 @@ Let's dive right in.`;
     try {
       const devices = await navigator.mediaDevices.enumerateDevices();
       const cams = devices.filter(d => d.kind === 'videoinput');
+      localVideoDevices = cams;
       const optsHtml = ['<option value="auto">Default Camera</option>']
         .concat(cams.map((d, idx) => {
           const label = d.label || `Camera ${idx + 1}`;
@@ -3842,14 +4018,15 @@ Let's dive right in.`;
       const isPortraitCam = !forceMac1080 && (layoutMode === 'mobile-portrait' || (vvH > vvW && window.matchMedia('(pointer: coarse)').matches));
       const reqW = isPortraitCam ? preset.h : preset.w;
       const reqH = isPortraitCam ? preset.w : preset.h;
-      const useExplicitDevice = layoutMode === 'desktop' && state.camDeviceId && state.camDeviceId !== 'auto';
+      const explicitDevId = (opts && opts.explicitDeviceId) || (layoutMode === 'desktop' && state.camDeviceId && state.camDeviceId !== 'auto' ? state.camDeviceId : '');
+      const useExplicitDevice = !!explicitDevId;
       const buildVideoConstraint = (w, h, withExactDev) => {
         const vc = {
           width: { ideal: w },
           height: { ideal: h },
           frameRate: { ideal: 30 }
         };
-        if (withExactDev) vc.deviceId = { exact: state.camDeviceId };
+        if (withExactDev) vc.deviceId = { exact: explicitDevId };
         else vc.facingMode = facing;
         return vc;
       };
@@ -3891,8 +4068,9 @@ Let's dive right in.`;
       camEl.srcObject = camStream;
       await camEl.play().catch(() => {});
       flipCamLbl.textContent = facing === 'user' ? 'Front' : 'Rear';
-      setupCameraZoom();
-      refreshCameraDevices();
+      await refreshCameraDevices();
+      const preserveZ = (opts && typeof opts.preserveZoom === 'number') ? opts.preserveZoom : null;
+      setupCameraZoom(preserveZ);
       requestAnimationFrame(() => syncCamLayout(true));
       setTimeout(() => syncCamLayout(true), 220);
 
@@ -3902,11 +4080,16 @@ Let's dive right in.`;
       }
       const { actualW, actualH, actualFps, resTag } = negotiatedLocalCamInfo(vTrack);
       localCamResTag = resTag;
+      const capSummary = summarizeTrackCapabilities(vTrack);
       const camStripEl = document.getElementById('camStrip');
       if (camStripEl) {
         camStripEl.dataset.localCamRes = `${actualW}x${actualH}`;
         camStripEl.dataset.localCamTag = resTag;
         camStripEl.dataset.localCamFps = String(actualFps);
+        camStripEl.dataset.localCaps = JSON.stringify({
+          active: capSummary,
+          devices: localVideoDevices.map(d => ({ label: d.label, deviceId: d.deviceId }))
+        });
       }
       if (!remoteTripod.armed) {
         liveCamResTag = resTag;
@@ -3942,7 +4125,8 @@ Let's dive right in.`;
       camStream = null;
     }
     camEl.srcObject = null;
-    zoomWrap.style.display = 'none';
+    if (!remoteTripod.armed) zoomWrap.style.display = 'none';
+    if (macZoomWrap) macZoomWrap.style.display = 'none';
     setRecButtonState('off', 'Record');
     applyVisualSettings();
     syncWakeLock();
@@ -4211,13 +4395,31 @@ Let's dive right in.`;
       if (remoteTripod.zoomCaps && remoteTripod.zoomCaps.max > remoteTripod.zoomCaps.min) {
         zoomIn.min = remoteTripod.zoomCaps.min;
         zoomIn.max = remoteTripod.zoomCaps.max;
-        zoomIn.step = remoteTripod.zoomCaps.step || 0.1;
-        zoomIn.value = remoteTripod.zoomCaps.val;
-        zoomVal.textContent = Number(remoteTripod.zoomCaps.val).toFixed(1) + '×';
+        zoomIn.step = pickZoomStep(remoteTripod.zoomCaps.step);
+        const zVal = typeof remoteTripod.zoomCaps.val === 'number' ? remoteTripod.zoomCaps.val : 1.0;
+        zoomIn.value = zVal;
+        zoomVal.textContent = formatZoomReadout(zVal);
         zoomWrap.style.display = 'flex';
       } else {
         zoomWrap.style.display = 'none';
       }
+      if (remoteLensSel) {
+        const lenses = Array.isArray(remoteTripod.lenses) ? remoteTripod.lenses : [];
+        if (lenses.length > 1) {
+          remoteLensSel.innerHTML = lenses.map(l => {
+            const esc = String(l.label || 'Lens').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+            return `<option value="${l.deviceId}">${esc}</option>`;
+          }).join('');
+          if (remoteTripod.activeDeviceId && lenses.some(l => l.deviceId === remoteTripod.activeDeviceId)) {
+            remoteLensSel.value = remoteTripod.activeDeviceId;
+          }
+          remoteLensSel.style.display = 'inline-flex';
+        } else {
+          remoteLensSel.style.display = 'none';
+        }
+      }
+      if (camStream) setupCameraZoom();
+      else if (macZoomWrap) macZoomWrap.style.display = 'none';
       flipCamLbl.textContent = remoteTripod.facing === 'user' ? 'Phone Front' : 'Phone Rear';
       liveCamResTag = remoteTripod.resTag || '1080p';
       liveCamQualLabel = `${liveCamResTag} · ${remoteTripod.fps || 30}fps`;
@@ -4227,9 +4429,13 @@ Let's dive right in.`;
       bodyEl.classList.remove('remote-cam');
       remoteCamImg.classList.remove('front');
       remoteCamImg.removeAttribute('src');
+      if (remoteLensSel) remoteLensSel.style.display = 'none';
+      if (macZoomWrap) macZoomWrap.style.display = 'none';
       if (!camStream) {
         bodyEl.classList.remove('camon');
         liveCamQualLabel = '';
+      } else {
+        setupCameraZoom();
       }
     }
     updatePairModalStatus();
@@ -4330,6 +4536,18 @@ Let's dive right in.`;
           remoteTripod.resTag = p.resTag || '1080p';
           remoteTripod.fps = p.fps || 30;
           remoteTripod.zoomCaps = p.zoomCaps || null;
+          remoteTripod.lenses = p.lenses || [];
+          remoteTripod.activeDeviceId = p.activeDeviceId || '';
+          remoteTripod.rawCaps = p.rawCaps || null;
+          const camStripEl = document.getElementById('camStrip');
+          if (camStripEl && p.rawCaps) {
+            camStripEl.dataset.remoteCaps = JSON.stringify({
+              facing: remoteTripod.facing,
+              rawCaps: p.rawCaps,
+              zoomCaps: p.zoomCaps,
+              lenses: p.lenses || []
+            });
+          }
           applyRemoteTripodVisualState();
           if (!wasArmed && remoteTripod.armed) {
             closeModal(pairModal);
@@ -5206,12 +5424,22 @@ Let's dive right in.`;
     }
   });
 
+  if (remoteLensSel) {
+    remoteLensSel.addEventListener('change', () => {
+      if (remoteTripod.armed && remoteLensSel.value) {
+        sendHostSignal('cam_cmd', { cmd: 'device', deviceId: remoteLensSel.value });
+        showToast('Switching Tripod Phone camera lens…');
+      }
+    });
+  }
+
   document.getElementById('macCamToggleBtn').addEventListener('click', async () => {
     if (camState === 'recording') return;
     if (camStream) {
       camStream.getTracks().forEach(t => t.stop());
       camStream = null;
       camEl.srcObject = null;
+      if (macZoomWrap) macZoomWrap.style.display = 'none';
       refreshReadyLabel();
       showToast('MacBook camera turned off (Tripod Phone still armed).');
     } else {
@@ -5560,8 +5788,20 @@ Let's dive right in.`;
       }
     });
 
-    async function armTripodStream(nextFacing, nextQual) {
+    const trLensSel = document.getElementById('trLensSel');
+    let trDevices = [];
+    let trStandardDevId = '';
+    let trUltraWideDevId = '';
+    let trUsingUltraWideDev = false;
+    let trNativeMaxZoom = 1;
+    let trActiveDeviceId = '';
+    let trLensSwitchBusy = false;
+    let trRawCaps = null;
+
+    async function armTripodStream(nextFacing, nextQual, opts = {}) {
       if (trRecording) return;
+      const explicitDevId = (opts && opts.deviceId) || '';
+      const preserveZoom = (opts && typeof opts.preserveZoom === 'number') ? opts.preserveZoom : null;
       if (nextFacing) trFacing = nextFacing;
       if (nextQual && CAM_QUALITY_PRESETS[nextQual]) trQuality = nextQual;
 
@@ -5570,11 +5810,23 @@ Let's dive right in.`;
       const reqW = isPort ? preset.h : preset.w;
       const reqH = isPort ? preset.w : preset.h;
 
+      // No initial zoom constraint — open at the camera's untouched native 1.0x view!
+      const buildVideoReq = (useExactId) => {
+        const v = {
+          width: { ideal: reqW },
+          height: { ideal: reqH },
+          frameRate: { ideal: 30 }
+        };
+        if (useExactId && explicitDevId) v.deviceId = { exact: explicitDevId };
+        else v.facingMode = { ideal: trFacing };
+        return v;
+      };
+
       try {
         if (trStream) trStream.getTracks().forEach(t => t.stop());
         try {
           trStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: trFacing }, width: { ideal: reqW }, height: { ideal: reqH }, frameRate: { ideal: 30, min: 24, max: 30 } },
+            video: buildVideoReq(!!explicitDevId),
             audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
           });
         } catch (err1) {
@@ -5593,25 +5845,80 @@ Let's dive right in.`;
           try { vt.contentHint = 'motion'; } catch (e) {}
         }
         const vs = vt && vt.getSettings ? vt.getSettings() : {};
-        const aw = vs.width || reqW;
-        const ah = vs.height || reqH;
+        const aw = vs.width || trVideo.videoWidth || reqW;
+        const ah = vs.height || trVideo.videoHeight || reqH;
         trFps = vs.frameRate ? Math.round(vs.frameRate) : 30;
         const maxD = Math.max(aw, ah), minD = Math.min(aw, ah);
         trResTag = (maxD >= 3200 || minD >= 1800) ? '4K' : (minD >= 900 ? '1080p' : `${minD}p`);
+        trActiveDeviceId = vs.deviceId || explicitDevId || '';
 
-        // Zoom support check
+        // Enumerate real camera devices on the phone (discovers separate 0.5x Ultra-Wide camera if exposed!)
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+            const allDevs = await navigator.mediaDevices.enumerateDevices();
+            trDevices = allDevs.filter(d => d.kind === 'videoinput');
+          }
+        } catch (de) {}
+
+        const activeIsUltra = isUltraWideLabel(vt && vt.label);
+        trUsingUltraWideDev = activeIsUltra;
+        const sideLenses = findSideLenses(trDevices, trFacing, trActiveDeviceId);
+        trUltraWideDevId = (sideLenses.ultra && sideLenses.ultra.deviceId) || '';
+        if (!activeIsUltra && trActiveDeviceId) trStandardDevId = trActiveDeviceId;
+        else if (sideLenses.std) trStandardDevId = sideLenses.std.deviceId;
+
+        if (trLensSel) {
+          const lensOptions = sideLenses.matching.length > 1 ? sideLenses.matching : trDevices;
+          if (lensOptions.length > 1) {
+            trLensSel.innerHTML = lensOptions.map((d, idx) => {
+              const rawLbl = d.label || `Lens ${idx + 1}`;
+              const tag = isUltraWideLabel(rawLbl) ? `${rawLbl} (0.5×)` : rawLbl;
+              const esc = tag.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+              return `<option value="${d.deviceId}">${esc}</option>`;
+            }).join('');
+            if (trActiveDeviceId && lensOptions.some(d => d.deviceId === trActiveDeviceId)) {
+              trLensSel.value = trActiveDeviceId;
+            }
+            trLensSel.style.display = 'inline-flex';
+          } else {
+            trLensSel.style.display = 'none';
+          }
+        }
+
+        // Read real zoom range from getCapabilities() — extend down to 0.5x via track zoom OR separate Ultra-Wide lens!
+        trRawCaps = summarizeTrackCapabilities(vt);
+        const rigEl = document.getElementById('tripodRig');
+        if (rigEl) {
+          rigEl.dataset.tripodCaps = JSON.stringify({
+            facing: trFacing,
+            rawCaps: trRawCaps,
+            devices: trDevices.map(d => ({ label: d.label, deviceId: d.deviceId }))
+          });
+        }
+
         trZoomCaps = null;
         try {
-          const caps = vt && vt.getCapabilities ? vt.getCapabilities() : {};
-          if (caps.zoom && caps.zoom.max > caps.zoom.min) {
-            trZoomIn.min = caps.zoom.min;
-            trZoomIn.max = caps.zoom.max;
-            trZoomIn.step = caps.zoom.step || 0.1;
-            const cz = vs.zoom || caps.zoom.min;
-            trZoomIn.value = cz;
-            trZoomVal.textContent = Number(cz).toFixed(1) + '×';
+          const caps = (vt && vt.getCapabilities) ? vt.getCapabilities() : {};
+          const hasTrackZoom = !!(caps.zoom && typeof caps.zoom.max === 'number' && typeof caps.zoom.min === 'number' && caps.zoom.max > caps.zoom.min);
+          if (hasTrackZoom && !activeIsUltra) trNativeMaxZoom = caps.zoom.max;
+
+          const canSub1ViaTrack = hasTrackZoom && caps.zoom.min < 1;
+          const canSub1ViaSeparateLens = !canSub1ViaTrack && !!trUltraWideDevId;
+          const effMin = canSub1ViaTrack ? Math.max(0.5, caps.zoom.min) : (canSub1ViaSeparateLens ? 0.5 : (hasTrackZoom ? caps.zoom.min : 1));
+          const effMax = activeIsUltra ? Math.max(1, trNativeMaxZoom) : (hasTrackZoom ? caps.zoom.max : 1);
+          const effStep = pickZoomStep(caps.zoom && caps.zoom.step);
+
+          // Native plain 1.0x on launch — NEVER apply a default/saved zoom constraint!
+          const startVal = preserveZoom !== null ? preserveZoom : (activeIsUltra ? 0.5 : 1.0);
+
+          if (effMax > effMin) {
+            trZoomIn.min = effMin;
+            trZoomIn.max = effMax;
+            trZoomIn.step = effStep;
+            trZoomIn.value = startVal;
+            trZoomVal.textContent = formatZoomReadout(startVal);
             trZoomWrap.style.display = 'inline-flex';
-            trZoomCaps = { min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1, val: cz };
+            trZoomCaps = { min: effMin, max: effMax, step: effStep, val: startVal };
           } else {
             trZoomWrap.style.display = 'none';
           }
@@ -5620,9 +5927,15 @@ Let's dive right in.`;
         trArmed = true;
         trCenterWrap.style.display = 'none';
         trLiveControls.style.display = 'flex';
-        trSpecBadge.textContent = `${trResTag} · ${trFps}fps · ${trFacing === 'user' ? 'Front' : 'Rear'}`;
+        const lensSuffix = activeIsUltra ? '0.5× Ultra-Wide' : (trFacing === 'user' ? 'Front' : 'Rear');
+        trSpecBadge.textContent = `${trResTag} · ${trFps}fps · ${lensSuffix}`;
         trQualBtn.textContent = trResTag;
         trFlipBtn.textContent = trFacing === 'user' ? 'Front Lens' : 'Rear Lens';
+
+        const exportedLenses = (sideLenses.matching.length > 1 ? sideLenses.matching : trDevices).map((d, idx) => {
+          const rawLbl = d.label || `Lens ${idx + 1}`;
+          return { deviceId: d.deviceId, label: isUltraWideLabel(rawLbl) ? `${rawLbl} (0.5×)` : rawLbl };
+        });
 
         acquireTripodWake();
         sendCamSignal('cam_info', {
@@ -5632,10 +5945,61 @@ Let's dive right in.`;
           fps: trFps,
           w: aw,
           h: ah,
-          zoomCaps: trZoomCaps
+          zoomCaps: trZoomCaps,
+          rawCaps: trRawCaps,
+          activeDeviceId: trActiveDeviceId,
+          lenses: exportedLenses
         });
       } catch (e) {
         showToast('Could not open phone camera — check Safari camera & microphone permissions.');
+      }
+    }
+
+    async function setTripodZoomValue(z) {
+      if (trRecording || !trStream) return;
+      trZoomIn.value = z;
+      trZoomVal.textContent = formatZoomReadout(z);
+      if (trZoomCaps) trZoomCaps.val = z;
+
+      const vt = trStream.getVideoTracks()[0];
+      const caps = (vt && vt.getCapabilities) ? vt.getCapabilities() : {};
+      const canSub1ViaTrack = !!(caps.zoom && caps.zoom.min < 1);
+
+      // If <1.0x requires switching to the phone's separate 0.5x Ultra-Wide camera device:
+      if (!canSub1ViaTrack && trUltraWideDevId) {
+        if (z < 1 && !trUsingUltraWideDev && !trLensSwitchBusy) {
+          trLensSwitchBusy = true;
+          await armTripodStream(trFacing, trQuality, { deviceId: trUltraWideDevId, preserveZoom: z });
+          trLensSwitchBusy = false;
+          const uwVt = trStream && trStream.getVideoTracks()[0];
+          const uwCaps = (uwVt && uwVt.getCapabilities) ? uwVt.getCapabilities() : {};
+          if (z > 0.5 && uwCaps.zoom && uwCaps.zoom.max > 1) {
+            applyTrackZoomConstraint(uwVt, Math.min(uwCaps.zoom.max, z / 0.5));
+          }
+          return;
+        }
+        if (z >= 1 && trUsingUltraWideDev && trStandardDevId && !trLensSwitchBusy) {
+          trLensSwitchBusy = true;
+          await armTripodStream(trFacing, trQuality, { deviceId: trStandardDevId, preserveZoom: z });
+          trLensSwitchBusy = false;
+          const stdVt = trStream && trStream.getVideoTracks()[0];
+          const stdCaps = (stdVt && stdVt.getCapabilities) ? stdVt.getCapabilities() : {};
+          if (z > 1 && stdCaps.zoom && stdCaps.zoom.max > 1) {
+            applyTrackZoomConstraint(stdVt, Math.min(stdCaps.zoom.max, z));
+          }
+          return;
+        }
+        if (trUsingUltraWideDev) {
+          if (caps.zoom && caps.zoom.max > 1) {
+            applyTrackZoomConstraint(vt, Math.min(caps.zoom.max, Math.max(caps.zoom.min || 1, z / 0.5)));
+          }
+          return;
+        }
+      }
+
+      if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+        const clamped = Math.min(caps.zoom.max, Math.max(caps.zoom.min, z));
+        applyTrackZoomConstraint(vt, clamped);
       }
     }
 
@@ -5643,23 +6007,29 @@ Let's dive right in.`;
     trArmFrontBtn.addEventListener('click', () => armTripodStream('user', trQuality));
     trFlipBtn.addEventListener('click', () => {
       if (trRecording) return;
+      trStandardDevId = '';
+      trUltraWideDevId = '';
       armTripodStream(trFacing === 'user' ? 'environment' : 'user', trQuality);
     });
+    if (trLensSel) {
+      trLensSel.addEventListener('change', () => {
+        if (trRecording || !trLensSel.value) return;
+        const chosen = trDevices.find(d => d.deviceId === trLensSel.value);
+        if (chosen && /front|facetime|true\s*depth|user|selfie/i.test(chosen.label)) trFacing = 'user';
+        else if (chosen && /back|rear|environment/i.test(chosen.label)) trFacing = 'environment';
+        armTripodStream(trFacing, trQuality, { deviceId: trLensSel.value });
+      });
+    }
     trQualBtn.addEventListener('click', () => {
       if (trRecording) return;
       const order = ['720', '1080', '2160'];
       const next = order[(order.indexOf(trQuality) + 1) % order.length];
-      armTripodStream(trFacing, next);
+      armTripodStream(trFacing, next, trUsingUltraWideDev && trUltraWideDevId ? { deviceId: trUltraWideDevId, preserveZoom: 0.5 } : {});
     });
     trZoomIn.addEventListener('input', () => {
       if (trRecording) return; // Lock zoom mid-take to avoid track renegotiation glitches!
       const z = parseFloat(trZoomIn.value);
-      trZoomVal.textContent = z.toFixed(1) + '×';
-      if (trZoomCaps) trZoomCaps.val = z;
-      const vt = trStream && trStream.getVideoTracks()[0];
-      if (vt && vt.applyConstraints) {
-        vt.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
-      }
+      setTripodZoomValue(z);
     });
 
     // ~5fps lightweight framing viewfinder loop (AUTOMATICALLY PAUSED DURING RECORDING!)
@@ -5963,7 +6333,15 @@ Let's dive right in.`;
       trConnBadge.textContent = `● Paired · Room ${pairRoom}`;
       trConnBadge.classList.add('live');
       if (trArmed) {
-        sendCamSignal('cam_info', { armed: true, facing: trFacing, resTag: trResTag, fps: trFps, zoomCaps: trZoomCaps });
+        sendCamSignal('cam_info', {
+          armed: true,
+          facing: trFacing,
+          resTag: trResTag,
+          fps: trFps,
+          zoomCaps: trZoomCaps,
+          rawCaps: trRawCaps,
+          activeDeviceId: trActiveDeviceId
+        });
       }
     });
     es.addEventListener('error', () => {
@@ -5983,16 +6361,19 @@ Let's dive right in.`;
         } else if (msg.type === 'stop_take') {
           stopTripodRecording(false);
         } else if (msg.type === 'cam_cmd') {
-          if (p.cmd === 'flip') armTripodStream(trFacing === 'user' ? 'environment' : 'user', trQuality);
-          else if (p.cmd === 'quality' && p.quality) armTripodStream(trFacing, p.quality);
-          else if (p.cmd === 'zoom' && !trRecording && typeof p.value === 'number') {
-            trZoomIn.value = p.value;
-            trZoomVal.textContent = p.value.toFixed(1) + '×';
-            if (trZoomCaps) trZoomCaps.val = p.value;
-            const vt = trStream && trStream.getVideoTracks()[0];
-            if (vt && vt.applyConstraints) {
-              vt.applyConstraints({ advanced: [{ zoom: p.value }] }).catch(() => {});
-            }
+          if (p.cmd === 'flip') {
+            trStandardDevId = '';
+            trUltraWideDevId = '';
+            armTripodStream(trFacing === 'user' ? 'environment' : 'user', trQuality);
+          } else if (p.cmd === 'quality' && p.quality) {
+            armTripodStream(trFacing, p.quality, trUsingUltraWideDev && trUltraWideDevId ? { deviceId: trUltraWideDevId, preserveZoom: 0.5 } : {});
+          } else if (p.cmd === 'device' && p.deviceId && !trRecording) {
+            const chosen = trDevices.find(d => d.deviceId === p.deviceId);
+            if (chosen && /front|facetime|true\s*depth|user|selfie/i.test(chosen.label)) trFacing = 'user';
+            else if (chosen && /back|rear|environment/i.test(chosen.label)) trFacing = 'environment';
+            armTripodStream(trFacing, trQuality, { deviceId: p.deviceId });
+          } else if (p.cmd === 'zoom' && !trRecording && typeof p.value === 'number') {
+            setTripodZoomValue(p.value);
           }
         } else if (msg.type === 'host_disconnect') {
           showToast('Monitor ended pairing session.');

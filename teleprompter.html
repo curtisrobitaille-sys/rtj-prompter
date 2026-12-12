@@ -5832,9 +5832,11 @@ Let's dive right in.`;
       xhr.open('POST', '/api/upload?' + params.toString(), true);
       // Stall-based inactivity timer (30s with zero progress) instead of a fixed 2-min total cap
       let stallTimer = null;
+      let stalledOut = false;
       const resetStallTimer = () => {
         clearTimeout(stallTimer);
         stallTimer = setTimeout(() => {
+          stalledOut = true;
           try { xhr.abort(); } catch (e) {}
           trUploadStatus.textContent = 'Upload stalled (30s no progress) — tap Retry or Save Copy';
           trRetryUploadBtn.style.display = 'inline-flex';
@@ -5874,18 +5876,9 @@ Let's dive right in.`;
         trRetryUploadBtn.style.display = 'inline-flex';
         sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'Network error' });
       };
-      xhr.send(info.blob);
-      xhr.onerror = () => {
-        trUploadStatus.textContent = 'Wi-Fi transfer failed — tap Retry or Save Copy on Phone';
-        trRetryUploadBtn.style.display = 'inline-flex';
-        sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'network error' });
-      };
-      xhr.ontimeout = () => {
-        trUploadStatus.textContent = 'Wi-Fi transfer timed out — tap Retry or Save Copy on Phone';
-        trRetryUploadBtn.style.display = 'inline-flex';
-        sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'timeout' });
-      };
       xhr.onabort = () => {
+        clearTimeout(stallTimer);
+        if (stalledOut) return;
         trUploadStatus.textContent = 'Wi-Fi transfer cancelled — tap Retry or Save Copy on Phone';
         trRetryUploadBtn.style.display = 'inline-flex';
         sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'aborted' });

@@ -114,8 +114,11 @@
     display: none;
     background: #000;
     z-index: 0;
+    contain: strict;
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
-  #cam.front { transform: scaleX(-1); }
+  #cam.front { transform: scaleX(-1) translateZ(0); }
   #cam.fit { object-fit: contain; }
   body.camon #cam { display: block; }
 
@@ -125,7 +128,7 @@
     z-index: 1;
     pointer-events: none;
     display: none;
-    background: radial-gradient(ellipse at 50% 42%, rgba(4, 7, 12, calc(var(--scrim) * 0.92)), rgba(4, 7, 12, calc(var(--scrim) * 1.15)));
+    background: rgba(4, 7, 12, var(--scrim));
   }
   body.camon #camScrim { display: block; }
 
@@ -136,6 +139,7 @@
     top: 0;
     z-index: 2;
     will-change: transform;
+    contain: layout style;
   }
 
   #text {
@@ -155,7 +159,29 @@
     transition: opacity 0.2s ease;
   }
   body.camon #text {
-    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.9);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+  }
+  /* Performance: disable expensive live-video GPU backdrop blurs while camera is active */
+  body.camon #topBar,
+  body.camon #bottomDock,
+  body.camon #camStrip,
+  body.camon #voiceHud,
+  body.camon #settingsDrawer,
+  body.camon .modal-backdrop,
+  body.camon #countOverlay {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  body.camon #topBar {
+    background: rgba(8, 13, 21, 0.94);
+  }
+  body.camon #bottomDock,
+  body.camon #camStrip,
+  body.camon #voiceHud {
+    background: rgba(9, 15, 24, 0.94);
+  }
+  body.recording #marker .arrow {
+    filter: none;
   }
   #text.serif {
     font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
@@ -329,9 +355,11 @@
   }
   #progressFill {
     height: 100%;
-    width: 0%;
+    width: 100%;
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
     background: linear-gradient(90deg, var(--cyan), var(--brass-hi));
-    transition: width 0.12s linear;
   }
 
   .brand {
@@ -1635,6 +1663,10 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         <span id="flipCamLbl">Flip</span>
       </button>
+      <button class="cam-btn" id="camQualBtn" title="Switch video recording resolution (720p smooth / 1080p HD)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 15V9l3 3 3-3v6"/></svg>
+        <span id="camQualLbl">1080p</span>
+      </button>
       <button class="cam-btn" id="scrimBtn" title="Adjust background dimming over camera">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" fill-opacity="0.3"/></svg>
         <span id="scrimLbl">Dim 55%</span>
@@ -2113,7 +2145,8 @@ When you're ready, press Record to frame your shot and capture crisp takes on de
     followMode: storeGet('archFollowMode', 'auto'), // 'auto' | 'word' | 'sound'
     voiceLang: storeGet('archVoiceLang', 'auto'),
     voiceSens: parseInt(storeGet('archVoiceSens', '65'), 10),
-    scrimLevel: parseInt(storeGet('archScrim', '1'), 10) // 0=35%, 1=55%, 2=78%
+    scrimLevel: parseInt(storeGet('archScrim', '1'), 10), // 0=35%, 1=55%, 2=78%
+    camQuality: storeGet('archCamQuality', '1080') === '720' ? '720' : '1080'
   };
   if (![0, 3, 5].includes(state.countdown)) state.countdown = 3;
 
@@ -2280,6 +2313,7 @@ Let's dive right in.`;
 
     textEl.appendChild(frag);
     updateScriptHeader();
+    refreshScrollMetrics();
     clampY();
     applyScroll();
   }
@@ -2314,19 +2348,28 @@ Let's dive right in.`;
     if (document.visibilityState === 'visible') syncWakeLock();
   });
 
+  let cachedMaxScroll = 0;
+  let lastProgressScale = -1;
+
+  function refreshScrollMetrics() {
+    cachedMaxScroll = Math.max(0, scrollerEl.offsetHeight - vvH);
+  }
+
   function maxScroll() {
-    return Math.max(0, scrollerEl.offsetHeight - vvH);
+    return cachedMaxScroll;
   }
 
   function clampY() {
-    y = Math.min(Math.max(0, y), maxScroll());
+    y = Math.min(Math.max(0, y), cachedMaxScroll);
   }
 
   function applyScroll() {
     scrollerEl.style.transform = `translate3d(0, ${-y}px, 0)`;
-    const maxS = maxScroll();
-    const pct = maxS > 0 ? Math.min(100, Math.max(0, (y / maxS) * 100)) : 0;
-    progressFill.style.width = pct.toFixed(1) + '%';
+    const scale = cachedMaxScroll > 0 ? Math.min(1, Math.max(0, y / cachedMaxScroll)) : 0;
+    if (Math.abs(scale - lastProgressScale) > 0.001 || scale === 0 || scale === 1) {
+      lastProgressScale = scale;
+      progressFill.style.transform = `scaleX(${scale.toFixed(4)})`;
+    }
   }
 
   function effectiveMarkPx() {
@@ -2349,6 +2392,9 @@ Let's dive right in.`;
     const scrim = SCRIM_PRESETS[state.scrimLevel] || SCRIM_PRESETS[1];
     htmlEl.style.setProperty('--scrim', String(scrim.val));
     scrimLbl.textContent = scrim.label;
+    const camQualLbl = document.getElementById('camQualLbl');
+    if (camQualLbl) camQualLbl.textContent = state.camQuality + 'p';
+    refreshScrollMetrics();
 
     // Sync controls UI
     inSpeed.value = state.speed;
@@ -3290,14 +3336,41 @@ Let's dive right in.`;
   async function openCamera() {
     try {
       if (camStream) camStream.getTracks().forEach(t => t.stop());
-      camStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } },
-        audio: true
-      });
+      const want1080 = state.camQuality === '1080';
+      const videoConstraints = {
+        facingMode: facing,
+        width: { ideal: want1080 ? 1920 : 1280 },
+        height: { ideal: want1080 ? 1080 : 720 },
+        frameRate: { ideal: 30, min: 24, max: 30 }
+      };
+      const audioConstraints = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      };
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: audioConstraints });
+      } catch (constraintErr) {
+        // Fallback if a device rejects min frameRate or specific resolution constraints
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+          audio: true
+        });
+      }
       camEl.srcObject = camStream;
+      camEl.play().catch(() => {});
       camEl.classList.toggle('front', facing === 'user');
       flipCamLbl.textContent = facing === 'user' ? 'Front' : 'Rear';
       setupCameraZoom();
+
+      const vTrack = camStream.getVideoTracks()[0];
+      const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
+      const camQualLbl = document.getElementById('camQualLbl');
+      if (camQualLbl) {
+        const actualH = vSet.height || (want1080 ? 1080 : 720);
+        const actualFps = vSet.frameRate ? Math.round(vSet.frameRate) : 30;
+        camQualLbl.textContent = `${actualH}p · ${actualFps}fps`;
+      }
 
       // Share camera mic with Sound Follow if active
       if (voiceActive && voiceMode === 'sound' && attachSoundAnalyser(camStream) && voiceStream) {
@@ -3330,12 +3403,17 @@ Let's dive right in.`;
   }
 
   function pickVideoMime() {
+    // Prefer hardware-accelerated H.264 Level 4.0+ (VideoToolbox on macOS/iOS) over
+    // Level 3.0 (avc1.42E01E, which chokes at 1080p) and CPU-heavy software VP9!
     const candidates = [
-      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1.64002A,mp4a.40.2',
       'video/mp4;codecs=avc1.640028,mp4a.40.2',
+      'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
+      'video/mp4;codecs=avc1,mp4a.40.2',
       'video/mp4',
-      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=h264,opus',
       'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9,opus',
       'video/webm'
     ];
     for (const m of candidates) {
@@ -3347,26 +3425,44 @@ Let's dive right in.`;
   function beginRecordingTake() {
     if (!camStream) { closeCamera(); return; }
     const mime = pickVideoMime();
+    const vTrack = camStream.getVideoTracks()[0];
+    const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
+    const isHD1080 = (vSet.height || 0) >= 900;
+    const recOpts = {
+      videoBitsPerSecond: isHD1080 ? 5500000 : 3200000,
+      audioBitsPerSecond: 128000
+    };
+    if (mime) recOpts.mimeType = mime;
+
     recChunks = [];
     try {
-      recorder = new MediaRecorder(camStream, mime ? { mimeType: mime } : undefined);
+      recorder = new MediaRecorder(camStream, recOpts);
     } catch (e) {
-      recorder = new MediaRecorder(camStream);
+      try {
+        recorder = new MediaRecorder(camStream, mime ? { mimeType: mime } : undefined);
+      } catch (e2) {
+        recorder = new MediaRecorder(camStream);
+      }
     }
     recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
     recorder.onstop = onTakeFinished;
-    recorder.start(250);
+    // Start WITHOUT a short timeslice (no 250ms forced chunk flushes / keyframe stalls!)
+    recorder.start();
 
     camState = 'recording';
     bodyEl.classList.add('recording');
     recStart = Date.now();
-    setRecButtonState('recording', '0:00');
-    hdrRecTime.textContent = '0:00';
+    let lastSecStr = '0:00';
+    setRecButtonState('recording', lastSecStr);
+    hdrRecTime.textContent = lastSecStr;
     clearInterval(recTimer);
     recTimer = setInterval(() => {
       const s = fmtMs(Date.now() - recStart);
-      recLbl.textContent = s;
-      hdrRecTime.textContent = s;
+      if (s !== lastSecStr) {
+        lastSecStr = s;
+        recLbl.textContent = s;
+        hdrRecTime.textContent = s;
+      }
     }, 250);
 
     y = 0;
@@ -3531,12 +3627,19 @@ Let's dive right in.`;
     closeSettings();
     pause();
     modal.classList.add('open');
+    // Pause live webcam rendering while reviewing a take so playback never competes with live video
+    if (modal === takeModal && camStream && !camEl.paused) {
+      try { camEl.pause(); } catch (e) {}
+    }
   }
 
   function closeModal(modal) {
     modal.classList.remove('open');
     if (modal === takeModal) {
       takeVideo.pause();
+      if (camStream && camState !== 'off') {
+        camEl.play().catch(() => {});
+      }
     }
   }
 
@@ -3727,6 +3830,15 @@ Let's dive right in.`;
   document.getElementById('flipCamBtn').addEventListener('click', async () => {
     facing = facing === 'user' ? 'environment' : 'user';
     if (camState !== 'off') await openCamera();
+  });
+  document.getElementById('camQualBtn').addEventListener('click', async () => {
+    state.camQuality = state.camQuality === '1080' ? '720' : '1080';
+    storeSet('archCamQuality', state.camQuality);
+    applyVisualSettings();
+    if (camState !== 'off') {
+      await openCamera();
+      showToast(`Camera set to ${state.camQuality}p 30fps`);
+    }
   });
   document.getElementById('scrimBtn').addEventListener('click', () => {
     state.scrimLevel = (state.scrimLevel + 1) % SCRIM_PRESETS.length;

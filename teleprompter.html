@@ -1645,6 +1645,7 @@
     cursor: pointer;
   }
 
+  body.tripod-unit #toast { z-index: 300; }
   #toast {
     position: absolute;
     left: 50%;
@@ -4464,6 +4465,9 @@ Let's dive right in.`;
     remoteTripod.recording = false;
     bodyEl.classList.remove('recording');
     pause();
+    // Leave the 'recording' state first, otherwise refreshReadyLabel() bails out early
+    // and the Record button stays stuck showing the timer.
+    camState = 'preview';
     refreshReadyLabel();
     syncWakeLock();
   }
@@ -5433,7 +5437,11 @@ Let's dive right in.`;
           const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
           trUploadPct.textContent = pct + '%';
           trUploadFill.style.width = pct + '%';
-          if (pct % 15 === 0) sendCamSignal('cam_upload_progress', { pct });
+          const nowT = Date.now();
+          if (pct === 100 || !xhr._lastSig || nowT - xhr._lastSig > 700) {
+            xhr._lastSig = nowT;
+            sendCamSignal('cam_upload_progress', { pct });
+          }
         }
       };
       xhr.onload = () => {

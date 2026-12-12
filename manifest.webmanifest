@@ -1,1 +1,24 @@
-{"background_color":"#000000","display":"standalone","icons":[{"sizes":"192x192","src":"icon-192.png","type":"image/png"},{"sizes":"512x512","src":"icon-512.png","type":"image/png"}],"name":"RTJ Prompter","scope":".","short_name":"RTJ Prompter","start_url":".","theme_color":"#04121f"}
+{
+  "name": "Architect Teleprompter",
+  "short_name": "Architect",
+  "description": "Precision studio teleprompter with Follow Me voice tracking and video recording for phone and desktop.",
+  "start_url": "./teleprompter.html",
+  "display": "standalone",
+  "background_color": "#060a10",
+  "theme_color": "#09101a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

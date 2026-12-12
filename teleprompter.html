@@ -105,25 +105,37 @@
   }
   #stage.dragging { cursor: grabbing; }
 
+  /* Desktop: dedicated GPU layer isolation & zero offscreen video overhead */
   #cam {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
     height: 100%;
-    min-width: 100%;
-    min-height: 100%;
     object-fit: cover;
     object-position: center center;
+    display: none;
+    background: #000;
+    z-index: 0;
+    contain: strict;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+  #cam.front { transform: scaleX(-1) translateZ(0); }
+  #cam.fit { object-fit: contain; }
+  body.camon #cam { display: block; }
+
+  /* Mobile: keep video pre-sized (no display:none / contain:strict) so iOS Safari
+     computes full-screen object-fit: cover on the very first portrait load */
+  html:not([data-layout="desktop"]) #cam {
+    display: block;
+    min-width: 100%;
+    min-height: 100%;
+    contain: none;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    background: #000;
-    z-index: 0;
   }
-  #cam.front { transform: scaleX(-1); }
-  #cam.fit { object-fit: contain; }
-  body.camon #cam {
+  html:not([data-layout="desktop"]) body.camon #cam {
     opacity: 1;
     visibility: visible;
   }
@@ -205,6 +217,15 @@
   }
   .vword:hover {
     background: rgba(226, 182, 89, 0.14);
+  }
+  /* Freeze text layer rasterization while scrolling/recording (prevents hover repaints under cursor) */
+  body.recording #scroller,
+  body.playing:not(.voice-on) #scroller {
+    pointer-events: none;
+  }
+  body.recording .vword,
+  body.playing .vword {
+    transition: none !important;
   }
   body.voice-on .vword.heard {
     color: rgba(226, 182, 89, 0.58);
@@ -2164,9 +2185,9 @@ When you're ready, press Record to frame your shot and capture crisp takes on de
   };
 
   const CAM_QUALITY_PRESETS = {
-    '720':  { w: 1280, h: 720,  label: '720p',  bitrate: 3200000 },
-    '1080': { w: 1920, h: 1080, label: '1080p', bitrate: 5500000 },
-    '2160': { w: 3840, h: 2160, label: '4K',    bitrate: 16000000 }
+    '720':  { w: 1280, h: 720,  label: '720p',  bitrate: 3000000 },
+    '1080': { w: 1920, h: 1080, label: '1080p', bitrate: 5000000 },
+    '2160': { w: 3840, h: 2160, label: '4K',    bitrate: 12000000 }
   };
   let liveCamQualLabel = '';
   let liveCamResTag = '1080p';
@@ -2509,6 +2530,7 @@ Let's dive right in.`;
     if (playing) return;
     closeSettings();
     playing = true;
+    bodyEl.classList.add('playing');
     lastFrameT = null;
     setPlayUI(true);
     playRaf = requestAnimationFrame(playTick);
@@ -2518,6 +2540,7 @@ Let's dive right in.`;
 
   function pause() {
     playing = false;
+    bodyEl.classList.remove('playing');
     setPlayUI(false);
     if (playRaf) { cancelAnimationFrame(playRaf); playRaf = null; }
     clearTimeout(hideTimer);
@@ -3363,17 +3386,23 @@ Let's dive right in.`;
   });
 
   function syncCamLayout(nudge = false) {
+    // Only apply explicit pixel nudges on mobile (keeps desktop GPU layer completely untouched)
+    if (layoutMode === 'desktop') {
+      if (camEl.style.width) { camEl.style.width = ''; camEl.style.height = ''; camEl.style.objectFit = ''; }
+      return;
+    }
     camEl.style.width = vvW + 'px';
     camEl.style.height = vvH + 'px';
     if (nudge && bodyEl.classList.contains('camon')) {
-      // Force iOS Safari's native video layer to recompute object-fit: cover immediately on first frame
       camEl.style.objectFit = 'fill';
       void camEl.offsetWidth;
       camEl.style.objectFit = '';
     }
   }
-  ['loadedmetadata', 'loadeddata', 'playing', 'resize'].forEach(ev => {
-    camEl.addEventListener(ev, () => syncCamLayout(ev === 'loadedmetadata' || ev === 'playing'));
+  ['loadedmetadata', 'playing', 'resize'].forEach(ev => {
+    camEl.addEventListener(ev, () => {
+      if (layoutMode !== 'desktop') syncCamLayout(ev === 'loadedmetadata' || ev === 'playing');
+    });
   });
 
   async function openCamera() {
@@ -3421,6 +3450,9 @@ Let's dive right in.`;
       setTimeout(() => syncCamLayout(true), 220);
 
       const vTrack = camStream.getVideoTracks()[0];
+      if (vTrack && 'contentHint' in vTrack) {
+        try { vTrack.contentHint = 'motion'; } catch (e) {}
+      }
       const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
       const actualW = vSet.width || preset.w;
       const actualH = vSet.height || preset.h;
@@ -3466,27 +3498,31 @@ Let's dive right in.`;
   }
 
   function pickVideoMime(is4K = false) {
-    // Prefer hardware-accelerated H.264 (VideoToolbox on macOS/iOS) at the right level:
-    // Level 5.1/5.2 (33/34) for 4K, Level 4.0/4.2 (28/2A) for 1080p/720p.
+    // CRITICAL: Keep explicit hardware codecs (HEVC hvc1/hev1 & H.264 avc1.PPCCLL / webm;codecs=h264)
+    // strictly BEFORE bare 'video/mp4', because Chrome 126+ maps bare 'video/mp4' to CPU-heavy
+    // software VP9 (which severely stutters at 1080p/4K), whereas Safari falls through to 'video/mp4'
+    // and encodes hardware H.264 via VideoToolbox!
     const candidates = is4K ? [
+      'video/mp4;codecs=hvc1.1.6.L153.B0,mp4a.40.2',
+      'video/mp4;codecs=hvc1.1.6.L150.B0,mp4a.40.2',
+      'video/mp4;codecs=hev1.1.6.L153.B0,mp4a.40.2',
       'video/mp4;codecs=avc1.640033,mp4a.40.2',
-      'video/mp4;codecs=avc1.640034,mp4a.40.2',
-      'video/mp4;codecs=avc1.4D4033,mp4a.40.2',
-      'video/mp4;codecs=avc1,mp4a.40.2',
-      'video/mp4',
+      'video/mp4;codecs=avc1.640032,mp4a.40.2',
+      'video/mp4;codecs=avc1.64002A,mp4a.40.2',
+      'video/mp4;codecs=avc1.640028,mp4a.40.2',
+      'video/mp4;codecs=avc1.4D402A,mp4a.40.2',
+      'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
       'video/webm;codecs=h264,opus',
+      'video/mp4',
       'video/webm;codecs=vp8,opus',
-      'video/webm;codecs=vp9,opus',
       'video/webm'
     ] : [
       'video/mp4;codecs=avc1.64002A,mp4a.40.2',
       'video/mp4;codecs=avc1.640028,mp4a.40.2',
       'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
-      'video/mp4;codecs=avc1,mp4a.40.2',
-      'video/mp4',
       'video/webm;codecs=h264,opus',
+      'video/mp4',
       'video/webm;codecs=vp8,opus',
-      'video/webm;codecs=vp9,opus',
       'video/webm'
     ];
     for (const m of candidates) {
@@ -3505,7 +3541,7 @@ Let's dive right in.`;
     const isHD1080 = !is4K && Math.min(actualW, actualH) >= 900;
     const mime = pickVideoMime(is4K);
     const recOpts = {
-      videoBitsPerSecond: is4K ? 16000000 : (isHD1080 ? 5500000 : 3200000),
+      videoBitsPerSecond: is4K ? 12000000 : (isHD1080 ? 5000000 : 3000000),
       audioBitsPerSecond: 128000
     };
     if (mime) recOpts.mimeType = mime;

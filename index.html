@@ -1663,7 +1663,7 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         <span id="flipCamLbl">Flip</span>
       </button>
-      <button class="cam-btn" id="camQualBtn" title="Switch video recording resolution (720p smooth / 1080p HD)">
+      <button class="cam-btn" id="camQualBtn" title="Cycle video resolution: 720p / 1080p / 4K">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 15V9l3 3 3-3v6"/></svg>
         <span id="camQualLbl">1080p</span>
       </button>
@@ -1824,7 +1824,7 @@
         <p class="hint-text">Tip: Tap any word on screen to jump there immediately. Bracketed cues like <strong>[PAUSE]</strong> are highlighted and skipped automatically.</p>
       </div>
 
-      <!-- Display & Countdown Options -->
+      <!-- Display, Countdown & Video Quality Options -->
       <div class="ctrl-grid">
         <div class="ctrl-item">
           <div class="ctrl-top"><span>Countdown</span></div>
@@ -1839,6 +1839,14 @@
           <div class="seg-group" id="fontGroup">
             <button class="seg-btn active" data-font="sans">Clean Sans</button>
             <button class="seg-btn" data-font="serif">Studio Serif</button>
+          </div>
+        </div>
+        <div class="ctrl-item full">
+          <div class="ctrl-top"><span>Video Recording Resolution</span></div>
+          <div class="seg-group" id="qualityGroup">
+            <button class="seg-btn" data-qual="720">720p Smooth</button>
+            <button class="seg-btn active" data-qual="1080">1080p HD</button>
+            <button class="seg-btn" data-qual="2160">4K Ultra HD</button>
           </div>
         </div>
       </div>
@@ -2146,8 +2154,16 @@ When you're ready, press Record to frame your shot and capture crisp takes on de
     voiceLang: storeGet('archVoiceLang', 'auto'),
     voiceSens: parseInt(storeGet('archVoiceSens', '65'), 10),
     scrimLevel: parseInt(storeGet('archScrim', '1'), 10), // 0=35%, 1=55%, 2=78%
-    camQuality: storeGet('archCamQuality', '1080') === '720' ? '720' : '1080'
+    camQuality: ['720', '1080', '2160'].includes(storeGet('archCamQuality', '1080')) ? storeGet('archCamQuality', '1080') : '1080'
   };
+
+  const CAM_QUALITY_PRESETS = {
+    '720':  { w: 1280, h: 720,  label: '720p',  bitrate: 3200000 },
+    '1080': { w: 1920, h: 1080, label: '1080p', bitrate: 5500000 },
+    '2160': { w: 3840, h: 2160, label: '4K',    bitrate: 16000000 }
+  };
+  let liveCamQualLabel = '';
+  let liveCamResTag = '1080p';
   if (![0, 3, 5].includes(state.countdown)) state.countdown = 3;
 
   const SCRIM_PRESETS = [
@@ -2393,7 +2409,13 @@ Let's dive right in.`;
     htmlEl.style.setProperty('--scrim', String(scrim.val));
     scrimLbl.textContent = scrim.label;
     const camQualLbl = document.getElementById('camQualLbl');
-    if (camQualLbl) camQualLbl.textContent = state.camQuality + 'p';
+    if (camQualLbl) {
+      const preset = CAM_QUALITY_PRESETS[state.camQuality] || CAM_QUALITY_PRESETS['1080'];
+      camQualLbl.textContent = liveCamQualLabel || preset.label;
+    }
+    document.querySelectorAll('#qualityGroup .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.qual === state.camQuality);
+    });
     refreshScrollMetrics();
 
     // Sync controls UI
@@ -3336,11 +3358,11 @@ Let's dive right in.`;
   async function openCamera() {
     try {
       if (camStream) camStream.getTracks().forEach(t => t.stop());
-      const want1080 = state.camQuality === '1080';
+      const preset = CAM_QUALITY_PRESETS[state.camQuality] || CAM_QUALITY_PRESETS['1080'];
       const videoConstraints = {
         facingMode: facing,
-        width: { ideal: want1080 ? 1920 : 1280 },
-        height: { ideal: want1080 ? 1080 : 720 },
+        width: { ideal: preset.w },
+        height: { ideal: preset.h },
         frameRate: { ideal: 30, min: 24, max: 30 }
       };
       const audioConstraints = {
@@ -3352,10 +3374,17 @@ Let's dive right in.`;
         camStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: audioConstraints });
       } catch (constraintErr) {
         // Fallback if a device rejects min frameRate or specific resolution constraints
-        camStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
-          audio: true
-        });
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: facing, width: { ideal: preset.w }, height: { ideal: preset.h }, frameRate: { ideal: 30 } },
+            audio: true
+          });
+        } catch (fallbackErr) {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+            audio: true
+          });
+        }
       }
       camEl.srcObject = camStream;
       camEl.play().catch(() => {});
@@ -3365,22 +3394,26 @@ Let's dive right in.`;
 
       const vTrack = camStream.getVideoTracks()[0];
       const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
+      const actualW = vSet.width || preset.w;
+      const actualH = vSet.height || preset.h;
+      const actualFps = vSet.frameRate ? Math.round(vSet.frameRate) : 30;
+      const maxDim = Math.max(actualW, actualH);
+      const minDim = Math.min(actualW, actualH);
+      liveCamResTag = (maxDim >= 3200 || minDim >= 1800) ? '4K' : (minDim >= 900 ? '1080p' : `${minDim}p`);
+      liveCamQualLabel = `${liveCamResTag} · ${actualFps}fps`;
       const camQualLbl = document.getElementById('camQualLbl');
-      if (camQualLbl) {
-        const actualH = vSet.height || (want1080 ? 1080 : 720);
-        const actualFps = vSet.frameRate ? Math.round(vSet.frameRate) : 30;
-        camQualLbl.textContent = `${actualH}p · ${actualFps}fps`;
-      }
+      if (camQualLbl) camQualLbl.textContent = liveCamQualLabel;
 
       // Share camera mic with Sound Follow if active
       if (voiceActive && voiceMode === 'sound' && attachSoundAnalyser(camStream) && voiceStream) {
         voiceStream.getTracks().forEach(t => t.stop());
         voiceStream = null;
       }
-      return true;
+      return { ok: true, actualW, actualH, actualFps, resTag: liveCamResTag };
     } catch (e) {
+      liveCamQualLabel = '';
       showToast('Camera could not be opened. Check permissions or use HTTPS/localhost — prompt mode still works.');
-      return false;
+      return { ok: false };
     }
   }
 
@@ -3388,6 +3421,7 @@ Let's dive right in.`;
     if (camState === 'recording') return;
     cancelCountdown();
     camState = 'off';
+    liveCamQualLabel = '';
     bodyEl.classList.remove('camon');
     if (voiceActive && voiceMode === 'sound' && !voiceStream) {
       stopFollowMe();
@@ -3399,13 +3433,24 @@ Let's dive right in.`;
     camEl.srcObject = null;
     zoomWrap.style.display = 'none';
     setRecButtonState('off', 'Record');
+    applyVisualSettings();
     syncWakeLock();
   }
 
-  function pickVideoMime() {
-    // Prefer hardware-accelerated H.264 Level 4.0+ (VideoToolbox on macOS/iOS) over
-    // Level 3.0 (avc1.42E01E, which chokes at 1080p) and CPU-heavy software VP9!
-    const candidates = [
+  function pickVideoMime(is4K = false) {
+    // Prefer hardware-accelerated H.264 (VideoToolbox on macOS/iOS) at the right level:
+    // Level 5.1/5.2 (33/34) for 4K, Level 4.0/4.2 (28/2A) for 1080p/720p.
+    const candidates = is4K ? [
+      'video/mp4;codecs=avc1.640033,mp4a.40.2',
+      'video/mp4;codecs=avc1.640034,mp4a.40.2',
+      'video/mp4;codecs=avc1.4D4033,mp4a.40.2',
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=h264,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9,opus',
+      'video/webm'
+    ] : [
       'video/mp4;codecs=avc1.64002A,mp4a.40.2',
       'video/mp4;codecs=avc1.640028,mp4a.40.2',
       'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
@@ -3424,12 +3469,15 @@ Let's dive right in.`;
 
   function beginRecordingTake() {
     if (!camStream) { closeCamera(); return; }
-    const mime = pickVideoMime();
     const vTrack = camStream.getVideoTracks()[0];
     const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
-    const isHD1080 = (vSet.height || 0) >= 900;
+    const actualW = vSet.width || 0;
+    const actualH = vSet.height || 0;
+    const is4K = Math.max(actualW, actualH) >= 3200 || Math.min(actualW, actualH) >= 1800;
+    const isHD1080 = !is4K && Math.min(actualW, actualH) >= 900;
+    const mime = pickVideoMime(is4K);
     const recOpts = {
-      videoBitsPerSecond: isHD1080 ? 5500000 : 3200000,
+      videoBitsPerSecond: is4K ? 16000000 : (isHD1080 ? 5500000 : 3200000),
       audioBitsPerSecond: 128000
     };
     if (mime) recOpts.mimeType = mime;
@@ -3504,12 +3552,16 @@ Let's dive right in.`;
       return;
     }
     closeSettings();
-    const ok = await openCamera();
-    if (!ok) return;
+    const camRes = await openCamera();
+    if (!camRes.ok) return;
     camState = 'preview';
     bodyEl.classList.add('camon');
     setRecButtonState('preview', 'Start Take');
-    showToast('Camera ready — frame your shot and tap Start Take.');
+    if (state.camQuality === '2160' && camRes.resTag !== '4K') {
+      showToast(`Camera ready (${camRes.resTag} · ${camRes.actualFps}fps) — this camera maxes out below 4K.`);
+    } else {
+      showToast(`Camera ready (${camRes.resTag} · ${camRes.actualFps}fps) — tap Start Take to record.`);
+    }
   }
 
   function onTakeFinished() {
@@ -3523,6 +3575,7 @@ Let's dive right in.`;
       id: Date.now() + Math.random(),
       url,
       ext,
+      res: liveCamResTag || (CAM_QUALITY_PRESETS[state.camQuality] ? CAM_QUALITY_PRESETS[state.camQuality].label : '1080p'),
       ms: lastTakeMs,
       saved: false,
       when: d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
@@ -3530,7 +3583,7 @@ Let's dive right in.`;
     };
     takes.push(take);
     updateTakesBadge();
-    showToast(`Take ${takes.length} captured (${fmtMs(take.ms)}) — tap Takes to review.`);
+    showToast(`Take ${takes.length} captured (${take.res} · ${fmtMs(take.ms)}) — tap Takes to review.`);
   }
 
   function updateTakesBadge() {
@@ -3548,7 +3601,7 @@ Let's dive right in.`;
       dlTakeBtn.href = selectedTake.url;
       dlTakeBtn.download = selectedTake.name;
       const fmtLabel = selectedTake.ext === 'mp4' ? 'MP4 (H.264)' : 'WebM';
-      takeMetaInfo.textContent = `${fmtLabel} · ${fmtMs(selectedTake.ms)} · ${selectedTake.when}${selectedTake.saved ? ' · ✓ Saved' : ''}`;
+      takeMetaInfo.textContent = `${fmtLabel} · ${selectedTake.res || 'HD'} · ${fmtMs(selectedTake.ms)} · ${selectedTake.when}${selectedTake.saved ? ' · ✓ Saved' : ''}`;
       takeModalTitle.textContent = `Take ${takes.indexOf(selectedTake) + 1} of ${takes.length}`;
     } else {
       takePreviewWrap.style.display = 'none';
@@ -3831,14 +3884,34 @@ Let's dive right in.`;
     facing = facing === 'user' ? 'environment' : 'user';
     if (camState !== 'off') await openCamera();
   });
-  document.getElementById('camQualBtn').addEventListener('click', async () => {
-    state.camQuality = state.camQuality === '1080' ? '720' : '1080';
+  async function setCameraQuality(nextQual) {
+    if (!CAM_QUALITY_PRESETS[nextQual]) return;
+    state.camQuality = nextQual;
     storeSet('archCamQuality', state.camQuality);
+    liveCamQualLabel = '';
     applyVisualSettings();
-    if (camState !== 'off') {
-      await openCamera();
-      showToast(`Camera set to ${state.camQuality}p 30fps`);
+    if (camState !== 'off' && camState !== 'recording') {
+      const res = await openCamera();
+      if (res.ok) {
+        if (nextQual === '2160' && res.resTag !== '4K') {
+          showToast(`Requested 4K — this camera maxes out at ${res.resTag} · ${res.actualFps}fps (use a 4K webcam or iPhone Continuity Camera for 4K).`, 4600);
+        } else {
+          showToast(`Camera set to ${res.resTag} (${res.actualW}×${res.actualH} · ${res.actualFps}fps)`);
+        }
+      }
+    } else {
+      showToast(`Video resolution set to ${CAM_QUALITY_PRESETS[nextQual].label}`);
     }
+  }
+
+  document.getElementById('camQualBtn').addEventListener('click', () => {
+    const order = ['720', '1080', '2160'];
+    const next = order[(order.indexOf(state.camQuality) + 1) % order.length];
+    setCameraQuality(next);
+  });
+
+  document.querySelectorAll('#qualityGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => setCameraQuality(btn.dataset.qual));
   });
   document.getElementById('scrimBtn').addEventListener('click', () => {
     state.scrimLevel = (state.scrimLevel + 1) % SCRIM_PRESETS.length;

@@ -2547,6 +2547,7 @@ When you're ready, press Record to frame your shot and capture crisp takes on de
   };
   let liveCamQualLabel = '';
   let liveCamResTag = '1080p';
+  let localCamResTag = '1080p';
   if (![0, 3, 5].includes(state.countdown)) state.countdown = 3;
 
   const SCRIM_PRESETS = [
@@ -3800,10 +3801,10 @@ Let's dive right in.`;
     [camDeviceSel, settingsCamSel].forEach(sel => { if (sel) sel.value = state.camDeviceId; });
     if (camState === 'recording') return;
     if (camStream) {
-      const res = await openCamera();
+      const res = await openCamera({ macCam: remoteTripod.armed });
       if (res.ok) {
         const activeLabel = (camDeviceSel && camDeviceSel.selectedOptions[0]) ? camDeviceSel.selectedOptions[0].textContent : 'Camera';
-        showToast(`Switched Mac camera to ${activeLabel} (${res.resTag} · ${res.actualFps}fps)`);
+        showToast(`Switched Mac camera to ${activeLabel} (${res.actualW}×${res.actualH} · ${res.resTag})`);
       }
     }
   }
@@ -3816,47 +3817,79 @@ Let's dive right in.`;
   }
   refreshCameraDevices();
 
-  async function openCamera() {
+  function negotiatedLocalCamInfo(vTrack) {
+    const vSet = (vTrack && vTrack.getSettings) ? vTrack.getSettings() : {};
+    const actualW = vSet.width || camEl.videoWidth || 0;
+    const actualH = vSet.height || camEl.videoHeight || 0;
+    const actualFps = vSet.frameRate ? Math.round(vSet.frameRate) : 30;
+    const maxDim = Math.max(actualW, actualH);
+    const minDim = Math.min(actualW, actualH);
+    let resTag = 'HD';
+    if (maxDim >= 3200 || minDim >= 1800) resTag = '4K';
+    else if (minDim >= 900 || maxDim >= 1900) resTag = '1080p';
+    else if (minDim > 0) resTag = `${minDim}p`;
+    return { actualW, actualH, actualFps, resTag };
+  }
+
+  async function openCamera(opts = {}) {
     try {
       if (camStream) camStream.getTracks().forEach(t => t.stop());
-      const preset = CAM_QUALITY_PRESETS[state.camQuality] || CAM_QUALITY_PRESETS['1080'];
+      const forceMac1080 = !!(opts && opts.macCam);
+      const preset = forceMac1080
+        ? CAM_QUALITY_PRESETS['1080']
+        : (CAM_QUALITY_PRESETS[state.camQuality] || CAM_QUALITY_PRESETS['1080']);
       // Match portrait sensor aspect on vertical phones so iOS Safari opens full-width immediately
-      const isPortraitCam = layoutMode === 'mobile-portrait' || (vvH > vvW && window.matchMedia('(pointer: coarse)').matches);
+      const isPortraitCam = !forceMac1080 && (layoutMode === 'mobile-portrait' || (vvH > vvW && window.matchMedia('(pointer: coarse)').matches));
       const reqW = isPortraitCam ? preset.h : preset.w;
       const reqH = isPortraitCam ? preset.w : preset.h;
       const useExplicitDevice = layoutMode === 'desktop' && state.camDeviceId && state.camDeviceId !== 'auto';
-      const videoConstraints = {
-        width: { ideal: reqW },
-        height: { ideal: reqH },
-        frameRate: { ideal: 30, min: 24, max: 30 }
+      const buildVideoConstraint = (w, h, withExactDev) => {
+        const vc = {
+          width: { ideal: w },
+          height: { ideal: h },
+          frameRate: { ideal: 30 }
+        };
+        if (withExactDev) vc.deviceId = { exact: state.camDeviceId };
+        else vc.facingMode = facing;
+        return vc;
       };
-      if (useExplicitDevice) videoConstraints.deviceId = { exact: state.camDeviceId };
-      else videoConstraints.facingMode = facing;
       const audioConstraints = {
         echoCancellation: !state.syncBeep,
         noiseSuppression: !state.syncBeep,
         autoGainControl: true
       };
       try {
-        camStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: audioConstraints });
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: buildVideoConstraint(reqW, reqH, useExplicitDevice),
+          audio: audioConstraints
+        });
       } catch (constraintErr) {
-        // Fallback 1: relax frameRate/audio constraints while preserving an explicit camera selection
-        const relaxedVideo = { width: { ideal: reqW }, height: { ideal: reqH }, frameRate: { ideal: 30 } };
-        if (useExplicitDevice) relaxedVideo.deviceId = { exact: state.camDeviceId };
-        else relaxedVideo.facingMode = facing;
+        // Graceful fallback to 720p on the requested camera if it refuses 1080p/4K or audio constraints
+        const fbW = isPortraitCam ? 720 : 1280;
+        const fbH = isPortraitCam ? 1280 : 720;
         try {
-          camStream = await navigator.mediaDevices.getUserMedia({ video: relaxedVideo, audio: true });
-        } catch (fallbackErr) {
           camStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: facing, width: { ideal: isPortraitCam ? 1080 : 1920 }, height: { ideal: isPortraitCam ? 1920 : 1080 }, frameRate: { ideal: 30 } },
+            video: buildVideoConstraint(fbW, fbH, useExplicitDevice),
             audio: true
           });
+        } catch (fallbackErr) {
+          try {
+            camStream = await navigator.mediaDevices.getUserMedia({
+              video: buildVideoConstraint(isPortraitCam ? 1080 : 1920, isPortraitCam ? 1920 : 1080, false),
+              audio: true
+            });
+          } catch (fallback720Err) {
+            camStream = await navigator.mediaDevices.getUserMedia({
+              video: buildVideoConstraint(fbW, fbH, false),
+              audio: true
+            });
+          }
         }
       }
       syncCamLayout(false);
       camEl.classList.toggle('front', facing === 'user');
       camEl.srcObject = camStream;
-      camEl.play().catch(() => {});
+      await camEl.play().catch(() => {});
       flipCamLbl.textContent = facing === 'user' ? 'Front' : 'Rear';
       setupCameraZoom();
       refreshCameraDevices();
@@ -3867,25 +3900,29 @@ Let's dive right in.`;
       if (vTrack && 'contentHint' in vTrack) {
         try { vTrack.contentHint = 'motion'; } catch (e) {}
       }
-      const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
-      const actualW = vSet.width || preset.w;
-      const actualH = vSet.height || preset.h;
-      const actualFps = vSet.frameRate ? Math.round(vSet.frameRate) : 30;
-      const maxDim = Math.max(actualW, actualH);
-      const minDim = Math.min(actualW, actualH);
-      liveCamResTag = (maxDim >= 3200 || minDim >= 1800) ? '4K' : (minDim >= 900 ? '1080p' : `${minDim}p`);
-      liveCamQualLabel = `${liveCamResTag} · ${actualFps}fps`;
-      const camQualLbl = document.getElementById('camQualLbl');
-      if (camQualLbl) camQualLbl.textContent = liveCamQualLabel;
+      const { actualW, actualH, actualFps, resTag } = negotiatedLocalCamInfo(vTrack);
+      localCamResTag = resTag;
+      const camStripEl = document.getElementById('camStrip');
+      if (camStripEl) {
+        camStripEl.dataset.localCamRes = `${actualW}x${actualH}`;
+        camStripEl.dataset.localCamTag = resTag;
+        camStripEl.dataset.localCamFps = String(actualFps);
+      }
+      if (!remoteTripod.armed) {
+        liveCamResTag = resTag;
+        liveCamQualLabel = `${resTag} · ${actualFps}fps`;
+        const camQualLbl = document.getElementById('camQualLbl');
+        if (camQualLbl) camQualLbl.textContent = liveCamQualLabel;
+      }
 
       // Share camera mic with Sound Follow if active
       if (voiceActive && voiceMode === 'sound' && attachSoundAnalyser(camStream) && voiceStream) {
         voiceStream.getTracks().forEach(t => t.stop());
         voiceStream = null;
       }
-      return { ok: true, actualW, actualH, actualFps, resTag: liveCamResTag };
+      return { ok: true, actualW, actualH, actualFps, resTag };
     } catch (e) {
-      liveCamQualLabel = '';
+      if (!remoteTripod.armed) liveCamQualLabel = '';
       showToast('Camera could not be opened. Check permissions or use HTTPS/localhost — prompt mode still works.');
       return { ok: false };
     }
@@ -4592,14 +4629,15 @@ Let's dive right in.`;
     // 2) Start Local Webcam MediaRecorder if active
     if (useLocalCam) {
       const vTrack = camStream.getVideoTracks()[0];
-      const vSet = vTrack && vTrack.getSettings ? vTrack.getSettings() : {};
-      const actualW = vSet.width || 0;
-      const actualH = vSet.height || 0;
+      const neg = negotiatedLocalCamInfo(vTrack);
+      const actualW = neg.actualW;
+      const actualH = neg.actualH;
+      const negotiatedTag = neg.resTag;
       const is4K = Math.max(actualW, actualH) >= 3200 || Math.min(actualW, actualH) >= 1800;
-      const isHD1080 = !is4K && Math.min(actualW, actualH) >= 900;
+      const isHD1080 = !is4K && (Math.min(actualW, actualH) >= 900 || Math.max(actualW, actualH) >= 1900);
       const mime = pickVideoMime(is4K);
       const recOpts = {
-        videoBitsPerSecond: is4K ? 12000000 : (isHD1080 ? 5000000 : 3000000),
+        videoBitsPerSecond: is4K ? 12000000 : (isHD1080 ? 6000000 : 3200000),
         audioBitsPerSecond: 128000
       };
       if (mime) recOpts.mimeType = mime;
@@ -4620,7 +4658,7 @@ Let's dive right in.`;
       };
       const localKind = useRemoteCam ? 'macbook' : 'camera';
       const localLabel = useRemoteCam ? 'MacBook Cam' : 'Webcam';
-      recRef.onstop = () => onLocalTakeFinished(localKind, localLabel, localChunks, recRef, liveCamResTag || '1080p', capturedTakeNum, capturedTag);
+      recRef.onstop = () => onLocalTakeFinished(localKind, localLabel, localChunks, recRef, negotiatedTag, capturedTakeNum, capturedTag);
       recRef.start();
     }
 
@@ -5177,10 +5215,10 @@ Let's dive right in.`;
       refreshReadyLabel();
       showToast('MacBook camera turned off (Tripod Phone still armed).');
     } else {
-      const res = await openCamera();
+      const res = await openCamera({ macCam: true });
       if (res.ok) {
         refreshReadyLabel();
-        showToast(`Multi-Cam ready! MacBook (${res.resTag}) + Tripod Phone will record together.`);
+        showToast(`Multi-Cam ready! MacBook (${res.actualW}×${res.actualH} · ${res.resTag}) + Tripod Phone will record together.`);
       }
     }
   });

@@ -3833,8 +3833,8 @@ Let's dive right in.`;
       if (useExplicitDevice) videoConstraints.deviceId = { exact: state.camDeviceId };
       else videoConstraints.facingMode = facing;
       const audioConstraints = {
-        echoCancellation: true,
-        noiseSuppression: true,
+        echoCancellation: !state.syncBeep,
+        noiseSuppression: !state.syncBeep,
         autoGainControl: true
       };
       try {
@@ -4011,17 +4011,19 @@ Let's dive right in.`;
       const ctx = new AC();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
+      // Broadband 500Hz -> 3500Hz frequency sweep gives Premiere/Final Cut a unique correlation peak
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(1046.5, ctx.currentTime); // Clean C6 clapper tone
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(3400, ctx.currentTime + 0.075);
       gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + 0.008);
-      gain.gain.setValueAtTime(0.28, ctx.currentTime + 0.055);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.072);
+      gain.gain.exponentialRampToValueAtTime(0.32, ctx.currentTime + 0.008);
+      gain.gain.setValueAtTime(0.32, ctx.currentTime + 0.062);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.082);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.078);
-      setTimeout(() => ctx.close().catch(() => {}), 200);
+      osc.stop(ctx.currentTime + 0.088);
+      setTimeout(() => ctx.close().catch(() => {}), 220);
     } catch (e) {}
   }
 
@@ -5515,6 +5517,9 @@ Let's dive right in.`;
     }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && trArmed) acquireTripodWake();
+      if (document.hidden && trRecording) {
+        sendCamSignal('cam_rec_warning', { message: 'Phone screen locked or Safari backgrounded during take' });
+      }
     });
 
     async function armTripodStream(nextFacing, nextQual) {
@@ -5819,17 +5824,31 @@ Let's dive right in.`;
         kind: 'camera',
         res: info.resTag,
         ext: info.ext,
-        ms: String(info.ms)
+        ms: String(info.ms),
+        recId: info.recId || ''
       });
 
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/upload?' + params.toString(), true);
-      xhr.timeout = 120000;
+      // Stall-based inactivity timer (30s with zero progress) instead of a fixed 2-min total cap
+      let stallTimer = null;
+      const resetStallTimer = () => {
+        clearTimeout(stallTimer);
+        stallTimer = setTimeout(() => {
+          try { xhr.abort(); } catch (e) {}
+          trUploadStatus.textContent = 'Upload stalled (30s no progress) — tap Retry or Save Copy';
+          trRetryUploadBtn.style.display = 'inline-flex';
+          sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'Upload stalled' });
+        }, 30000);
+      };
+      resetStallTimer();
       xhr.upload.onprogress = (e) => {
+        resetStallTimer();
         if (e.lengthComputable) {
           const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
           trUploadPct.textContent = pct + '%';
           trUploadFill.style.width = pct + '%';
+          if (pct >= 100) trUploadStatus.textContent = `Finalizing ${info.fileName} on Mac…`;
           const nowT = Date.now();
           if (pct === 100 || !xhr._lastSig || nowT - xhr._lastSig > 700) {
             xhr._lastSig = nowT;
@@ -5838,6 +5857,7 @@ Let's dive right in.`;
         }
       };
       xhr.onload = () => {
+        clearTimeout(stallTimer);
         if (xhr.status >= 200 && xhr.status < 300) {
           trUploadStatus.textContent = `✓ Saved ${info.fileName} on Mac (./takes/)`;
           trUploadPct.textContent = '100%';
@@ -5848,6 +5868,13 @@ Let's dive right in.`;
           sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'HTTP ' + xhr.status });
         }
       };
+      xhr.onerror = () => {
+        clearTimeout(stallTimer);
+        trUploadStatus.textContent = 'Wi-Fi transfer failed — tap Retry or Save Copy on Phone';
+        trRetryUploadBtn.style.display = 'inline-flex';
+        sendCamSignal('cam_upload_failed', { fileName: info.fileName, reason: 'Network error' });
+      };
+      xhr.send(info.blob);
       xhr.onerror = () => {
         trUploadStatus.textContent = 'Wi-Fi transfer failed — tap Retry or Save Copy on Phone';
         trRetryUploadBtn.style.display = 'inline-flex';
@@ -5885,6 +5912,7 @@ Let's dive right in.`;
       }
       const localUrl = URL.createObjectURL(blob);
       lastBlobInfo = {
+        recId: 'cam_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
         blob,
         localUrl,
         ext,

@@ -5309,7 +5309,10 @@ Let's dive right in.`;
     state.camDeviceId = deviceId || 'auto';
     storeSet('archCamDeviceId', state.camDeviceId);
     [camDeviceSel, settingsCamSel].forEach(sel => { if (sel) sel.value = state.camDeviceId; });
-    if (camState === 'recording') return;
+    if (camState === 'recording') {
+      showToast('Camera device saved — will switch after recording stops.');
+      return;
+    }
     if (camStream) {
       const res = await openCamera({ macCam: remoteTripod.armed });
       if (res.ok) {
@@ -7372,7 +7375,6 @@ Let's dive right in.`;
   }
 
   function openSettings() {
-    if (camState === 'recording') return;
     settingsDrawer.classList.add('open');
     settingsBtn.classList.add('on');
     bodyEl.classList.remove('faded');
@@ -7675,6 +7677,10 @@ Let's dive right in.`;
     storeSet('archCamQuality', state.camQuality);
     liveCamQualLabel = '';
     applyVisualSettings();
+    if (camState === 'recording') {
+      showToast(`Video resolution set to ${CAM_QUALITY_PRESETS[nextQual].label} (applies on next take)`);
+      return;
+    }
     if (remoteTripod.armed) {
       sendHostSignal('cam_cmd', { cmd: 'quality', quality: nextQual });
       showToast(`Requesting ${CAM_QUALITY_PRESETS[nextQual].label} on Tripod Phone…`);

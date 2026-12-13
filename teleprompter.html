@@ -2359,6 +2359,26 @@
     border-color: rgba(255, 255, 255, 0.12);
     color: #c8d6cd;
   }
+  .studio-dev-select {
+    flex: 1 1 120px;
+    min-width: 0;
+    max-width: 100%;
+    height: 29px;
+    padding: 0 8px;
+    border-radius: 7px;
+    background: #070c0a;
+    border: 1px solid rgba(74, 222, 128, 0.24);
+    color: #e6efe9;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .studio-dev-select:focus {
+    outline: none;
+    border-color: rgba(74, 222, 128, 0.65);
+  }
   .studio-check-list {
     display: flex;
     flex-direction: column;
@@ -2721,6 +2741,7 @@
     <div class="studio-canvas-bar" role="toolbar" aria-label="Studio workspace controls">
       <div class="studio-canvas-bar-group">
         <button class="studio-btn rec" id="studioBarRecBtn" type="button">● Record Multi-Cam</button>
+        <button class="studio-btn" id="studioAddCamBtn" type="button" title="Add another USB / UVC Camera or Camcorder card (records to ./takes/ as T0XX_usbcam2)">+ Add Camera</button>
         <button class="studio-btn" id="studioAddScreenBtn" type="button" title="Add another Screen or Window capture card (records to ./takes/ as T0XX_screen2)">+ Add Screen</button>
         <button class="studio-btn ghost" id="studioToggleInfoBtn" type="button" title="Collapse or expand Audio &amp; Sync Health and Preflight Readiness cards to make room for screens">⊟ Collapse Info Cards</button>
       </div>
@@ -5401,6 +5422,12 @@ Let's dive right in.`;
     return Array.from(extraScreens.values()).filter(s => s && s.armed && s.compositeStream);
   }
 
+  // Multi-camera registry for "+ Add Camera" USB/UVC camcorders (Cam 2, Cam 3, Cam 4 -> ./takes/T0XX_usbcam2_1080p.mp4)
+  const extraCameras = new Map();
+  function getArmedExtraCameras() {
+    return Array.from(extraCameras.values()).filter(c => c && c.armed && c.stream);
+  }
+
   // Probe whether studio-server.js is serving this page
   fetch('/api/ping', { cache: 'no-store' })
     .then(r => r.ok ? r.json() : null)
@@ -5642,8 +5669,9 @@ Let's dive right in.`;
 
   function refreshReadyLabel() {
     if (camState === 'recording') return;
-    const extraCount = getArmedExtraScreens().length;
-    const sources = (remoteTripod.armed ? 1 : 0) + (camStream ? 1 : 0) + (screenArmed ? 1 : 0) + extraCount;
+    const extraScrCount = getArmedExtraScreens().length;
+    const extraCamCount = getArmedExtraCameras().length;
+    const sources = (remoteTripod.armed ? 1 : 0) + (camStream ? 1 : 0) + (screenArmed ? 1 : 0) + extraScrCount + extraCamCount;
     bodyEl.classList.toggle('multicam', !!(remoteTripod.armed && camStream));
     const macBtn = document.getElementById('macCamToggleBtn');
     const macLbl = document.getElementById('macCamToggleLbl');
@@ -5657,10 +5685,10 @@ Let's dive right in.`;
     } else if (remoteTripod.armed) {
       camState = 'preview';
       setRecButtonState('preview', 'Start Tripod Take');
-    } else if (camStream) {
+    } else if (camStream || extraCamCount > 0) {
       camState = 'preview';
       setRecButtonState('preview', 'Start Take');
-    } else if (screenArmed || extraCount > 0) {
+    } else if (screenArmed || extraScrCount > 0) {
       camState = 'preview';
       setRecButtonState('preview', 'Start Screen Take');
     } else {
@@ -6475,13 +6503,170 @@ Let's dive right in.`;
     if (!silent) showToast(`${slot.label} capture turned off.`);
   }
 
+  /* ---------- Extra USB / UVC Cameras & Camcorders (+ Add Camera) ---------- */
+  async function listVideoInputDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return [];
+    try {
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      return devs.filter(d => d.kind === 'videoinput');
+    } catch (e) { return []; }
+  }
+
+  function getActiveMainCamDeviceId() {
+    try {
+      const vt = camStream && camStream.getVideoTracks ? camStream.getVideoTracks()[0] : null;
+      return (vt && vt.getSettings && vt.getSettings().deviceId) || '';
+    } catch (e) { return ''; }
+  }
+
+  async function refreshAllExtraCamDropdowns() {
+    const cams = await listVideoInputDevices();
+    for (const slot of extraCameras.values()) {
+      if (!slot || !slot.selEl) continue;
+      const prev = slot.deviceId || slot.selEl.value || '';
+      slot.selEl.innerHTML = '';
+      if (!cams.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No video cameras found';
+        slot.selEl.appendChild(opt);
+        continue;
+      }
+      cams.forEach((d, idx) => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = d.label || `USB / Video Camera ${idx + 1}`;
+        slot.selEl.appendChild(opt);
+      });
+      if (prev && cams.some(d => d.deviceId === prev)) {
+        slot.selEl.value = prev;
+        slot.deviceId = prev;
+      } else {
+        // Auto-prefer an unused external / UVC / camcorder device
+        const inUse = new Set([getActiveMainCamDeviceId()]);
+        for (const other of extraCameras.values()) {
+          if (other && other !== slot && other.deviceId) inUse.add(other.deviceId);
+        }
+        const unused = cams.filter(d => d.deviceId && !inUse.has(d.deviceId));
+        const extMatch = unused.find(d => /uvc|usb|camcorder|capture|hdmi|link|sony|canon|gopro|blackmagic|elgato|external|webcam/i.test(d.label || ''))
+          || cams.find(d => /uvc|usb|camcorder|capture|hdmi|link|sony|canon|gopro|blackmagic|elgato|external/i.test(d.label || ''));
+        const pick = extMatch || unused[0] || cams[0];
+        if (pick) {
+          slot.selEl.value = pick.deviceId;
+          slot.deviceId = pick.deviceId;
+        }
+      }
+      const chosen = cams.find(d => d.deviceId === slot.deviceId);
+      if (chosen && chosen.label && slot.titleEl) {
+        slot.titleEl.textContent = `${slot.label} · ${chosen.label}`;
+      }
+    }
+    return cams;
+  }
+
+  async function armExtraCamera(slot, requestedDeviceId = '') {
+    if (!slot || camState === 'recording') return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Camera capture is not supported in this browser.');
+      return;
+    }
+    disarmExtraCamera(slot, true);
+    const devId = requestedDeviceId || (slot.selEl && slot.selEl.value) || slot.deviceId || '';
+    const vBase = devId ? { deviceId: { exact: devId } } : {};
+    const audioPref = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+
+    const attempts = [
+      { video: { ...vBase, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, audio: audioPref },
+      { video: { ...vBase, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: audioPref },
+      { video: devId ? { deviceId: { exact: devId } } : true, audio: audioPref },
+      { video: devId ? { deviceId: { exact: devId } } : true, audio: false }
+    ];
+
+    let stream = null;
+    let lastErr = null;
+    for (const c of attempts) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(c);
+        break;
+      } catch (err) {
+        lastErr = err;
+        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) break;
+      }
+    }
+
+    if (!stream) {
+      const msg = (lastErr && lastErr.name === 'NotAllowedError')
+        ? 'Camera permission denied — allow camera access in Chrome.'
+        : `Could not open ${slot.label}${(lastErr && lastErr.message) ? ' (' + lastErr.message + ')' : ''}.`;
+      showToast(msg, 4500);
+      return;
+    }
+
+    const vTrack = stream.getVideoTracks()[0];
+    if (!vTrack) {
+      stream.getTracks().forEach(t => t.stop());
+      showToast(`No video track from ${slot.label}.`);
+      return;
+    }
+    const vSet = vTrack.getSettings ? vTrack.getSettings() : {};
+    if (vSet.deviceId) slot.deviceId = vSet.deviceId;
+    slot.stream = stream;
+    slot.armed = true;
+
+    vTrack.addEventListener('ended', () => {
+      if (camState === 'recording' && slot.recorder && slot.recorder.state === 'recording') {
+        stopRecordingTake();
+      }
+      disarmExtraCamera(slot, true);
+    });
+
+    if (slot.vidEl) {
+      slot.vidEl.srcObject = stream;
+      slot.vidEl.style.display = 'block';
+      slot.vidEl.play().catch(() => {});
+    }
+    if (slot.emptyEl) slot.emptyEl.style.display = 'none';
+    const w = vSet.width || 1920;
+    const h = vSet.height || 1080;
+    const fps = vSet.frameRate ? Math.round(vSet.frameRate) : 30;
+    const resTag = (Math.max(w, h) >= 3200 || Math.min(w, h) >= 1800) ? '4K' : `${h}p`;
+    slot.resTag = resTag;
+    slot.width = w;
+    slot.height = h;
+    if (slot.badgeEl) { slot.badgeEl.textContent = `Live · ${resTag}`; slot.badgeEl.classList.remove('amber'); }
+    if (slot.toggleBtn) slot.toggleBtn.textContent = `Stop ${slot.label}`;
+    await refreshAllExtraCamDropdowns();
+    refreshReadyLabel();
+    const devLabel = vTrack.label || slot.label;
+    showToast(`${devLabel} live (${w}×${h} · ${fps}fps${stream.getAudioTracks().length ? ' + sync audio' : ''})!`);
+  }
+
+  function disarmExtraCamera(slot, silent = false) {
+    if (!slot) return;
+    slot.armed = false;
+    if (slot.stream) { slot.stream.getTracks().forEach(t => t.stop()); slot.stream = null; }
+    if (slot.vidEl) { slot.vidEl.srcObject = null; slot.vidEl.style.display = 'none'; }
+    if (slot.emptyEl) slot.emptyEl.style.display = '';
+    if (slot.badgeEl) slot.badgeEl.textContent = 'Standby';
+    if (slot.toggleBtn) slot.toggleBtn.textContent = `Toggle + ${slot.label}`;
+    refreshReadyLabel();
+    if (!silent) showToast(`${slot.label} turned off.`);
+  }
+
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', () => {
+      if (extraCameras.size) refreshAllExtraCamDropdowns();
+    });
+  }
+
   async function beginRecordingTake() {
     const useRemoteCam = remoteTripod.armed;
     const useLocalCam = !!camStream;
     const useScreen = screenArmed && !!screenCompositeStream;
     const armedExtras = getArmedExtraScreens();
+    const armedExtraCams = getArmedExtraCameras();
 
-    if (!useRemoteCam && !useLocalCam && !useScreen && !armedExtras.length) {
+    if (!useRemoteCam && !useLocalCam && !useScreen && !armedExtras.length && !armedExtraCams.length) {
       closeCamera();
       return;
     }
@@ -6648,8 +6833,57 @@ Let's dive right in.`;
       xRef.start(2500);
     }
 
+    // 5) Start any armed Extra USB/UVC Camera MediaRecorders (+ Add Camera -> ./takes/T0XX_usbcam2_1080p.mp4, etc.)
+    for (const slot of armedExtraCams) {
+      const cTrack = slot.stream.getVideoTracks()[0];
+      const neg = negotiatedLocalCamInfo(cTrack);
+      const cW = neg.actualW || slot.width || 1920;
+      const cH = neg.actualH || slot.height || 1080;
+      const cResTag = neg.resTag || slot.resTag || `${cH}p`;
+      const cIs4K = Math.max(cW, cH) >= 3200 || Math.min(cW, cH) >= 1800;
+      const cIsHD1080 = !cIs4K && (Math.min(cW, cH) >= 900 || Math.max(cW, cH) >= 1900);
+      const cMime = pickVideoMime(cIs4K);
+      const cOpts = {
+        videoBitsPerSecond: cIs4K ? 12000000 : (cIsHD1080 ? 6000000 : 3500000),
+        audioBitsPerSecond: 128000
+      };
+      if (cMime) cOpts.mimeType = cMime;
+
+      const cChunks = [];
+      slot.chunks = cChunks;
+      try { slot.recorder = new MediaRecorder(slot.stream, cOpts); }
+      catch (e) {
+        try { slot.recorder = new MediaRecorder(slot.stream, cMime ? { mimeType: cMime } : undefined); }
+        catch (e2) { slot.recorder = new MediaRecorder(slot.stream); }
+      }
+      const cRef = slot.recorder;
+      const capturedTakeNum = curTakeNum;
+      const capturedTag = curTakeTag;
+      const cExt = ((cRef.mimeType || cMime || '').includes('mp4')) ? 'mp4' : 'webm';
+      const cLiveUploader = studioServerAvailable ? createLiveChunkUploader({
+        takeNum: capturedTakeNum,
+        kind: slot.id,
+        res: cResTag,
+        ext: cExt,
+        room: remoteTripod.room || '',
+        role: 'host',
+        token: remoteTripod.hostToken || ''
+      }) : null;
+      cRef.ondataavailable = (e) => {
+        if (e.data && e.data.size) {
+          if (cLiveUploader) cLiveUploader.push(e.data, cChunks);
+          else cChunks.push(e.data);
+        }
+      };
+      cRef.onerror = (ev) => {
+        showLoudSaveError(`${slot.label} recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
+      };
+      cRef.onstop = () => onLocalTakeFinished(slot.id, slot.label, cChunks, cRef, cResTag, capturedTakeNum, capturedTag, cLiveUploader);
+      cRef.start(2500);
+    }
+
     // If multiple local sources are recording (no remote tripod ACK wait), fire sync chirp right after all start!
-    if (!useRemoteCam && ((useLocalCam ? 1 : 0) + (useScreen ? 1 : 0) + armedExtras.length >= 2)) {
+    if (!useRemoteCam && ((useLocalCam ? 1 : 0) + (useScreen ? 1 : 0) + armedExtras.length + armedExtraCams.length >= 2)) {
       setTimeout(() => playSyncChirp(), 120);
     }
 
@@ -6699,6 +6933,12 @@ Let's dive right in.`;
         screenRecorder.stop();
       }
       for (const slot of extraScreens.values()) {
+        if (slot && slot.recorder && slot.recorder.state === 'recording') {
+          slot.recorder._durMs = lastTakeMs;
+          slot.recorder.stop();
+        }
+      }
+      for (const slot of extraCameras.values()) {
         if (slot && slot.recorder && slot.recorder.state === 'recording') {
           slot.recorder._durMs = lastTakeMs;
           slot.recorder.stop();
@@ -8577,6 +8817,7 @@ Let's dive right in.`;
     const openMulticamBtn = document.getElementById('studioOpenMulticamBtn');
     const studioCanvas = document.getElementById('studioCanvas');
     const studioBarRecBtn = document.getElementById('studioBarRecBtn');
+    const studioAddCamBtn = document.getElementById('studioAddCamBtn');
     const studioAddScreenBtn = document.getElementById('studioAddScreenBtn');
     const studioToggleInfoBtn = document.getElementById('studioToggleInfoBtn');
     const studioResetLayoutBtn = document.getElementById('studioResetLayoutBtn');
@@ -8616,7 +8857,8 @@ Let's dive right in.`;
         };
       });
       const extras = Array.from(extraScreens.keys());
-      storeSet(STUDIO_LAYOUT_KEY, JSON.stringify({ cards, extras }));
+      const extraCams = Array.from(extraCameras.values()).map(c => ({ id: c.id, deviceId: c.deviceId || '' }));
+      storeSet(STUDIO_LAYOUT_KEY, JSON.stringify({ cards, extras, extraCams }));
     };
 
     const computeDefaultStudioRects = () => {
@@ -8886,6 +9128,123 @@ Let's dive right in.`;
       return slot;
     };
 
+    const createExtraCameraCard = (id, num, savedRect = null, savedDeviceId = '') => {
+      if (!studioCanvas || extraCameras.has(id)) return extraCameras.get(id) || null;
+      const label = `Cam ${num}`;
+      const card = document.createElement('section');
+      card.className = 'studio-card';
+      card.setAttribute('data-card-id', id);
+      card.setAttribute('data-card-kind', 'monitor');
+      card.innerHTML = `
+        <div class="studio-card-head">
+          <span class="studio-head-left">
+            <span class="studio-drag-grip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="studio-head-title">${label} · USB / UVC</span>
+          </span>
+          <span class="studio-head-right">
+            <span class="studio-badge">Standby</span>
+            <button class="studio-card-icon-btn" data-collapse-card type="button" title="Collapse / expand card" aria-label="Collapse or expand ${label}">▾</button>
+            <button class="studio-card-icon-btn danger" data-remove-cam type="button" title="Remove ${label}" aria-label="Remove ${label}">✕</button>
+          </span>
+        </div>
+        <div class="studio-card-body">
+          <div class="studio-cam-preview">
+            <video autoplay playsinline muted style="display:none;"></video>
+            <span>Select USB / UVC camera &amp; click Toggle (records as T0XX_${id})</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex:0 0 auto;">
+            <select class="studio-dev-select" data-extra-cam-sel aria-label="Select USB camera for ${label}"></select>
+            <button class="studio-card-icon-btn" data-refresh-cam-devs type="button" title="Refresh connected USB cameras" aria-label="Refresh cameras">↻</button>
+            <button class="studio-btn ghost" data-toggle-extra-cam type="button" style="flex:0 0 auto;">Toggle + ${label}</button>
+          </div>
+        </div>
+        <div class="studio-resize-handle" data-resize-card aria-hidden="true"></div>
+      `;
+
+      const slot = {
+        id,
+        num,
+        label,
+        deviceId: savedDeviceId || '',
+        armed: false,
+        stream: null,
+        recorder: null,
+        chunks: [],
+        resTag: '1080p',
+        width: 1920,
+        height: 1080,
+        cardEl: card,
+        titleEl: card.querySelector('.studio-head-title'),
+        vidEl: card.querySelector('video'),
+        emptyEl: card.querySelector('.studio-cam-preview span'),
+        badgeEl: card.querySelector('.studio-badge'),
+        selEl: card.querySelector('[data-extra-cam-sel]'),
+        toggleBtn: card.querySelector('[data-toggle-extra-cam]')
+      };
+
+      extraCameras.set(id, slot);
+      studioCanvas.appendChild(card);
+      wireStudioCard(card);
+
+      if (slot.selEl) {
+        slot.selEl.addEventListener('change', () => {
+          slot.deviceId = slot.selEl.value || '';
+          const opt = slot.selEl.options[slot.selEl.selectedIndex];
+          if (opt && opt.textContent && slot.titleEl) {
+            slot.titleEl.textContent = `${slot.label} · ${opt.textContent}`;
+          }
+          saveStudioLayout();
+          if (slot.armed && camState !== 'recording') {
+            armExtraCamera(slot, slot.deviceId);
+          }
+        });
+      }
+
+      const refreshBtn = card.querySelector('[data-refresh-cam-devs]');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+          refreshAllExtraCamDropdowns().then(() => showToast('Refreshed connected video devices.'));
+        });
+      }
+
+      if (slot.toggleBtn) {
+        slot.toggleBtn.addEventListener('click', () => {
+          if (slot.armed) disarmExtraCamera(slot, false);
+          else armExtraCamera(slot, slot.selEl ? slot.selEl.value : slot.deviceId);
+        });
+      }
+
+      const removeBtn = card.querySelector('[data-remove-cam]');
+      if (removeBtn) {
+        removeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (camState === 'recording') {
+            showToast('Stop recording before removing a camera.');
+            return;
+          }
+          disarmExtraCamera(slot, true);
+          extraCameras.delete(id);
+          card.remove();
+          saveStudioLayout();
+          showToast(`Removed ${label}.`);
+        });
+      }
+
+      const defaults = computeDefaultStudioRects();
+      const idx = Math.max(0, num - 2);
+      const fallbackRect = {
+        x: 34 + idx * 36,
+        y: Math.max(24, Math.round(defaults.health.y - 24) + idx * 32),
+        w: Math.max(340, defaults.macbook.w),
+        h: defaults.macbook.h,
+        z: ++studioTopZ,
+        collapsed: false
+      };
+      applyCardRect(card, savedRect || fallbackRect);
+      bringCardToFront(card);
+      return slot;
+    };
+
     const initStudioLayout = (forceReset = false) => {
       if (!studioCanvas) return;
       const defaults = computeDefaultStudioRects();
@@ -8900,9 +9259,9 @@ Let's dive right in.`;
       studioCanvas.querySelectorAll(':scope > .studio-card[data-card-id]').forEach((card) => {
         wireStudioCard(card);
         const id = card.getAttribute('data-card-id');
-        if (forceReset && extraScreens.has(id)) {
-          const slot = extraScreens.get(id);
-          const idx = Math.max(0, slot.num - 2);
+        if (forceReset && (extraScreens.has(id) || extraCameras.has(id))) {
+          const slot = extraScreens.get(id) || extraCameras.get(id);
+          const idx = Math.max(0, (slot.num || 2) - 2) + (extraCameras.has(id) ? extraScreens.size : 0);
           applyCardRect(card, {
             x: 14 + idx * 36,
             y: defaults.health.y + defaults.health.h + 14 + idx * 24,
@@ -8929,12 +9288,49 @@ Let's dive right in.`;
         }
       }
 
+      // Restore any saved extra USB/UVC camera slots on initial load
+      if (!forceReset && saved && Array.isArray(saved.extraCams)) {
+        for (const item of saved.extraCams) {
+          const cId = typeof item === 'string' ? item : (item && item.id);
+          const devId = (item && typeof item === 'object' && item.deviceId) ? item.deviceId : '';
+          const m = String(cId || '').match(/^usbcam([2-4])$/);
+          if (m && !extraCameras.has(cId)) {
+            const num = parseInt(m[1], 10);
+            const savedRect = (saved.cards && saved.cards[cId]) ? saved.cards[cId] : null;
+            createExtraCameraCard(cId, num, savedRect, devId);
+          }
+        }
+        if (extraCameras.size) refreshAllExtraCamDropdowns();
+      }
+
       studioLayoutReady = true;
       updateToggleInfoBtnLabel();
       if (forceReset) saveStudioLayout();
     };
 
     if (studioBarRecBtn) studioBarRecBtn.addEventListener('click', () => handleRecordButton());
+
+    if (studioAddCamBtn) {
+      studioAddCamBtn.addEventListener('click', async () => {
+        if (camState === 'recording') {
+          showToast('Stop recording before adding another camera.');
+          return;
+        }
+        let nextNum = null;
+        for (const n of [2, 3, 4]) {
+          if (!extraCameras.has(`usbcam${n}`)) { nextNum = n; break; }
+        }
+        if (!nextNum) {
+          showToast('Maximum of 3 extra USB/UVC camera windows reached.');
+          return;
+        }
+        const id = `usbcam${nextNum}`;
+        const slot = createExtraCameraCard(id, nextNum, null, '');
+        await refreshAllExtraCamDropdowns();
+        saveStudioLayout();
+        if (slot) armExtraCamera(slot, slot.deviceId);
+      });
+    }
 
     if (studioAddScreenBtn) {
       studioAddScreenBtn.addEventListener('click', () => {

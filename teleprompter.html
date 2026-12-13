@@ -1970,7 +1970,8 @@
     border-bottom: 1px solid rgba(74, 222, 128, 0.16);
   }
   .studio-banner {
-    flex: 0 0 100%;
+    position: relative;
+    flex: 0 0 calc(100% + 36px);
     display: flex;
     justify-content: flex-start;
     align-items: center;
@@ -1993,6 +1994,12 @@
     flex: 0 0 auto;
     -webkit-mask-image: linear-gradient(to right, #000 60%, transparent 97%);
     mask-image: linear-gradient(to right, #000 60%, transparent 97%);
+  }
+  .studio-banner .studio-brand {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
   }
   .banner-zone {
     position: absolute;
@@ -2102,24 +2109,180 @@
     grid-auto-rows: min-content;
     gap: 14px;
   }
-  .studio-card {
-    background: rgba(14, 21, 18, 0.88);
+  /* Free-floating draggable & resizable Studio Overview Canvas */
+  #studioOverviewPane {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px 14px;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .studio-canvas-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: rgba(12, 19, 16, 0.92);
     border: 1px solid rgba(74, 222, 128, 0.16);
+    flex: 0 0 auto;
+  }
+  .studio-canvas-bar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .studio-canvas-hint {
+    font-size: 11px;
+    color: #7c9285;
+    letter-spacing: 0.02em;
+  }
+  #studioCanvas {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
     border-radius: 12px;
-    padding: 14px;
+    border: 1px solid rgba(74, 222, 128, 0.1);
+    background-color: rgba(6, 10, 8, 0.55);
+    background-image: radial-gradient(rgba(74, 222, 128, 0.11) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .studio-card {
+    background: rgba(14, 21, 18, 0.92);
+    border: 1px solid rgba(74, 222, 128, 0.18);
+    border-radius: 12px;
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  }
+  #studioCanvas > .studio-card {
+    position: absolute;
+    min-width: 240px;
+    min-height: 150px;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  #studioCanvas > .studio-card.dragging,
+  #studioCanvas > .studio-card.resizing {
+    border-color: rgba(74, 222, 128, 0.65);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(74, 222, 128, 0.25);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #studioCanvas > .studio-card.collapsed {
+    height: auto !important;
+    min-height: 0 !important;
+    padding-bottom: 11px;
+  }
+  #studioCanvas > .studio-card.collapsed .studio-card-body,
+  #studioCanvas > .studio-card.collapsed .studio-resize-handle {
+    display: none !important;
+  }
+  .studio-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-height: 0;
   }
   .studio-card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: #b7c9be;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    flex: 0 0 auto;
+  }
+  #studioCanvas > .studio-card.dragging .studio-card-head {
+    cursor: grabbing;
+  }
+  .studio-head-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .studio-head-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .studio-drag-grip {
+    display: grid;
+    grid-template-columns: repeat(2, 3px);
+    gap: 2.5px;
+    opacity: 0.45;
+    flex: 0 0 auto;
+  }
+  .studio-drag-grip span {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #8fa497;
+  }
+  .studio-card-head:hover .studio-drag-grip { opacity: 0.9; }
+  .studio-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+  .studio-card-icon-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #9fb3a6;
+    font-size: 12px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .studio-card-icon-btn:hover {
+    background: rgba(74, 222, 128, 0.14);
+    border-color: rgba(74, 222, 128, 0.38);
+    color: #e6efe9;
+  }
+  .studio-card-icon-btn.danger:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fca5a5;
+  }
+  .studio-resize-handle {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 18px;
+    height: 18px;
+    cursor: nwse-resize;
+    touch-action: none;
+    opacity: 0.45;
+    background: linear-gradient(135deg, transparent 42%, rgba(143, 164, 151, 0.7) 42%, rgba(143, 164, 151, 0.7) 52%, transparent 52%, transparent 68%, rgba(143, 164, 151, 0.7) 68%, rgba(143, 164, 151, 0.7) 78%, transparent 78%);
+    border-radius: 0 0 10px 0;
+    z-index: 4;
+  }
+  .studio-resize-handle:hover,
+  #studioCanvas > .studio-card.resizing .studio-resize-handle {
+    opacity: 1;
   }
   .studio-badge {
     font-size: 11px;
@@ -2129,6 +2292,7 @@
     background: rgba(74, 222, 128, 0.12);
     color: #4ade80;
     border: 1px solid rgba(74, 222, 128, 0.25);
+    white-space: nowrap;
   }
   .studio-badge.amber {
     background: rgba(251, 191, 36, 0.12);
@@ -2143,9 +2307,9 @@
   }
   .studio-cam-preview {
     position: relative;
-    aspect-ratio: 16 / 9;
+    flex: 1 1 auto;
+    min-height: 110px;
     width: 100%;
-    max-height: 210px;
     border-radius: 8px;
     background: #060a08;
     border: 1px solid rgba(255, 255, 255, 0.06);
@@ -2156,10 +2320,14 @@
     color: #6b7f73;
     font-size: 12px;
   }
-  .studio-cam-preview img {
+  .studio-cam-preview img,
+  .studio-cam-preview video {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    background: #040706;
+  }
+  .studio-cam-preview img {
     display: none;
   }
   .studio-cam-preview img.live {
@@ -2550,82 +2718,139 @@
   </nav>
 
   <main class="studio-main" id="studioOverviewPane">
-    <section class="studio-cams-row" aria-label="Multi-Cam Monitors">
-      <div class="studio-card">
+    <div class="studio-canvas-bar" role="toolbar" aria-label="Studio workspace controls">
+      <div class="studio-canvas-bar-group">
+        <button class="studio-btn rec" id="studioBarRecBtn" type="button">● Record Multi-Cam</button>
+        <button class="studio-btn" id="studioAddScreenBtn" type="button" title="Add another Screen or Window capture card (records to ./takes/ as T0XX_screen2)">+ Add Screen</button>
+        <button class="studio-btn ghost" id="studioToggleInfoBtn" type="button" title="Collapse or expand Audio &amp; Sync Health and Preflight Readiness cards to make room for screens">⊟ Collapse Info Cards</button>
+      </div>
+      <div class="studio-canvas-bar-group">
+        <span class="studio-canvas-hint">Drag card headers to move · Drag corners to resize</span>
+        <button class="studio-btn ghost" id="studioResetLayoutBtn" type="button" title="Reset all Studio cards to default positions and sizes">↺ Reset Layout</button>
+      </div>
+    </div>
+
+    <div id="studioCanvas" aria-label="Movable Studio Workspace">
+      <section class="studio-card" data-card-id="tripod" data-card-kind="monitor">
         <div class="studio-card-head">
-          <span>Tripod Phone (iPhone)</span>
-          <span class="studio-badge amber" id="studioTripodBadge">Not Paired</span>
+          <span class="studio-head-left">
+            <span class="studio-drag-grip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="studio-head-title">Tripod Phone (iPhone)</span>
+          </span>
+          <span class="studio-head-right">
+            <span class="studio-badge amber" id="studioTripodBadge">Not Paired</span>
+            <button class="studio-card-icon-btn" data-collapse-card type="button" title="Collapse / expand card" aria-label="Collapse or expand Tripod Phone card">▾</button>
+          </span>
         </div>
-        <div class="studio-cam-preview">
-          <img id="studioTripodImg" alt="Tripod viewfinder">
-          <span id="studioTripodEmpty">Pair phone via QR to view</span>
+        <div class="studio-card-body">
+          <div class="studio-cam-preview">
+            <img id="studioTripodImg" alt="Tripod viewfinder">
+            <span id="studioTripodEmpty">Pair phone via QR to view</span>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex:0 0 auto;">
+            <span style="font-size:11px; color:#8fa497;" id="studioTripodMeta">4K/1080p · USB / Wireless</span>
+            <button class="studio-btn ghost" id="studioPairBtn" type="button">Pair QR</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px; justify-content:space-between; align-items:center;">
-          <span style="font-size:11px; color:#8fa497;" id="studioTripodMeta">4K/1080p · USB / Wireless</span>
-          <button class="studio-btn ghost" id="studioPairBtn" type="button">Pair QR</button>
-        </div>
-      </div>
+        <div class="studio-resize-handle" data-resize-card aria-hidden="true"></div>
+      </section>
 
-      <div class="studio-card">
+      <section class="studio-card" data-card-id="macbook" data-card-kind="monitor">
         <div class="studio-card-head">
-          <span>MacBook Camera</span>
-          <span class="studio-badge" id="studioMacBadge">Standby</span>
+          <span class="studio-head-left">
+            <span class="studio-drag-grip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="studio-head-title">MacBook Camera</span>
+          </span>
+          <span class="studio-head-right">
+            <span class="studio-badge" id="studioMacBadge">Standby</span>
+            <button class="studio-card-icon-btn" data-collapse-card type="button" title="Collapse / expand card" aria-label="Collapse or expand MacBook Camera card">▾</button>
+          </span>
         </div>
-        <div class="studio-cam-preview">
-          <video id="studioMacVid" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:none;"></video>
-          <span id="studioMacEmpty">1920×1080 ideal · 720p fallback</span>
+        <div class="studio-card-body">
+          <div class="studio-cam-preview">
+            <video id="studioMacVid" autoplay playsinline muted style="display:none;"></video>
+            <span id="studioMacEmpty">1920×1080 ideal · 720p fallback</span>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex:0 0 auto;">
+            <span style="font-size:11px; color:#8fa497;" id="studioMacMeta">Local Angle</span>
+            <button class="studio-btn ghost" id="studioMacToggleBtn" type="button">Toggle + Mac Cam</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px; justify-content:space-between; align-items:center;">
-          <span style="font-size:11px; color:#8fa497;" id="studioMacMeta">Local Angle</span>
-          <button class="studio-btn ghost" id="studioMacToggleBtn" type="button">Toggle + Mac Cam</button>
-        </div>
-      </div>
+        <div class="studio-resize-handle" data-resize-card aria-hidden="true"></div>
+      </section>
 
-      <div class="studio-card">
+      <section class="studio-card" data-card-id="screen" data-card-kind="monitor">
         <div class="studio-card-head">
-          <span>Screen Capture</span>
-          <span class="studio-badge" id="studioScreenBadge">Standby</span>
+          <span class="studio-head-left">
+            <span class="studio-drag-grip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="studio-head-title">Screen Capture</span>
+          </span>
+          <span class="studio-head-right">
+            <span class="studio-badge" id="studioScreenBadge">Standby</span>
+            <button class="studio-card-icon-btn" data-collapse-card type="button" title="Collapse / expand card" aria-label="Collapse or expand Screen Capture card">▾</button>
+          </span>
         </div>
-        <div class="studio-cam-preview">
-          <video id="studioScreenVid" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:none;"></video>
-          <span id="studioScreenEmpty">Desktop Display + Audio</span>
+        <div class="studio-card-body">
+          <div class="studio-cam-preview">
+            <video id="studioScreenVid" autoplay playsinline muted style="display:none;"></video>
+            <span id="studioScreenEmpty">Desktop Display + Audio</span>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex:0 0 auto;">
+            <span style="font-size:11px; color:#8fa497;">Display Angle 1</span>
+            <button class="studio-btn ghost" id="studioScreenToggleBtn" type="button">Toggle + Screen</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px; justify-content:space-between; align-items:center;">
-          <span style="font-size:11px; color:#8fa497;">Display Angle</span>
-          <button class="studio-btn ghost" id="studioScreenToggleBtn" type="button">Toggle + Screen</button>
-        </div>
-      </div>
-    </section>
+        <div class="studio-resize-handle" data-resize-card aria-hidden="true"></div>
+      </section>
 
-    <section class="studio-card studio-half">
-      <div class="studio-card-head">
-        <span>Audio &amp; Sync Health</span>
-        <span class="studio-badge" id="studioSyncBadge">520→3400Hz Armed</span>
-      </div>
-      <div class="studio-check-list">
-        <div class="studio-check-item"><span>Head &amp; Tail Sync Sweep</span><strong id="studioSweepVal" style="color:#4ade80;">ON</strong></div>
-        <div class="studio-check-item"><span>Phone Audio Processing</span><strong id="studioAudioFlags" style="color:#b7c9be;">Pending take</strong></div>
-        <div class="studio-check-item"><span>Takes Recorded</span><strong id="studioTakesCount" style="color:#e6efe9;">0</strong></div>
-      </div>
-      <div style="display:flex; gap:8px; margin-top:auto; flex-wrap:wrap;">
-        <button class="studio-btn rec" id="studioRecBtn" type="button">● Record Multi-Cam</button>
-        <button class="studio-btn" id="studioOpenMulticamBtn" type="button">✂ Multi-Cam Editor</button>
-        <button class="studio-btn ghost" id="studioTakesBtn" type="button">Open Takes</button>
-      </div>
-    </section>
+      <section class="studio-card" data-card-id="health" data-card-kind="info">
+        <div class="studio-card-head">
+          <span class="studio-head-left">
+            <span class="studio-drag-grip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="studio-head-title">Audio &amp; Sync Health</span>
+          </span>
+          <span class="studio-head-right">
+            <span class="studio-badge" id="studioSyncBadge">520→3400Hz Armed</span>
+            <button class="studio-card-icon-btn" data-collapse-card type="button" title="Collapse / expand Audio &amp; Sync Health" aria-label="Collapse or expand Audio &amp; Sync Health">▾</button>
+          </span>
+        </div>
+        <div class="studio-card-body">
+          <div class="studio-check-list">
+            <div class="studio-check-item"><span>Head &amp; Tail Sync Sweep</span><strong id="studioSweepVal" style="color:#4ade80;">ON</strong></div>
+            <div class="studio-check-item"><span>Phone Audio Processing</span><strong id="studioAudioFlags" style="color:#b7c9be;">Pending take</strong></div>
+            <div class="studio-check-item"><span>Takes Recorded</span><strong id="studioTakesCount" style="color:#e6efe9;">0</strong></div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:auto; flex-wrap:wrap;">
+            <button class="studio-btn rec" id="studioRecBtn" type="button">● Record Multi-Cam</button>
+            <button class="studio-btn" id="studioOpenMulticamBtn" type="button">✂ Multi-Cam Editor</button>
+            <button class="studio-btn ghost" id="studioTakesBtn" type="button">Open Takes</button>
+          </div>
+        </div>
+        <div class="studio-resize-handle" data-resize-card aria-hidden="true"></div>
+      </section>
 
-    <section class="studio-card studio-half">
-      <div class="studio-card-head">
-        <span>Preflight Readiness</span>
-        <span class="studio-badge" id="studioPreflightBadge">READY</span>
-      </div>
-      <div class="studio-check-list">
-        <div class="studio-check-item"><span>HTTPS / Local Studio Server</span><strong style="color:#4ade80;">PASS</strong></div>
-        <div class="studio-check-item"><span>Tripod Phone Link</span><strong id="studioPfTripod" style="color:#fbbf24;">WAIT</strong></div>
-        <div class="studio-check-item"><span>MacBook 1080p Capture</span><strong style="color:#4ade80;">READY</strong></div>
-        <div class="studio-check-item"><span>Idempotent ./takes/ Storage</span><strong style="color:#4ade80;">READY</strong></div>
-      </div>
-    </section>
+      <section class="studio-card" data-card-id="preflight" data-card-kind="info">
+        <div class="studio-card-head">
+          <span class="studio-head-left">
+            <span class="studio-drag-grip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="studio-head-title">Preflight Readiness</span>
+          </span>
+          <span class="studio-head-right">
+            <span class="studio-badge" id="studioPreflightBadge">READY</span>
+            <button class="studio-card-icon-btn" data-collapse-card type="button" title="Collapse / expand Preflight Readiness" aria-label="Collapse or expand Preflight Readiness">▾</button>
+          </span>
+        </div>
+        <div class="studio-card-body">
+          <div class="studio-check-list">
+            <div class="studio-check-item"><span>HTTPS / Local Studio Server</span><strong style="color:#4ade80;">PASS</strong></div>
+            <div class="studio-check-item"><span>Tripod Phone Link</span><strong id="studioPfTripod" style="color:#fbbf24;">WAIT</strong></div>
+            <div class="studio-check-item"><span>MacBook 1080p Capture</span><strong style="color:#4ade80;">READY</strong></div>
+            <div class="studio-check-item"><span>Idempotent ./takes/ Storage</span><strong style="color:#4ade80;">READY</strong></div>
+          </div>
+        </div>
+        <div class="studio-resize-handle" data-resize-card aria-hidden="true"></div>
+      </section>
+    </div>
   </main>
 
   <!-- ==================== MULTI-CAM SWITCHER & EDITOR PANE ==================== -->
@@ -5170,6 +5395,12 @@ Let's dive right in.`;
   let screenChunks = [];
   let screenArmed = false;
 
+  // Multi-screen registry for "+ Add Screen" cards (Screen 2, Screen 3, Screen 4 -> ./takes/T0XX_screen2_1080p.mp4)
+  const extraScreens = new Map();
+  function getArmedExtraScreens() {
+    return Array.from(extraScreens.values()).filter(s => s && s.armed && s.compositeStream);
+  }
+
   // Probe whether studio-server.js is serving this page
   fetch('/api/ping', { cache: 'no-store' })
     .then(r => r.ok ? r.json() : null)
@@ -5411,7 +5642,8 @@ Let's dive right in.`;
 
   function refreshReadyLabel() {
     if (camState === 'recording') return;
-    const sources = (remoteTripod.armed ? 1 : 0) + (camStream ? 1 : 0) + (screenArmed ? 1 : 0);
+    const extraCount = getArmedExtraScreens().length;
+    const sources = (remoteTripod.armed ? 1 : 0) + (camStream ? 1 : 0) + (screenArmed ? 1 : 0) + extraCount;
     bodyEl.classList.toggle('multicam', !!(remoteTripod.armed && camStream));
     const macBtn = document.getElementById('macCamToggleBtn');
     const macLbl = document.getElementById('macCamToggleLbl');
@@ -5421,14 +5653,14 @@ Let's dive right in.`;
     }
     if (sources >= 2) {
       camState = 'preview';
-      setRecButtonState('preview', sources === 3 ? 'Start 3-Cam Take' : 'Start Multi-Cam');
+      setRecButtonState('preview', sources >= 3 ? `Start ${sources}-Cam Take` : 'Start Multi-Cam');
     } else if (remoteTripod.armed) {
       camState = 'preview';
       setRecButtonState('preview', 'Start Tripod Take');
     } else if (camStream) {
       camState = 'preview';
       setRecButtonState('preview', 'Start Take');
-    } else if (screenArmed) {
+    } else if (screenArmed || extraCount > 0) {
       camState = 'preview';
       setRecButtonState('preview', 'Start Screen Take');
     } else {
@@ -6041,12 +6273,215 @@ Let's dive right in.`;
     if (!silent) showToast('Screen capture turned off.');
   }
 
+  /* ---------- Extra Screen Captures (+ Add Screen -> Screen 2 / 3 / 4) ---------- */
+  async function armExtraScreen(slot) {
+    if (!slot || camState === 'recording') return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      showToast('Screen capture is not supported in this browser.');
+      return;
+    }
+    showToast(`Select the display or app window for ${slot.label}.`, 3800);
+    try {
+      const dispOpts = {
+        video: {
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { ideal: 30, max: 30 }
+        },
+        audio: true
+      };
+      if ('CaptureController' in window) {
+        try {
+          const ctrl = new CaptureController();
+          if (typeof ctrl.setFocusBehavior === 'function') ctrl.setFocusBehavior('no-focus-change');
+          dispOpts.controller = ctrl;
+        } catch (e) {}
+      }
+      slot.rawStream = await navigator.mediaDevices.getDisplayMedia(dispOpts);
+      const vTrack = slot.rawStream.getVideoTracks()[0];
+      if (!vTrack) throw new Error('No screen video track');
+      if ('contentHint' in vTrack) {
+        try { vTrack.contentHint = 'motion'; } catch (e) {}
+      }
+      vTrack.addEventListener('ended', () => {
+        if (camState === 'recording' && slot.recorder && slot.recorder.state === 'recording') {
+          stopRecordingTake();
+        }
+        disarmExtraScreen(slot, true);
+      });
+
+      // Constant 30fps Web Worker frame-pump so static displays never stall in Premiere
+      let outputVideoTrack = vTrack;
+      try {
+        slot.pumpVideo = document.createElement('video');
+        slot.pumpVideo.muted = true;
+        slot.pumpVideo.playsInline = true;
+        slot.pumpVideo.srcObject = new MediaStream([vTrack]);
+        await new Promise((resolve) => {
+          let done = false;
+          const finish = () => { if (!done) { done = true; resolve(); } };
+          slot.pumpVideo.addEventListener('loadedmetadata', finish, { once: true });
+          setTimeout(finish, 1000);
+        });
+        await slot.pumpVideo.play().catch(() => {});
+
+        const sInit = vTrack.getSettings ? vTrack.getSettings() : {};
+        const syncPumpSize = () => {
+          const rawW = (slot.pumpVideo && slot.pumpVideo.videoWidth) || sInit.width || 1920;
+          const rawH = (slot.pumpVideo && slot.pumpVideo.videoHeight) || sInit.height || 1080;
+          const evenW = Math.max(2, Math.round(rawW) & ~1);
+          const evenH = Math.max(2, Math.round(rawH) & ~1);
+          if (slot.pumpCanvas && (slot.pumpCanvas.width !== evenW || slot.pumpCanvas.height !== evenH)) {
+            slot.pumpCanvas.width = evenW;
+            slot.pumpCanvas.height = evenH;
+          }
+          slot.pumpW = evenW;
+          slot.pumpH = evenH;
+        };
+
+        slot.pumpCanvas = document.createElement('canvas');
+        syncPumpSize();
+        slot.pumpCtx = slot.pumpCanvas.getContext('2d', { alpha: false });
+        slot.pumpVideo.addEventListener('resize', syncPumpSize);
+        if (slot.pumpCtx && slot.pumpVideo.readyState >= 2) {
+          slot.pumpCtx.drawImage(slot.pumpVideo, 0, 0, slot.pumpCanvas.width, slot.pumpCanvas.height);
+        }
+
+        let useManualFrame = false;
+        if (typeof slot.pumpCanvas.captureStream === 'function') {
+          slot.pumpStream = slot.pumpCanvas.captureStream(0);
+          let pumpTrack = slot.pumpStream.getVideoTracks()[0];
+          if (pumpTrack && typeof pumpTrack.requestFrame === 'function') {
+            useManualFrame = true;
+          } else {
+            slot.pumpStream.getTracks().forEach(t => t.stop());
+            slot.pumpStream = slot.pumpCanvas.captureStream(30);
+            pumpTrack = slot.pumpStream.getVideoTracks()[0];
+          }
+          if (pumpTrack) {
+            if ('contentHint' in pumpTrack) {
+              try { pumpTrack.contentHint = 'motion'; } catch (e) {}
+            }
+            outputVideoTrack = pumpTrack;
+            const pumpTick = () => {
+              if (!slot.pumpCtx || !slot.pumpVideo || !slot.pumpCanvas) return;
+              if (slot.pumpVideo.readyState >= 2 && slot.pumpVideo.videoWidth > 0) {
+                if (slot.pumpCanvas.width !== (Math.round(slot.pumpVideo.videoWidth) & ~1) ||
+                    slot.pumpCanvas.height !== (Math.round(slot.pumpVideo.videoHeight) & ~1)) {
+                  syncPumpSize();
+                }
+                slot.pumpCtx.drawImage(slot.pumpVideo, 0, 0, slot.pumpCanvas.width, slot.pumpCanvas.height);
+                if (useManualFrame && pumpTrack.readyState === 'live') {
+                  try { pumpTrack.requestFrame(); } catch (e) {}
+                }
+              }
+            };
+            try {
+              const workerBlob = new Blob([
+                'const id = setInterval(() => postMessage(0), 1000 / 30); self.onmessage = () => clearInterval(id);'
+              ], { type: 'application/javascript' });
+              slot.pumpWorkerUrl = URL.createObjectURL(workerBlob);
+              slot.pumpWorker = new Worker(slot.pumpWorkerUrl);
+              slot.pumpWorker.onmessage = pumpTick;
+            } catch (wErr) {
+              const fallbackIv = setInterval(pumpTick, 1000 / 30);
+              slot.pumpWorker = { terminate() { clearInterval(fallbackIv); } };
+            }
+          }
+        }
+      } catch (pumpErr) {
+        outputVideoTrack = vTrack;
+      }
+
+      // Mix display audio + scratch Mac mic audio so extra screens chirp-sync cleanly in Premiere / Multi-Cam Editor
+      const AC = window.AudioContext || window.webkitAudioContext;
+      let mixedAudioTrack = null;
+      if (AC) {
+        try {
+          slot.audioCtx = new AC();
+          const dest = slot.audioCtx.createMediaStreamDestination();
+          let connectedAny = false;
+          if (slot.rawStream.getAudioTracks().length) {
+            const sysSrc = slot.audioCtx.createMediaStreamSource(new MediaStream([slot.rawStream.getAudioTracks()[0]]));
+            sysSrc.connect(dest);
+            connectedAny = true;
+          }
+          try {
+            slot.micStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+            });
+            const micSrc = slot.audioCtx.createMediaStreamSource(slot.micStream);
+            micSrc.connect(dest);
+            connectedAny = true;
+          } catch (micErr) {}
+          if (connectedAny && dest.stream.getAudioTracks().length) {
+            mixedAudioTrack = dest.stream.getAudioTracks()[0];
+          }
+        } catch (mixErr) {}
+      }
+
+      const tracks = [outputVideoTrack];
+      if (mixedAudioTrack) tracks.push(mixedAudioTrack);
+      else if (slot.rawStream.getAudioTracks().length) tracks.push(slot.rawStream.getAudioTracks()[0]);
+
+      slot.compositeStream = new MediaStream(tracks);
+      slot.armed = true;
+      if (slot.vidEl) {
+        slot.vidEl.srcObject = slot.rawStream;
+        slot.vidEl.style.display = 'block';
+        slot.vidEl.play().catch(() => {});
+      }
+      if (slot.emptyEl) slot.emptyEl.style.display = 'none';
+      if (slot.badgeEl) { slot.badgeEl.textContent = 'Live'; slot.badgeEl.classList.remove('amber'); }
+      if (slot.toggleBtn) slot.toggleBtn.textContent = `Stop ${slot.label}`;
+      refreshReadyLabel();
+
+      const sSet = vTrack.getSettings ? vTrack.getSettings() : {};
+      const hVal = slot.pumpH || sSet.height;
+      const sh = hVal ? `${hVal}p` : 'HD';
+      showToast(`${slot.label} capture armed (${sh} · 30fps${mixedAudioTrack ? ' + sync audio' : ''})!`);
+    } catch (e) {
+      disarmExtraScreen(slot, true);
+      if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') {
+        showToast(`Could not start ${slot.label} capture — check macOS Screen Recording permissions.`, 4500);
+      }
+    }
+  }
+
+  function disarmExtraScreen(slot, silent = false) {
+    if (!slot) return;
+    slot.armed = false;
+    if (slot.pumpWorker) { try { slot.pumpWorker.terminate(); } catch (e) {} slot.pumpWorker = null; }
+    if (slot.pumpWorkerUrl) { URL.revokeObjectURL(slot.pumpWorkerUrl); slot.pumpWorkerUrl = null; }
+    if (slot.pumpStream) { slot.pumpStream.getTracks().forEach(t => t.stop()); slot.pumpStream = null; }
+    if (slot.pumpVideo) {
+      try { slot.pumpVideo.pause(); } catch (e) {}
+      slot.pumpVideo.srcObject = null;
+      slot.pumpVideo = null;
+    }
+    slot.pumpCanvas = null;
+    slot.pumpCtx = null;
+    slot.pumpW = 0;
+    slot.pumpH = 0;
+    if (slot.rawStream) { slot.rawStream.getTracks().forEach(t => t.stop()); slot.rawStream = null; }
+    if (slot.micStream) { slot.micStream.getTracks().forEach(t => t.stop()); slot.micStream = null; }
+    if (slot.audioCtx) { slot.audioCtx.close().catch(() => {}); slot.audioCtx = null; }
+    slot.compositeStream = null;
+    if (slot.vidEl) { slot.vidEl.srcObject = null; slot.vidEl.style.display = 'none'; }
+    if (slot.emptyEl) slot.emptyEl.style.display = '';
+    if (slot.badgeEl) slot.badgeEl.textContent = 'Standby';
+    if (slot.toggleBtn) slot.toggleBtn.textContent = `Toggle + ${slot.label}`;
+    refreshReadyLabel();
+    if (!silent) showToast(`${slot.label} capture turned off.`);
+  }
+
   async function beginRecordingTake() {
     const useRemoteCam = remoteTripod.armed;
     const useLocalCam = !!camStream;
     const useScreen = screenArmed && !!screenCompositeStream;
+    const armedExtras = getArmedExtraScreens();
 
-    if (!useRemoteCam && !useLocalCam && !useScreen) {
+    if (!useRemoteCam && !useLocalCam && !useScreen && !armedExtras.length) {
       closeCamera();
       return;
     }
@@ -6165,8 +6600,56 @@ Let's dive right in.`;
       scrRef.start(2500);
     }
 
-    // If Dual Local Webcam + Screen (no remote tripod ACK wait), fire sync chirp right after both start!
-    if (!useRemoteCam && useLocalCam && useScreen) {
+    // 4) Start any armed Extra Screen MediaRecorders (+ Add Screen -> ./takes/T0XX_screen2_1080p.mp4, etc.)
+    for (const slot of armedExtras) {
+      const sTrack = slot.compositeStream.getVideoTracks()[0];
+      const sSet = sTrack && sTrack.getSettings ? sTrack.getSettings() : {};
+      const sW = sSet.width || slot.pumpW || 1920;
+      const sH = sSet.height || slot.pumpH || 1080;
+      const sIs4K = Math.max(sW, sH) >= 3200 || sH >= 1800;
+      const sResTag = sIs4K ? '4K' : `${sH}p`;
+      const sMime = pickVideoMime(sIs4K);
+      const sOpts = {
+        videoBitsPerSecond: sIs4K ? 16000000 : 10000000,
+        audioBitsPerSecond: 128000
+      };
+      if (sMime) sOpts.mimeType = sMime;
+
+      const xChunks = [];
+      slot.chunks = xChunks;
+      try { slot.recorder = new MediaRecorder(slot.compositeStream, sOpts); }
+      catch (e) {
+        try { slot.recorder = new MediaRecorder(slot.compositeStream, sMime ? { mimeType: sMime } : undefined); }
+        catch (e2) { slot.recorder = new MediaRecorder(slot.compositeStream); }
+      }
+      const xRef = slot.recorder;
+      const capturedTakeNum = curTakeNum;
+      const capturedTag = curTakeTag;
+      const xExt = ((xRef.mimeType || sMime || '').includes('mp4')) ? 'mp4' : 'webm';
+      const xLiveUploader = studioServerAvailable ? createLiveChunkUploader({
+        takeNum: capturedTakeNum,
+        kind: slot.id,
+        res: sResTag,
+        ext: xExt,
+        room: remoteTripod.room || '',
+        role: 'host',
+        token: remoteTripod.hostToken || ''
+      }) : null;
+      xRef.ondataavailable = (e) => {
+        if (e.data && e.data.size) {
+          if (xLiveUploader) xLiveUploader.push(e.data, xChunks);
+          else xChunks.push(e.data);
+        }
+      };
+      xRef.onerror = (ev) => {
+        showLoudSaveError(`${slot.label} recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
+      };
+      xRef.onstop = () => onLocalTakeFinished(slot.id, slot.label, xChunks, xRef, sResTag, capturedTakeNum, capturedTag, xLiveUploader);
+      xRef.start(2500);
+    }
+
+    // If multiple local sources are recording (no remote tripod ACK wait), fire sync chirp right after all start!
+    if (!useRemoteCam && ((useLocalCam ? 1 : 0) + (useScreen ? 1 : 0) + armedExtras.length >= 2)) {
       setTimeout(() => playSyncChirp(), 120);
     }
 
@@ -6214,6 +6697,12 @@ Let's dive right in.`;
       if (screenRecorder && screenRecorder.state === 'recording') {
         screenRecorder._durMs = lastTakeMs;
         screenRecorder.stop();
+      }
+      for (const slot of extraScreens.values()) {
+        if (slot && slot.recorder && slot.recorder.state === 'recording') {
+          slot.recorder._durMs = lastTakeMs;
+          slot.recorder.stop();
+        }
       }
       if (remoteTripod.armed && !fromRemote) {
         sendHostSignal('stop_take', { ms: lastTakeMs });
@@ -8086,6 +8575,430 @@ Let's dive right in.`;
     const overviewPane = document.getElementById('studioOverviewPane');
     const multicamPane = document.getElementById('studioMulticamPane');
     const openMulticamBtn = document.getElementById('studioOpenMulticamBtn');
+    const studioCanvas = document.getElementById('studioCanvas');
+    const studioBarRecBtn = document.getElementById('studioBarRecBtn');
+    const studioAddScreenBtn = document.getElementById('studioAddScreenBtn');
+    const studioToggleInfoBtn = document.getElementById('studioToggleInfoBtn');
+    const studioResetLayoutBtn = document.getElementById('studioResetLayoutBtn');
+
+    /* ---------- Free-Floating Draggable, Resizable & Collapsible Studio Canvas ---------- */
+    const STUDIO_LAYOUT_KEY = 'archStudioCanvasV1';
+    let studioTopZ = 20;
+    let studioLayoutReady = false;
+
+    const bringCardToFront = (card) => {
+      if (!card) return;
+      studioTopZ += 1;
+      card.style.zIndex = String(studioTopZ);
+    };
+
+    const updateToggleInfoBtnLabel = () => {
+      if (!studioToggleInfoBtn || !studioCanvas) return;
+      const infoCards = Array.from(studioCanvas.querySelectorAll('.studio-card[data-card-kind="info"]'));
+      const allCollapsed = infoCards.length > 0 && infoCards.every(c => c.classList.contains('collapsed'));
+      studioToggleInfoBtn.textContent = allCollapsed ? '⊞ Expand Info Cards' : '⊟ Collapse Info Cards';
+    };
+
+    const saveStudioLayout = () => {
+      if (!studioCanvas) return;
+      const cards = {};
+      studioCanvas.querySelectorAll(':scope > .studio-card[data-card-id]').forEach((card) => {
+        const id = card.getAttribute('data-card-id');
+        if (!id) return;
+        const expandedH = parseInt(card.dataset.expandedH || card.style.height || String(card.offsetHeight || 260), 10);
+        cards[id] = {
+          x: Math.round(parseFloat(card.style.left) || 0),
+          y: Math.round(parseFloat(card.style.top) || 0),
+          w: Math.round(parseFloat(card.style.width) || card.offsetWidth || 340),
+          h: Math.round(expandedH || 260),
+          z: parseInt(card.style.zIndex || '10', 10) || 10,
+          collapsed: card.classList.contains('collapsed')
+        };
+      });
+      const extras = Array.from(extraScreens.keys());
+      storeSet(STUDIO_LAYOUT_KEY, JSON.stringify({ cards, extras }));
+    };
+
+    const computeDefaultStudioRects = () => {
+      const cw = Math.max(760, (studioCanvas && studioCanvas.clientWidth) || (window.innerWidth - 230) || 1100);
+      const ch = Math.max(500, (studioCanvas && studioCanvas.clientHeight) || (window.innerHeight - 150) || 640);
+      const pad = 14;
+      const gap = 14;
+      const monW = Math.max(250, Math.floor((cw - pad * 2 - gap * 2) / 3));
+      const monH = Math.max(230, Math.min(340, Math.floor((ch - pad * 2 - gap) * 0.56)));
+      const infoW = Math.max(300, Math.floor((cw - pad * 2 - gap) / 2));
+      const infoY = pad + monH + gap;
+      const infoH = Math.max(195, Math.min(250, ch - infoY - pad));
+      return {
+        tripod:    { x: pad,                  y: pad,   w: monW,  h: monH,  z: 11, collapsed: false },
+        macbook:   { x: pad + monW + gap,     y: pad,   w: monW,  h: monH,  z: 12, collapsed: false },
+        screen:    { x: pad + (monW + gap)*2, y: pad,   w: monW,  h: monH,  z: 13, collapsed: false },
+        health:    { x: pad,                  y: infoY, w: infoW, h: infoH, z: 14, collapsed: false },
+        preflight: { x: pad + infoW + gap,    y: infoY, w: infoW, h: infoH, z: 15, collapsed: false }
+      };
+    };
+
+    const applyCardRect = (card, rect) => {
+      if (!card || !rect) return;
+      const cw = Math.max(760, (studioCanvas && studioCanvas.clientWidth) || 1100);
+      const minW = 240;
+      const minH = card.dataset.cardKind === 'monitor' ? 190 : 140;
+      const w = Math.max(minW, Math.round(rect.w || 340));
+      const h = Math.max(minH, Math.round(rect.h || 260));
+      const maxX = Math.max(0, cw - Math.min(w, 120));
+      const x = Math.max(0, Math.min(maxX, Math.round(rect.x || 0)));
+      const y = Math.max(0, Math.round(rect.y || 0));
+      card.style.left = x + 'px';
+      card.style.top = y + 'px';
+      card.style.width = w + 'px';
+      card.style.height = h + 'px';
+      card.dataset.expandedH = String(h);
+      if (rect.z) {
+        card.style.zIndex = String(rect.z);
+        if (rect.z > studioTopZ) studioTopZ = rect.z;
+      }
+      const collapsed = !!rect.collapsed;
+      card.classList.toggle('collapsed', collapsed);
+      const colBtn = card.querySelector('[data-collapse-card]');
+      if (colBtn) colBtn.textContent = collapsed ? '▸' : '▾';
+    };
+
+    const wireStudioCard = (card) => {
+      if (!card || card._studioWired) return;
+      card._studioWired = true;
+      const head = card.querySelector('.studio-card-head');
+      const resizeHandle = card.querySelector('[data-resize-card]');
+      const collapseBtn = card.querySelector('[data-collapse-card]');
+
+      card.addEventListener('pointerdown', () => bringCardToFront(card));
+
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willCollapse = !card.classList.contains('collapsed');
+          if (willCollapse) {
+            card.dataset.expandedH = String(Math.round(parseFloat(card.style.height) || card.offsetHeight || 220));
+            card.classList.add('collapsed');
+            collapseBtn.textContent = '▸';
+          } else {
+            card.classList.remove('collapsed');
+            const restoreH = parseInt(card.dataset.expandedH || '220', 10);
+            if (restoreH > 0) card.style.height = restoreH + 'px';
+            collapseBtn.textContent = '▾';
+          }
+          bringCardToFront(card);
+          updateToggleInfoBtnLabel();
+          saveStudioLayout();
+        });
+      }
+
+      if (head) {
+        let dragging = false;
+        let ptrId = null;
+        let startX = 0, startY = 0, origL = 0, origT = 0;
+
+        head.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          if (e.target && e.target.closest && e.target.closest('button, input, select, a')) return;
+          e.preventDefault();
+          bringCardToFront(card);
+          dragging = true;
+          ptrId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          origL = parseFloat(card.style.left) || 0;
+          origT = parseFloat(card.style.top) || 0;
+          card.classList.add('dragging');
+          if (head.setPointerCapture) {
+            try { head.setPointerCapture(ptrId); } catch (err) {}
+          }
+        });
+
+        head.addEventListener('pointermove', (e) => {
+          if (!dragging || e.pointerId !== ptrId) return;
+          e.preventDefault();
+          const nx = Math.max(0, Math.round(origL + (e.clientX - startX)));
+          const ny = Math.max(0, Math.round(origT + (e.clientY - startY)));
+          card.style.left = nx + 'px';
+          card.style.top = ny + 'px';
+        });
+
+        const endDrag = (e) => {
+          if (!dragging || (ptrId !== null && e.pointerId !== ptrId)) return;
+          dragging = false;
+          card.classList.remove('dragging');
+          if (head.hasPointerCapture && head.hasPointerCapture(ptrId)) {
+            try { head.releasePointerCapture(ptrId); } catch (err) {}
+          }
+          ptrId = null;
+          saveStudioLayout();
+        };
+        head.addEventListener('pointerup', endDrag);
+        head.addEventListener('pointercancel', endDrag);
+      }
+
+      if (resizeHandle) {
+        let resizing = false;
+        let ptrId = null;
+        let startX = 0, startY = 0, origW = 0, origH = 0;
+
+        resizeHandle.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          bringCardToFront(card);
+          resizing = true;
+          ptrId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          origW = card.offsetWidth;
+          origH = card.offsetHeight;
+          card.classList.add('resizing');
+          if (resizeHandle.setPointerCapture) {
+            try { resizeHandle.setPointerCapture(ptrId); } catch (err) {}
+          }
+        });
+
+        resizeHandle.addEventListener('pointermove', (e) => {
+          if (!resizing || e.pointerId !== ptrId) return;
+          e.preventDefault();
+          const minW = 240;
+          const minH = card.dataset.cardKind === 'monitor' ? 190 : 140;
+          const nw = Math.max(minW, Math.round(origW + (e.clientX - startX)));
+          const nh = Math.max(minH, Math.round(origH + (e.clientY - startY)));
+          card.style.width = nw + 'px';
+          card.style.height = nh + 'px';
+          card.dataset.expandedH = String(nh);
+        });
+
+        const endResize = (e) => {
+          if (!resizing || (ptrId !== null && e.pointerId !== ptrId)) return;
+          resizing = false;
+          card.classList.remove('resizing');
+          if (resizeHandle.hasPointerCapture && resizeHandle.hasPointerCapture(ptrId)) {
+            try { resizeHandle.releasePointerCapture(ptrId); } catch (err) {}
+          }
+          ptrId = null;
+          saveStudioLayout();
+        };
+        resizeHandle.addEventListener('pointerup', endResize);
+        resizeHandle.addEventListener('pointercancel', endResize);
+      }
+    };
+
+    const createExtraScreenCard = (id, num, savedRect = null) => {
+      if (!studioCanvas || extraScreens.has(id)) return extraScreens.get(id) || null;
+      const label = `Screen ${num}`;
+      const card = document.createElement('section');
+      card.className = 'studio-card';
+      card.setAttribute('data-card-id', id);
+      card.setAttribute('data-card-kind', 'monitor');
+      card.innerHTML = `
+        <div class="studio-card-head">
+          <span class="studio-head-left">
+            <span class="studio-drag-grip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span class="studio-head-title">Screen Capture ${num}</span>
+          </span>
+          <span class="studio-head-right">
+            <span class="studio-badge">Standby</span>
+            <button class="studio-card-icon-btn" data-collapse-card type="button" title="Collapse / expand card" aria-label="Collapse or expand ${label}">▾</button>
+            <button class="studio-card-icon-btn danger" data-remove-screen type="button" title="Remove ${label}" aria-label="Remove ${label}">✕</button>
+          </span>
+        </div>
+        <div class="studio-card-body">
+          <div class="studio-cam-preview">
+            <video autoplay playsinline muted style="display:none;"></video>
+            <span>Extra Display + Audio (records as T0XX_${id})</span>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex:0 0 auto;">
+            <span style="font-size:11px; color:#8fa497;">Display Angle ${num}</span>
+            <button class="studio-btn ghost" data-toggle-extra-screen type="button">Toggle + ${label}</button>
+          </div>
+        </div>
+        <div class="studio-resize-handle" data-resize-card aria-hidden="true"></div>
+      `;
+
+      const slot = {
+        id,
+        num,
+        label,
+        armed: false,
+        rawStream: null,
+        pumpVideo: null,
+        pumpCanvas: null,
+        pumpCtx: null,
+        pumpStream: null,
+        pumpWorker: null,
+        pumpWorkerUrl: null,
+        pumpW: 0,
+        pumpH: 0,
+        audioCtx: null,
+        micStream: null,
+        compositeStream: null,
+        recorder: null,
+        chunks: [],
+        cardEl: card,
+        vidEl: card.querySelector('video'),
+        emptyEl: card.querySelector('.studio-cam-preview span'),
+        badgeEl: card.querySelector('.studio-badge'),
+        toggleBtn: card.querySelector('[data-toggle-extra-screen]')
+      };
+
+      extraScreens.set(id, slot);
+      studioCanvas.appendChild(card);
+      wireStudioCard(card);
+
+      if (slot.toggleBtn) {
+        slot.toggleBtn.addEventListener('click', () => {
+          if (slot.armed) disarmExtraScreen(slot, false);
+          else armExtraScreen(slot);
+        });
+      }
+
+      const removeBtn = card.querySelector('[data-remove-screen]');
+      if (removeBtn) {
+        removeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (camState === 'recording') {
+            showToast('Stop recording before removing a screen.');
+            return;
+          }
+          disarmExtraScreen(slot, true);
+          extraScreens.delete(id);
+          card.remove();
+          saveStudioLayout();
+          showToast(`Removed ${label}.`);
+        });
+      }
+
+      const defaults = computeDefaultStudioRects();
+      const idx = Math.max(0, num - 2);
+      const fallbackRect = {
+        x: 24 + idx * 36,
+        y: Math.max(24, Math.round(defaults.health.y - 30) + idx * 32),
+        w: Math.max(320, defaults.screen.w),
+        h: defaults.screen.h,
+        z: ++studioTopZ,
+        collapsed: false
+      };
+      applyCardRect(card, savedRect || fallbackRect);
+      bringCardToFront(card);
+      return slot;
+    };
+
+    const initStudioLayout = (forceReset = false) => {
+      if (!studioCanvas) return;
+      const defaults = computeDefaultStudioRects();
+      let saved = null;
+      if (!forceReset) {
+        try {
+          const raw = storeGet(STUDIO_LAYOUT_KEY, '');
+          if (raw) saved = JSON.parse(raw);
+        } catch (e) {}
+      }
+
+      studioCanvas.querySelectorAll(':scope > .studio-card[data-card-id]').forEach((card) => {
+        wireStudioCard(card);
+        const id = card.getAttribute('data-card-id');
+        if (forceReset && extraScreens.has(id)) {
+          const slot = extraScreens.get(id);
+          const idx = Math.max(0, slot.num - 2);
+          applyCardRect(card, {
+            x: 14 + idx * 36,
+            y: defaults.health.y + defaults.health.h + 14 + idx * 24,
+            w: defaults.screen.w,
+            h: defaults.screen.h,
+            z: ++studioTopZ,
+            collapsed: false
+          });
+          return;
+        }
+        const rect = (saved && saved.cards && saved.cards[id]) ? saved.cards[id] : defaults[id];
+        if (rect) applyCardRect(card, rect);
+      });
+
+      // Restore any saved extra screen slots on initial load
+      if (!forceReset && saved && Array.isArray(saved.extras)) {
+        for (const xId of saved.extras) {
+          const m = String(xId || '').match(/^screen([2-4])$/);
+          if (m && !extraScreens.has(xId)) {
+            const num = parseInt(m[1], 10);
+            const savedRect = (saved.cards && saved.cards[xId]) ? saved.cards[xId] : null;
+            createExtraScreenCard(xId, num, savedRect);
+          }
+        }
+      }
+
+      studioLayoutReady = true;
+      updateToggleInfoBtnLabel();
+      if (forceReset) saveStudioLayout();
+    };
+
+    if (studioBarRecBtn) studioBarRecBtn.addEventListener('click', () => handleRecordButton());
+
+    if (studioAddScreenBtn) {
+      studioAddScreenBtn.addEventListener('click', () => {
+        if (camState === 'recording') {
+          showToast('Stop recording before adding another screen.');
+          return;
+        }
+        let nextNum = null;
+        for (const n of [2, 3, 4]) {
+          if (!extraScreens.has(`screen${n}`)) { nextNum = n; break; }
+        }
+        if (!nextNum) {
+          showToast('Maximum of 4 screen capture windows reached.');
+          return;
+        }
+        const id = `screen${nextNum}`;
+        const slot = createExtraScreenCard(id, nextNum, null);
+        saveStudioLayout();
+        if (slot) armExtraScreen(slot);
+      });
+    }
+
+    if (studioToggleInfoBtn) {
+      studioToggleInfoBtn.addEventListener('click', () => {
+        if (!studioCanvas) return;
+        const infoCards = Array.from(studioCanvas.querySelectorAll('.studio-card[data-card-kind="info"]'));
+        const allCollapsed = infoCards.length > 0 && infoCards.every(c => c.classList.contains('collapsed'));
+        infoCards.forEach((card) => {
+          const colBtn = card.querySelector('[data-collapse-card]');
+          if (allCollapsed) {
+            card.classList.remove('collapsed');
+            const restoreH = parseInt(card.dataset.expandedH || '220', 10);
+            if (restoreH > 0) card.style.height = restoreH + 'px';
+            if (colBtn) colBtn.textContent = '▾';
+          } else {
+            card.dataset.expandedH = String(Math.round(parseFloat(card.style.height) || card.offsetHeight || 220));
+            card.classList.add('collapsed');
+            if (colBtn) colBtn.textContent = '▸';
+          }
+        });
+        updateToggleInfoBtnLabel();
+        saveStudioLayout();
+      });
+    }
+
+    if (studioResetLayoutBtn) {
+      studioResetLayoutBtn.addEventListener('click', () => {
+        initStudioLayout(true);
+        showToast('Studio layout reset.');
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (!studioCanvas || !studioCanvas.clientWidth) return;
+      if (!studioLayoutReady) { initStudioLayout(false); return; }
+      const cw = studioCanvas.clientWidth;
+      studioCanvas.querySelectorAll(':scope > .studio-card[data-card-id]').forEach((card) => {
+        const curL = parseFloat(card.style.left) || 0;
+        const maxL = Math.max(0, cw - 120);
+        if (curL > maxL) card.style.left = Math.round(maxL) + 'px';
+      });
+    }, { passive: true });
+
+    requestAnimationFrame(() => initStudioLayout(false));
 
     const switchStudioTab = (tabName) => {
       const isMc = tabName === 'multicam';
@@ -8095,6 +9008,7 @@ Let's dive right in.`;
       studioShell.querySelectorAll('[data-studio-nav="overview"], [data-studio-nav="multicam"]').forEach((b) => {
         b.classList.toggle('active', b.getAttribute('data-studio-nav') === tabName);
       });
+      if (!isMc && !studioLayoutReady) requestAnimationFrame(() => initStudioLayout(false));
       if (isMc && typeof window._mcOnEnter === 'function') window._mcOnEnter();
       if (!isMc && typeof window._mcOnLeave === 'function') window._mcOnLeave();
     };
@@ -8173,7 +9087,9 @@ Let's dive right in.`;
         statePill.textContent = camState === 'recording' ? 'RECORDING' : (camState === 'stopping' ? 'FINALIZING' : 'STANDBY');
         statePill.classList.toggle('rec', isRec);
       }
-      if (recBtn) recBtn.textContent = camState === 'recording' ? '■ Stop Multi-Cam' : '● Record Multi-Cam';
+      const recLabelText = camState === 'recording' ? '■ Stop Multi-Cam' : '● Record Multi-Cam';
+      if (recBtn) recBtn.textContent = recLabelText;
+      if (studioBarRecBtn) studioBarRecBtn.textContent = recLabelText;
       if (takesCountEl) takesCountEl.textContent = String(takes.length);
       if (sweepValEl) {
         sweepValEl.textContent = state.syncBeep ? 'ON' : 'OFF';

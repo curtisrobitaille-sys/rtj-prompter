@@ -9106,6 +9106,7 @@ Let's dive right in.`;
 
         head.addEventListener('pointermove', (e) => {
           if (!dragging || e.pointerId !== ptrId) return;
+          if ((e.buttons & 1) === 0) { endDrag(e); return; }
           e.preventDefault();
           const nx = Math.max(0, Math.round(origL + (e.clientX - startX)));
           const ny = Math.max(0, Math.round(origT + (e.clientY - startY)));
@@ -9125,6 +9126,9 @@ Let's dive right in.`;
         };
         head.addEventListener('pointerup', endDrag);
         head.addEventListener('pointercancel', endDrag);
+        head.addEventListener('lostpointercapture', endDrag);
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
       }
 
       if (resizeHandle) {
@@ -9151,6 +9155,7 @@ Let's dive right in.`;
 
         resizeHandle.addEventListener('pointermove', (e) => {
           if (!resizing || e.pointerId !== ptrId) return;
+          if ((e.buttons & 1) === 0) { endResize(e); return; }
           e.preventDefault();
           const minW = 240;
           const minH = card.dataset.cardKind === 'monitor' ? 190 : 140;
@@ -9173,6 +9178,9 @@ Let's dive right in.`;
         };
         resizeHandle.addEventListener('pointerup', endResize);
         resizeHandle.addEventListener('pointercancel', endResize);
+        resizeHandle.addEventListener('lostpointercapture', endResize);
+        window.addEventListener('pointerup', endResize);
+        window.addEventListener('pointercancel', endResize);
       }
     };
 

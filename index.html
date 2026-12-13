@@ -2369,9 +2369,46 @@
     width: 0%;
     background: linear-gradient(90deg, #22c55e, #fbbf24);
   }
+  /* Loud Save-Failure Banner (Priority 1) */
+  #saveErrorBanner {
+    display: none;
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 260;
+    max-width: min(760px, 92vw);
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: rgba(127, 29, 29, 0.96);
+    border: 1.5px solid #f87171;
+    color: #fef2f2;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    align-items: center;
+    gap: 12px;
+  }
+  #saveErrorBanner.show { display: flex; }
+  #saveErrorBanner button {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
 </style>
 </head>
 <body>
+
+<div id="saveErrorBanner" role="alert" aria-live="assertive">
+  <span id="saveErrorBannerText">⚠ Save failed!</span>
+  <button type="button" id="saveErrorDismissBtn">Dismiss</button>
+</div>
 
 <!-- ==================== DESKTOP STUDIO CONSOLE ==================== -->
 <div id="studioShell" aria-label="Architect Studio Desktop Console">
@@ -5063,15 +5100,164 @@ Let's dive right in.`;
     return { takeNum: activeTakeNum, tag: activeTakeTag };
   }
 
+  window._activeUploadsCount = 0;
+  window._trRecordingActive = false;
+
+  const saveErrorBannerEl = document.getElementById('saveErrorBanner');
+  const saveErrorBannerText = document.getElementById('saveErrorBannerText');
+  const saveErrorDismissBtn = document.getElementById('saveErrorDismissBtn');
+  if (saveErrorDismissBtn && saveErrorBannerEl) {
+    saveErrorDismissBtn.addEventListener('click', () => saveErrorBannerEl.classList.remove('show'));
+  }
+  function showLoudSaveError(msg) {
+    console.error('[Architect Save Error]', msg);
+    if (saveErrorBannerEl && saveErrorBannerText) {
+      saveErrorBannerText.textContent = '⚠ ' + msg;
+      saveErrorBannerEl.classList.add('show');
+    }
+    showToast('⚠ ' + msg, 8500);
+  }
+
+  window.addEventListener('beforeunload', (e) => {
+    if (camState === 'recording' || camState === 'stopping' || window._trRecordingActive || window._activeUploadsCount > 0) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  function createLiveChunkUploader(meta) {
+    const recId = meta.recId || (`${meta.kind || 'rec'}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+    let seq = 0;
+    let chain = Promise.resolve();
+    let failed = false;
+    let failReason = '';
+    let chunksSaved = 0;
+    let bytesSaved = 0;
+
+    const baseParams = () => {
+      const p = new URLSearchParams({
+        takeNum: String(meta.takeNum || activeTakeNum || 1),
+        kind: meta.kind || 'camera',
+        res: meta.res || '1080p',
+        ext: meta.ext || 'mp4',
+        recId
+      });
+      if (meta.room && meta.token) {
+        p.set('room', meta.room);
+        p.set('role', meta.role || 'host');
+        p.set('token', meta.token);
+      }
+      return p;
+    };
+
+    const sendSingleChunk = async (chunkBlob, chunkSeq) => {
+      let lastErr = '';
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const p = baseParams();
+          p.set('seq', String(chunkSeq));
+          const res = await fetch('/api/stream-chunk?' + p.toString(), {
+            method: 'POST',
+            body: chunkBlob
+          });
+          if (res.ok) {
+            chunksSaved++;
+            bytesSaved += chunkBlob.size;
+            return true;
+          }
+          let errBody = `HTTP ${res.status}`;
+          try { const j = await res.json(); if (j && j.error) errBody = `${j.error} (HTTP ${res.status})`; } catch (e) {}
+          lastErr = errBody;
+          if (res.status === 413 || res.status === 403 || res.status === 409) break;
+        } catch (e) {
+          lastErr = (e && e.message) ? e.message : 'Network error';
+        }
+        await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+      }
+      failed = true;
+      failReason = lastErr || 'Live chunk upload failed';
+      return false;
+    };
+
+    return {
+      recId,
+      get failed() { return failed; },
+      get failReason() { return failReason; },
+      get chunksSaved() { return chunksSaved; },
+      get bytesSaved() { return bytesSaved; },
+      push(chunkBlob, fallbackArray) {
+        if (!chunkBlob || !chunkBlob.size) return;
+        if (!studioServerAvailable && meta.role !== 'cam') {
+          if (fallbackArray) fallbackArray.push(chunkBlob);
+          return;
+        }
+        if (failed) {
+          if (fallbackArray) fallbackArray.push(chunkBlob);
+          return;
+        }
+        const mySeq = seq++;
+        window._activeUploadsCount++;
+        chain = chain.then(async () => {
+          try {
+            if (failed) {
+              if (fallbackArray) fallbackArray.push(chunkBlob);
+              return;
+            }
+            const ok = await sendSingleChunk(chunkBlob, mySeq);
+            if (!ok) {
+              if (fallbackArray) fallbackArray.push(chunkBlob);
+              showLoudSaveError(`Live disk save interrupted (${meta.kind || 'take'}): ${failReason}`);
+            }
+          } finally {
+            window._activeUploadsCount = Math.max(0, window._activeUploadsCount - 1);
+          }
+        });
+      },
+      async finalize(ms) {
+        await chain;
+        if (failed || chunksSaved === 0) {
+          return { ok: false, error: failReason || 'No live chunks flushed to disk' };
+        }
+        window._activeUploadsCount++;
+        try {
+          const p = baseParams();
+          p.set('ms', String(ms || 0));
+          const res = await fetch('/api/stream-finalize?' + p.toString(), { method: 'POST' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.take) return { ok: true, take: data.take };
+          }
+          let errMsg = `HTTP ${res.status}`;
+          try { const j = await res.json(); if (j && j.error) errMsg = j.error; } catch (e) {}
+          try {
+            const st = await fetch(`/api/upload-status?recId=${encodeURIComponent(recId)}&source=${encodeURIComponent(meta.kind || 'camera')}`);
+            const stData = await st.json();
+            if (stData && stData.committed && stData.take) return { ok: true, take: stData.take };
+          } catch (e) {}
+          return { ok: false, error: errMsg };
+        } catch (e) {
+          return { ok: false, error: (e && e.message) ? e.message : 'Finalize network error' };
+        } finally {
+          window._activeUploadsCount = Math.max(0, window._activeUploadsCount - 1);
+        }
+      }
+    };
+  }
+
   async function uploadBlobToStudioServer(blob, opts) {
-    if (!studioServerAvailable) return null;
+    if (!studioServerAvailable) {
+      return { ok: false, offline: true, error: 'Studio Server not connected' };
+    }
+    window._activeUploadsCount++;
     try {
+      const recId = opts.recId || (`${opts.kind || 'take'}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
       const params = new URLSearchParams({
         takeNum: String(opts.takeNum || activeTakeNum || 1),
         kind: opts.kind || 'camera',
         res: opts.res || '1080p',
         ext: opts.ext || 'mp4',
-        ms: String(opts.ms || 0)
+        ms: String(opts.ms || 0),
+        recId
       });
       if (remoteTripod.room && remoteTripod.hostToken) {
         params.set('room', remoteTripod.room);
@@ -5084,10 +5270,17 @@ Let's dive right in.`;
       });
       if (res.ok) {
         const data = await res.json();
-        return data.take || null;
+        if (data && data.take) return { ok: true, take: data.take };
+        return { ok: false, error: 'Server returned empty receipt' };
       }
-    } catch (e) {}
-    return null;
+      let errMsg = `HTTP ${res.status}`;
+      try { const j = await res.json(); if (j && j.error) errMsg = `${j.error} (HTTP ${res.status})`; } catch (e) {}
+      return { ok: false, error: errMsg };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) ? e.message : 'Network error' };
+    } finally {
+      window._activeUploadsCount = Math.max(0, window._activeUploadsCount - 1);
+    }
   }
 
   function refreshReadyLabel() {
@@ -5771,14 +5964,30 @@ Let's dive right in.`;
       const recRef = recorder;
       const capturedTakeNum = curTakeNum;
       const capturedTag = curTakeTag;
-      recRef.ondataavailable = (e) => { if (e.data && e.data.size) localChunks.push(e.data); };
-      recRef.onerror = (ev) => {
-        showToast(`Camera recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`, 4500);
-      };
       const localKind = useRemoteCam ? 'macbook' : 'camera';
       const localLabel = useRemoteCam ? 'MacBook Cam' : 'Webcam';
-      recRef.onstop = () => onLocalTakeFinished(localKind, localLabel, localChunks, recRef, negotiatedTag, capturedTakeNum, capturedTag);
-      recRef.start();
+      const localExt = ((recRef.mimeType || mime || '').includes('mp4')) ? 'mp4' : 'webm';
+      const localLiveUploader = studioServerAvailable ? createLiveChunkUploader({
+        takeNum: capturedTakeNum,
+        kind: localKind,
+        res: negotiatedTag,
+        ext: localExt,
+        room: remoteTripod.room || '',
+        role: 'host',
+        token: remoteTripod.hostToken || ''
+      }) : null;
+      recRef.ondataavailable = (e) => {
+        if (e.data && e.data.size) {
+          if (localLiveUploader) localLiveUploader.push(e.data, localChunks);
+          else localChunks.push(e.data);
+        }
+      };
+      recRef.onerror = (ev) => {
+        showLoudSaveError(`Camera recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
+      };
+      recRef.onstop = () => onLocalTakeFinished(localKind, localLabel, localChunks, recRef, negotiatedTag, capturedTakeNum, capturedTag, localLiveUploader);
+      // 2.5s timeslice streams chunks to disk continuously during recording (RAM stays flat; take survives crash/refresh!)
+      recRef.start(2500);
     }
 
     // 3) Start Desktop Screen MediaRecorder if armed (separate full-res file!)
@@ -5806,12 +6015,28 @@ Let's dive right in.`;
       const scrRef = screenRecorder;
       const capturedTakeNum = curTakeNum;
       const capturedTag = curTakeTag;
-      scrRef.ondataavailable = (e) => { if (e.data && e.data.size) scrChunks.push(e.data); };
-      scrRef.onerror = (ev) => {
-        showToast(`Screen recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`, 4500);
+      const scrExt = ((scrRef.mimeType || sMime || '').includes('mp4')) ? 'mp4' : 'webm';
+      const scrLiveUploader = studioServerAvailable ? createLiveChunkUploader({
+        takeNum: capturedTakeNum,
+        kind: 'screen',
+        res: sResTag,
+        ext: scrExt,
+        room: remoteTripod.room || '',
+        role: 'host',
+        token: remoteTripod.hostToken || ''
+      }) : null;
+      scrRef.ondataavailable = (e) => {
+        if (e.data && e.data.size) {
+          if (scrLiveUploader) scrLiveUploader.push(e.data, scrChunks);
+          else scrChunks.push(e.data);
+        }
       };
-      scrRef.onstop = () => onLocalTakeFinished('screen', 'Screen', scrChunks, scrRef, sResTag, capturedTakeNum, capturedTag);
-      scrRef.start();
+      scrRef.onerror = (ev) => {
+        showLoudSaveError(`Screen recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
+      };
+      scrRef.onstop = () => onLocalTakeFinished('screen', 'Screen', scrChunks, scrRef, sResTag, capturedTakeNum, capturedTag, scrLiveUploader);
+      // 2.5s timeslice streams screen chunks directly to disk during recording
+      scrRef.start(2500);
     }
 
     // If Dual Local Webcam + Screen (no remote tripod ACK wait), fire sync chirp right after both start!
@@ -5909,13 +6134,46 @@ Let's dive right in.`;
     }
   }
 
-  async function onLocalTakeFinished(kind, kindLabel, chunksArr, recInstance, resTag, takeNum, takeTag) {
+  async function onLocalTakeFinished(kind, kindLabel, chunksArr, recInstance, resTag, takeNum, takeTag, liveUploader = null) {
     const mime = (recInstance && recInstance.mimeType) || 'video/webm';
     const takeMs = (recInstance && typeof recInstance._durMs === 'number') ? recInstance._durMs : lastTakeMs;
-    const blob = new Blob(chunksArr, { type: mime });
-    const blobUrl = URL.createObjectURL(blob);
     const ext = mime.includes('mp4') ? 'mp4' : 'webm';
     const fileName = `${takeTag}_${kind}_${resTag}.${ext}`;
+
+    // 1) If chunks were streamed live to disk during recording, finalize immediately!
+    if (liveUploader) {
+      const fin = await liveUploader.finalize(takeMs);
+      if (fin && fin.ok && fin.take) {
+        const savedInfo = fin.take;
+        const take = {
+          id: Date.now() + Math.random(),
+          tag: takeTag,
+          kindLabel,
+          url: savedInfo.url,
+          dlUrl: savedInfo.url + '?dl=1',
+          ext,
+          res: resTag,
+          ms: takeMs,
+          saved: true,
+          saveFailed: false,
+          saveError: '',
+          diskFileName: savedInfo.fileName,
+          when: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          name: savedInfo.fileName
+        };
+        takes.push(take);
+        updateTakesBadge();
+        showToast(`✓ Saved ${savedInfo.fileName} to ./takes/ (${fmtMs(take.ms)} · streamed live)`);
+        return;
+      }
+      if (!chunksArr || !chunksArr.length) {
+        showLoudSaveError(`FINALIZE FAILED for ${fileName}: ${(fin && fin.error) || 'disk error'}. Check ./takes/ for .live-* recovery file!`);
+        return;
+      }
+    }
+
+    const blob = new Blob(chunksArr, { type: mime });
+    const blobUrl = URL.createObjectURL(blob);
     const take = {
       id: Date.now() + Math.random(),
       tag: takeTag,
@@ -5926,6 +6184,8 @@ Let's dive right in.`;
       res: resTag,
       ms: takeMs,
       saved: false,
+      saveFailed: false,
+      saveError: '',
       diskFileName: '',
       when: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
       name: fileName
@@ -5933,22 +6193,28 @@ Let's dive right in.`;
     takes.push(take);
     updateTakesBadge();
 
-    // Auto-save straight into ./takes/ folder when Studio Server is running!
-    const savedInfo = await uploadBlobToStudioServer(blob, {
+    // Auto-save straight into ./takes/ folder when Studio Server is running (LOUD on failure!)
+    const upRes = await uploadBlobToStudioServer(blob, {
       takeNum,
       kind,
       res: resTag,
       ext,
       ms: takeMs
     });
-    if (savedInfo) {
+    if (upRes && upRes.ok && upRes.take) {
+      const savedInfo = upRes.take;
       take.saved = true;
       take.diskFileName = savedInfo.fileName;
+      take.url = savedInfo.url;
       take.dlUrl = savedInfo.url + '?dl=1';
       take.name = savedInfo.fileName;
       showToast(`✓ Saved ${savedInfo.fileName} to ./takes/ (${fmtMs(take.ms)})`);
+    } else if (upRes && upRes.offline) {
+      showToast(`${takeTag} ${kindLabel} captured in memory (${take.res} · ${fmtMs(take.ms)}) — open Takes to download.`, 5500);
     } else {
-      showToast(`${takeTag} ${kindLabel} captured (${take.res} · ${fmtMs(take.ms)}) — tap Takes to save.`);
+      take.saveFailed = true;
+      take.saveError = (upRes && upRes.error) || 'Upload failed';
+      showLoudSaveError(`SAVE FAILED for ${fileName} (${take.saveError}) — open Takes and click Save Video immediately!`);
     }
   }
 
@@ -5968,7 +6234,11 @@ Let's dive right in.`;
       dlTakeBtn.download = selectedTake.name;
       const fmtLabel = selectedTake.ext === 'mp4' ? 'MP4 (H.264)' : 'WebM';
       const srcTag = selectedTake.kindLabel ? `${selectedTake.kindLabel} · ` : '';
-      const diskNote = selectedTake.diskFileName ? ` · ✓ In takes/${selectedTake.diskFileName}` : (selectedTake.saved ? ' · ✓ Saved' : '');
+      const diskNote = selectedTake.diskFileName
+        ? ` · ✓ In takes/${selectedTake.diskFileName}`
+        : (selectedTake.saveFailed
+            ? ` · ⚠ SAVE FAILED (${selectedTake.saveError || 'error'}) — click Save Video!`
+            : (selectedTake.saved ? ' · ✓ Saved' : ' · Unsaved (in memory)'));
       takeMetaInfo.textContent = `${srcTag}${fmtLabel} · ${selectedTake.res || 'HD'} · ${fmtMs(selectedTake.ms)} · ${selectedTake.when}${diskNote}`;
       takeModalTitle.textContent = `${selectedTake.tag || ('Take ' + (takes.indexOf(selectedTake) + 1))} · ${selectedTake.kindLabel || 'Video'}`;
     } else {
@@ -7242,21 +7512,35 @@ Let's dive right in.`;
       const recRef = trRecorder;
       const capturedTakeNum = trTakeNum;
       const capturedResTag = trResTag;
+      const trMime = (recRef && recRef.mimeType) || mime || 'video/mp4';
+      const trExt = trMime.includes('webm') ? 'webm' : 'mp4';
+      const trLiveUploader = createLiveChunkUploader({
+        recId: 'cam_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        takeNum: capturedTakeNum,
+        kind: 'camera',
+        res: capturedResTag,
+        ext: trExt,
+        room: pairRoom,
+        role: 'cam',
+        token: pairToken
+      });
       recRef.ondataavailable = (e) => {
         if (e.data && e.data.size) {
           localChunks.push(e.data);
           trRecentBytes.push({ t: Date.now(), bytes: e.data.size });
+          // Stream each 1s chunk live to Mac disk during recording (so take is on disk before Stop!)
+          trLiveUploader.push(e.data, null);
         }
       };
       recRef.onerror = (ev) => {
         const errMsg = (ev && ev.error && ev.error.message) || 'MediaRecorder failed';
-        showToast('Recorder error: ' + errMsg, 5000);
+        showLoudSaveError('Recorder error: ' + errMsg);
         sendCamSignal('cam_rec_error', { message: errMsg });
         if (trRecording) stopTripodRecording(true);
       };
-      recRef.onstop = () => onTripodRecordingComplete(localChunks, recRef, capturedTakeNum, capturedResTag);
+      recRef.onstop = () => onTripodRecordingComplete(localChunks, recRef, capturedTakeNum, capturedResTag, trLiveUploader);
       try {
-        // 1s timeslice flushes moof fragments continuously so iOS Safari/WebKit does not stall video at ~11-14s
+        // 1s timeslice flushes moof fragments continuously to Safari AND streams them to Mac disk
         recRef.start(1000);
       } catch (startErr) {
         const errMsg = (startErr && startErr.message) || 'Could not start recording';
@@ -7267,6 +7551,7 @@ Let's dive right in.`;
       }
 
       trRecording = true;
+      window._trRecordingActive = true;
       bodyEl.classList.add('tripod-rec');
       trRecBadge.style.display = 'inline-flex';
       trStopTakeBtn.style.display = 'inline-flex';
@@ -7294,6 +7579,7 @@ Let's dive right in.`;
       stopTripodWatchdog();
       const durMs = Date.now() - trRecStart;
       trRecording = false;
+      window._trRecordingActive = false;
       bodyEl.classList.remove('tripod-rec');
       trRecBadge.style.display = 'none';
       trStopTakeBtn.style.display = 'none';
@@ -7425,7 +7711,7 @@ Let's dive right in.`;
       if (lastBlobInfo) uploadTripodBlob(lastBlobInfo);
     });
 
-    function onTripodRecordingComplete(chunksArr, recInstance, takeNum, resTag) {
+    async function onTripodRecordingComplete(chunksArr, recInstance, takeNum, resTag, liveUploader = null) {
       const usedRec = recInstance || trRecorder;
       const usedChunks = chunksArr || trChunks;
       const usedTakeNum = takeNum || trTakeNum;
@@ -7439,18 +7725,39 @@ Let's dive right in.`;
         URL.revokeObjectURL(lastBlobInfo.localUrl);
       }
       const localUrl = URL.createObjectURL(blob);
+      const durMs = (usedRec && usedRec._durMs) || 0;
       lastBlobInfo = {
-        recId: 'cam_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        recId: (liveUploader && liveUploader.recId) || ('cam_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
         blob,
         localUrl,
         ext,
         resTag: usedResTag,
         takeNum: usedTakeNum,
-        ms: (usedRec && usedRec._durMs) || 0,
+        ms: durMs,
         fileName
       };
       trLocalSaveBtn.href = localUrl;
       trLocalSaveBtn.download = fileName;
+
+      // Try instant commit if all chunks already streamed live to Mac disk!
+      if (liveUploader && !liveUploader.failed) {
+        trUploadBox.classList.add('show');
+        trRetryUploadBtn.style.display = 'none';
+        trUploadStatus.textContent = `Finalizing streamed ${fileName} on Mac…`;
+        trUploadPct.textContent = '99%';
+        trUploadFill.style.width = '99%';
+        const fin = await liveUploader.finalize(durMs);
+        if (fin && fin.ok && fin.take) {
+          trUploadStatus.textContent = `✓ Saved ${fin.take.fileName} on Mac (./takes/ · streamed live)`;
+          trUploadPct.textContent = '100%';
+          trUploadFill.style.width = '100%';
+          return;
+        }
+      }
+      // Fallback: full idempotent XHR upload (fresh recId if live stream was partial)
+      if (liveUploader && liveUploader.chunksSaved > 0) {
+        lastBlobInfo.recId = 'cam_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      }
       uploadTripodBlob(lastBlobInfo);
     }
 
@@ -7586,7 +7893,7 @@ Let's dive right in.`;
         if (nav === 'prompter') { togglePrompterFocus(true); return; }
         if (nav === 'pair') { if (pairBtn) pairBtn.click(); return; }
         if (nav === 'takes') { if (takesBtn) takesBtn.click(); return; }
-        if (nav === 'edit') { const b = document.getElementById('editBtn'); if (b) b.click(); return; }
+        if (nav === 'edit') { openScriptEditor(currentTitle, scriptText); return; }
         if (nav === 'settings') { const b = document.getElementById('settingsBtn'); if (b) b.click(); return; }
       });
     });
@@ -7908,15 +8215,16 @@ Let's dive right in.`;
       updateTallyUI();
     }
 
-    /* ---------- 1. CHIRP SYNTHESIS & TWO-STAGE CROSS-CORRELATION ---------- */
-    function buildChirpTemplate(sampleRate) {
+    /* ---------- 1. CHIRP SYNTHESIS & QUADRATURE MATCHED FILTER ---------- */
+    function buildChirpTemplates(sampleRate) {
       const dur = 0.084;
       const n = Math.round(dur * sampleRate);
-      const out = new Float32Array(n);
+      const sinTpl = new Float32Array(n);
+      const cosTpl = new Float32Array(n);
       const f0 = 520, f1 = 3400, T = 0.075;
       const k = Math.log(f1 / f0) / T;
       const phiT = (2 * Math.PI * f0 / k) * (Math.exp(k * T) - 1);
-      let mean = 0;
+      let meanS = 0, meanC = 0;
       for (let i = 0; i < n; i++) {
         const t = i / sampleRate;
         const phi = t <= T
@@ -7925,18 +8233,27 @@ Let's dive right in.`;
         let env = 0.32;
         if (t < 0.008) env = 0.0001 * Math.pow(0.32 / 0.0001, t / 0.008);
         else if (t > 0.062) env = 0.32 * Math.pow(0.0001 / 0.32, Math.min(1, (t - 0.062) / 0.020));
-        out[i] = Math.sin(phi) * env;
-        mean += out[i];
+        sinTpl[i] = Math.sin(phi) * env;
+        cosTpl[i] = Math.cos(phi) * env;
+        meanS += sinTpl[i];
+        meanC += cosTpl[i];
       }
-      mean /= n;
-      let normSq = 0;
+      meanS /= n;
+      meanC /= n;
+      let normSqS = 0, normSqC = 0;
       for (let i = 0; i < n; i++) {
-        out[i] -= mean;
-        normSq += out[i] * out[i];
+        sinTpl[i] -= meanS;
+        cosTpl[i] -= meanC;
+        normSqS += sinTpl[i] * sinTpl[i];
+        normSqC += cosTpl[i] * cosTpl[i];
       }
-      const invNorm = normSq > 0 ? 1 / Math.sqrt(normSq) : 1;
-      for (let i = 0; i < n; i++) out[i] *= invNorm;
-      return out;
+      const invS = normSqS > 0 ? 1 / Math.sqrt(normSqS) : 1;
+      const invC = normSqC > 0 ? 1 / Math.sqrt(normSqC) : 1;
+      for (let i = 0; i < n; i++) {
+        sinTpl[i] *= invS;
+        cosTpl[i] *= invC;
+      }
+      return { sinTpl, cosTpl };
     }
 
     function extractMonoDownmix(audioBuf) {
@@ -7961,7 +8278,7 @@ Let's dive right in.`;
       const winLen = endIdx - startIdx;
       if (winLen < sr * 0.12) return { found: false, timeSec: 0, confidence: 0 };
 
-      // Stage 1: Coarse pass at ~12kHz (exact integer decimation factor)
+      // Stage 1: Quadrature coarse pass at ~12kHz (pos += 1, polarity & phase invariant: sqrt(r_sin^2 + r_cos^2))
       const dec = Math.max(1, Math.round(sr / 12000));
       const cSr = sr / dec;
       const cLen = Math.floor(winLen / dec);
@@ -7972,8 +8289,8 @@ Let's dive right in.`;
         for (let d = 0; d < dec; d++) s += mono[base + d];
         cSig[i] = s / dec;
       }
-      const cTpl = buildChirpTemplate(cSr);
-      const mC = cTpl.length;
+      const { sinTpl: cSin, cosTpl: cCos } = buildChirpTemplates(cSr);
+      const mC = cSin.length;
       if (cLen <= mC + 4) return { found: false, timeSec: 0, confidence: 0 };
 
       const cPrefSq = new Float64Array(cLen + 1);
@@ -7981,21 +8298,28 @@ Let's dive right in.`;
 
       let bestCIdx = 0;
       let bestCScore = -1;
-      for (let pos = 0; pos <= cLen - mC; pos += 2) {
+      for (let pos = 0; pos <= cLen - mC; pos += 1) {
         const energy = cPrefSq[pos + mC] - cPrefSq[pos];
         if (energy < 1e-8) continue;
-        let dot = 0;
-        for (let j = 0; j < mC; j++) dot += cSig[pos + j] * cTpl[j];
-        const corr = dot / Math.sqrt(energy);
+        let dotS = 0, dotC = 0;
+        for (let j = 0; j < mC; j++) {
+          const v = cSig[pos + j];
+          dotS += v * cSin[j];
+          dotC += v * cCos[j];
+        }
+        const invE = 1 / Math.sqrt(energy);
+        const rS = dotS * invE;
+        const rC = dotC * invE;
+        const corr = Math.sqrt(rS * rS + rC * rC);
         if (corr > bestCScore) {
           bestCScore = corr;
           bestCIdx = pos;
         }
       }
 
-      // Stage 2: Native-rate fine pass +/- 24ms around coarse peak + parabolic peak interpolation
-      const fTpl = buildChirpTemplate(sr);
-      const mF = fTpl.length;
+      // Stage 2: Native-rate quadrature fine pass +/- 24ms around coarse peak + parabolic peak interpolation
+      const { sinTpl: fSin, cosTpl: fCos } = buildChirpTemplates(sr);
+      const mF = fSin.length;
       const coarseCenter = startIdx + bestCIdx * dec;
       const halfSpan = Math.round(0.024 * sr);
       const fStart = clamp(coarseCenter - halfSpan, startIdx, Math.max(startIdx, endIdx - mF - 1));
@@ -8004,7 +8328,7 @@ Let's dive right in.`;
       const sliceEnd = Math.min(mono.length, fEnd + mF + 2);
       const sliceLen = sliceEnd - fStart;
       if (sliceLen <= mF + 2) {
-        return { found: bestCScore >= 0.22, timeSec: coarseCenter / sr, confidence: Math.max(0, bestCScore) };
+        return { found: bestCScore >= 0.25, timeSec: coarseCenter / sr, confidence: Math.max(0, bestCScore) };
       }
 
       const fPrefSq = new Float64Array(sliceLen + 1);
@@ -8020,10 +8344,17 @@ Let's dive right in.`;
       for (let k = 0; k < numPos; k++) {
         const energy = fPrefSq[k + mF] - fPrefSq[k];
         if (energy < 1e-9) { scores[k] = 0; continue; }
-        let dot = 0;
+        let dotS = 0, dotC = 0;
         const base = fStart + k;
-        for (let j = 0; j < mF; j++) dot += mono[base + j] * fTpl[j];
-        const r = dot / Math.sqrt(energy);
+        for (let j = 0; j < mF; j++) {
+          const v = mono[base + j];
+          dotS += v * fSin[j];
+          dotC += v * fCos[j];
+        }
+        const invE = 1 / Math.sqrt(energy);
+        const rS = dotS * invE;
+        const rC = dotC * invE;
+        const r = Math.sqrt(rS * rS + rC * rC);
         scores[k] = r;
         if (r > bestScore) {
           bestScore = r;
@@ -8040,7 +8371,7 @@ Let's dive right in.`;
 
       const peakSample = fStart + bestK + subOffset;
       return {
-        found: bestScore >= 0.22,
+        found: bestScore >= 0.25,
         timeSec: peakSample / sr,
         confidence: Math.max(0, bestScore)
       };
@@ -8237,43 +8568,40 @@ Let's dive right in.`;
       const totalGainDb = autoGainDb + manualDb;
       const linGain = Math.pow(10, totalGainDb / 20);
 
-      // 3) Linked-stereo deterministic 5ms lookahead peak limiter (-1.5 dBFS ceiling, O(N) deque)
+      // 3) Click-free offline linked-stereo 5ms lookahead limiter (-1.5 dBFS ceiling, backward-slew attack + forward 100ms release)
+      // Mathematically guaranteed ZERO ceiling overshoot AND smooth 5ms pre-transient attack ramp (no 1-sample click!)
       const ceilLin = Math.pow(10, -1.5 / 20); // ~0.8414 (leaves AAC true-peak headroom)
       const lookahead = 240; // 5.0 ms @ 48kHz
-      const relCoeff = Math.exp(-1 / (0.100 * SR)); // 100 ms smooth release
-      const rawPeak = new Float32Array(totalSamples);
+      const attStep = 1.0 - Math.exp(-3.0 / lookahead); // ~5ms smooth backward attack slew
+      const relStep = 1.0 - Math.exp(-1.0 / (0.100 * SR)); // 100ms smooth forward release
+      const gainEnv = new Float32Array(totalSamples);
       for (let i = 0; i < totalSamples; i++) {
         outL[i] *= linGain;
         outR[i] *= linGain;
-        const aL = Math.abs(outL[i]);
-        const aR = Math.abs(outR[i]);
-        rawPeak[i] = aL > aR ? aL : aR;
+        const pk = Math.max(Math.abs(outL[i]), Math.abs(outR[i]));
+        gainEnv[i] = pk > ceilLin ? (ceilLin / pk) : 1.0;
       }
 
-      // Compute sliding max over [i, min(N-1, i + lookahead)] in O(N) using ring deque
-      const dq = new Int32Array(totalSamples);
-      let head = 0, tail = 0;
-      const pushPeak = (idx) => {
-        const val = rawPeak[idx];
-        while (tail > head && rawPeak[dq[tail - 1]] <= val) tail--;
-        dq[tail++] = idx;
-      };
-      for (let k = 0; k < Math.min(totalSamples, lookahead); k++) pushPeak(k);
+      // Backward attack slew pass: ramps gain smoothly downward over ~5ms BEFORE any transient (never raises gainEnv[i]!)
+      for (let i = totalSamples - 2; i >= 0; i--) {
+        const nextG = gainEnv[i + 1];
+        const slewed = nextG + (1.0 - nextG) * attStep;
+        if (slewed < gainEnv[i]) gainEnv[i] = slewed;
+      }
 
-      let envGain = 1.0;
+      // Forward 100ms release pass + apply gain (never raises gainEnv[i] -> zero ceiling overshoot guaranteed!)
       let minEnvGain = 1.0;
       let finalPeak = 0;
       for (let i = 0; i < totalSamples; i++) {
-        const addIdx = i + lookahead;
-        if (addIdx < totalSamples) pushPeak(addIdx);
-        while (head < tail && dq[head] < i) head++;
-        const futurePk = head < tail ? rawPeak[dq[head]] : rawPeak[i];
-        const reqG = futurePk > ceilLin ? (ceilLin / futurePk) : 1.0;
-        if (reqG < envGain) envGain = reqG;
-        else envGain = reqG + (envGain - reqG) * relCoeff;
-        if (envGain < minEnvGain) minEnvGain = envGain;
-        outL[i] *= envGain;
-        outR[i] *= envGain;
+        if (i > 0) {
+          const prevG = gainEnv[i - 1];
+          const relG = prevG + (1.0 - prevG) * relStep;
+          if (relG < gainEnv[i]) gainEnv[i] = relG;
+        }
+        const g = gainEnv[i];
+        if (g < minEnvGain) minEnvGain = g;
+        outL[i] *= g;
+        outR[i] *= g;
         const pk = Math.max(Math.abs(outL[i]), Math.abs(outR[i]));
         if (pk > finalPeak) finalPeak = pk;
       }
@@ -8920,14 +9248,19 @@ Let's dive right in.`;
             const refSpan = ref.tailTime - ref.headTime;
             const angSpan = ang.tailTime - ang.headTime;
             const rawB = angSpan / refSpan;
-            if (Math.abs(rawB - 1.0) <= 0.005) {
+            // Tighten drift gate: require >= 10s head-to-tail span and <= 1,000 ppm (0.001) slope
+            if (refSpan >= 10.0 && angSpan >= 10.0 && Math.abs(rawB - 1.0) <= 0.001) {
               ang.b = rawB;
               ang.driftPpm = Math.round((rawB - 1.0) * 1e6);
               ang.syncMode = 'Chirp H+T';
+            } else if (refSpan < 10.0 || angSpan < 10.0) {
+              ang.b = 1.0;
+              ang.driftPpm = 0;
+              ang.syncMode = 'Chirp H+T (<10s · b=1)';
             } else {
               ang.b = 1.0;
               ang.driftPpm = 0;
-              ang.syncMode = 'Chirp Head (Tail Clamped)';
+              ang.syncMode = 'Chirp Head (Tail >1000ppm)';
             }
           }
         } else if (monos[mc.refAngle] && monos[i]) {
@@ -9018,6 +9351,14 @@ Let's dive right in.`;
           }
         }
 
+        // Snapshot existing angle selections so re-entering the Multi-Cam tab NEVER wipes them to "— None —"!
+        const prevClips = {
+          1: (clipSels[1] && clipSels[1].value) || (mc.angles[1] && mc.angles[1].file ? mc.angles[1].file.url : ''),
+          2: (clipSels[2] && clipSels[2].value) || (mc.angles[2] && mc.angles[2].file ? mc.angles[2].file.url : ''),
+          3: (clipSels[3] && clipSels[3].value) || (mc.angles[3] && mc.angles[3].file ? mc.angles[3].file.url : '')
+        };
+        const availableUrls = new Set(data.files.map(f => f.url));
+
         // Populate individual angle dropdowns so user can also pick any custom clip
         for (const i of [1, 2, 3]) {
           const sel = clipSels[i];
@@ -9028,6 +9369,9 @@ Let's dive right in.`;
             opt.value = f.url;
             opt.textContent = f.fileName;
             sel.appendChild(opt);
+          }
+          if (!autoLoadLatest && prevClips[i] && availableUrls.has(prevClips[i])) {
+            sel.value = prevClips[i];
           }
         }
 
@@ -9103,16 +9447,15 @@ Let's dive right in.`;
       return mp4FullBox('esds', 0, 0, esDescr);
     }
 
-    function muxCfrMp4({ width, height, fps, videoSamples, avcCBytes, audioSamples, audioAscBytes, audioSampleRate = SR }) {
+    function muxCfrMp4({ width, height, fps, videoSamples, avcCBytes, audioSamples, audioAscBytes, audioSampleRate = SR, audioPrimingSamples = 2112 }) {
       const ftyp = mp4Box('ftyp', strBytes('isom'), u32Bytes(512), strBytes('isom'), strBytes('iso2'), strBytes('avc1'), strBytes('mp41'));
-      const mvhdTimescale = 1000;
       const vidTimescale = fps * 1000; // 30000
+      const mvhdTimescale = vidTimescale; // Exact 30000 grid -> zero rounding drift between mvhd, video, and audio elst!
       const vidDurTicks = videoSamples.length * 1000;
-      const vidDurMovie = Math.round((videoSamples.length / fps) * mvhdTimescale);
+      const vidDurMovie = vidDurTicks;
       const hasAudio = !!(audioSamples && audioSamples.length > 0);
       const audDurTicks = hasAudio ? audioSamples.length * 1024 : 0;
-      const audDurMovie = hasAudio ? Math.round((audDurTicks / audioSampleRate) * mvhdTimescale) : 0;
-      const movieDur = Math.max(vidDurMovie, audDurMovie, 1);
+      const movieDur = Math.max(vidDurMovie, 1);
 
       const unityMatrix = new Uint8Array([
         0,1,0,0, 0,0,0,0, 0,0,0,0,
@@ -9210,8 +9553,10 @@ Let's dive right in.`;
         avc1Dv.setUint16(74, 0x0018, false); // depth 24
         avc1Dv.setInt16(76, -1, false);
         const pasp = mp4Box('pasp', u32Bytes(1), u32Bytes(1));
+        // Explicit BT.709 (nclx 1-1-1, TV/limited range) colour metadata so Chrome, QuickTime & Premiere match!
+        const colr = mp4Box('colr', strBytes('nclx'), new Uint8Array([0, 1, 0, 1, 0, 1, 0]));
         const avcC = mp4Box('avcC', new Uint8Array(avcCBytes));
-        const avc1 = mp4Box('avc1', avc1Hdr, avcC, pasp);
+        const avc1 = mp4Box('avc1', avc1Hdr, avcC, colr, pasp);
         const vStsd = mp4FullBox('stsd', 0, 0, u32Bytes(1), avc1);
 
         const vStts = mp4FullBox('stts', 0, 0, u32Bytes(1), u32Bytes(videoSamples.length), u32Bytes(1000));
@@ -9231,10 +9576,19 @@ Let's dive right in.`;
           const aTkhdBody = new Uint8Array(80);
           const aTkhdDv = new DataView(aTkhdBody.buffer);
           aTkhdDv.setUint32(8, 2, false); // track_ID = 2
-          aTkhdDv.setUint32(16, audDurMovie, false);
+          aTkhdDv.setUint32(16, vidDurMovie, false); // Trim audio track presentation duration to match video exactly!
           aTkhdDv.setUint16(32, 0x0100, false); // volume 1.0
           aTkhdBody.set(unityMatrix, 36);
           const aTkhd = mp4FullBox('tkhd', 0, 3, aTkhdBody);
+
+          // edts/elst: skip AAC encoder priming (e.g. 2112 samples @ 48kHz = 44ms) AND cap presentation at exact video duration (no tail overhang!)
+          const elstBody = new Uint8Array(16);
+          const elstDv = new DataView(elstBody.buffer);
+          elstDv.setUint32(0, 1, false); // entry_count = 1
+          elstDv.setUint32(4, vidDurMovie, false); // segment_duration in movie timescale (exact video length)
+          elstDv.setInt32(8, Math.max(0, Math.round(audioPrimingSamples || 0)), false); // media_time in audio timescale (skip priming)
+          elstDv.setUint32(12, 0x00010000, false); // media_rate = 1.0
+          const aEdts = mp4Box('edts', mp4FullBox('elst', 0, 0, elstBody));
 
           const aMdhdBody = new Uint8Array(20);
           const aMdhdDv = new DataView(aMdhdBody.buffer);
@@ -9256,7 +9610,7 @@ Let's dive right in.`;
           const aStsd = mp4FullBox('stsd', 0, 0, u32Bytes(1), mp4a);
           const aStts = mp4FullBox('stts', 0, 0, u32Bytes(1), u32Bytes(audioSamples.length), u32Bytes(1024));
           const aStbl = mp4Box('stbl', aStsd, aStts, makeStscOnePerChunk(), makeStsz(audioSamples), makeCo64(audOffsets));
-          const aTrak = mp4Box('trak', aTkhd, mp4Box('mdia', aMdhd, aHdlr, mp4Box('minf', smhd, dinf, aStbl)));
+          const aTrak = mp4Box('trak', aTkhd, aEdts, mp4Box('mdia', aMdhd, aHdlr, mp4Box('minf', smhd, dinf, aStbl)));
           tracks.push(aTrak);
         }
 
@@ -9351,8 +9705,10 @@ Let's dive right in.`;
       const samples = [];
       let ascBytes = null;
       let encErr = null;
+      let firstTsUs = null;
       const aEnc = new AudioEncoder({
         output: (chunk, meta) => {
+          if (firstTsUs === null && typeof chunk.timestamp === 'number') firstTsUs = chunk.timestamp;
           if (!ascBytes && meta && meta.decoderConfig && meta.decoderConfig.description) {
             ascBytes = new Uint8Array(meta.decoderConfig.description.slice(0));
           }
@@ -9390,7 +9746,13 @@ Let's dive right in.`;
       await aEnc.flush();
       aEnc.close();
       if (encErr) throw encErr;
-      return { audioSamples: samples, audioAscBytes: ascBytes };
+      // Apple AudioToolbox / Chrome AAC-LC priming is 2112 samples (~44ms @ 48kHz); trim excess flush packets beyond priming + signal!
+      const primingSamples = (firstTsUs !== null && firstTsUs < 0)
+        ? Math.round((-firstTsUs / 1_000_000) * SR)
+        : 2112;
+      const maxPackets = Math.ceil((primingSamples + pcmL.length) / block);
+      const trimmedSamples = samples.length > maxPackets ? samples.slice(0, maxPackets) : samples;
+      return { audioSamples: trimmedSamples, audioAscBytes: ascBytes, audioPrimingSamples: primingSamples };
     }
 
     async function renderCfrMp4WithWebCodecs({ fixedAngle = null, includeAudio = true, label = 'MP4' }) {
@@ -9457,11 +9819,13 @@ Let's dive right in.`;
 
       let audioSamples = null;
       let audioAscBytes = null;
+      let audioPrimingSamples = 2112;
       if (includeAudio && mc.masterPcmL && mc.masterPcmR) {
         setExportProgress(`${label}: Encoding 48kHz AAC audio…`, 92);
         const aRes = await encodeMasterAudioAac(probed.audioConfig, mc.masterPcmL, mc.masterPcmR);
         audioSamples = aRes.audioSamples;
         audioAscBytes = aRes.audioAscBytes;
+        audioPrimingSamples = aRes.audioPrimingSamples;
       }
 
       setExportProgress(`${label}: Muxing fast-start 30.000fps MP4…`, 98);
@@ -9473,7 +9837,8 @@ Let's dive right in.`;
         avcCBytes,
         audioSamples,
         audioAscBytes,
-        audioSampleRate: SR
+        audioSampleRate: SR,
+        audioPrimingSamples
       });
     }
 
@@ -9699,9 +10064,50 @@ Let's dive right in.`;
         </track>`;
       }
 
-      // A1: Continuous Baked Normalized 48kHz Master WAV at Unity (0 dB), zero chirps!
+      // A1: Continuous Baked Normalized 48kHz Master WAV as a true Linked Stereo Pair (L=-1, R=+1, outputs stereo group)
       const wavFileId = `file-master-wav-${tag}`;
+      const renderAudioPanFilter = (panVal) => `
+            <filter>
+              <effect>
+                <name>Audio Pan</name>
+                <effectid>audiopan</effectid>
+                <effectcategory>audiopan</effectcategory>
+                <effecttype>audiopan</effecttype>
+                <mediatype>audio</mediatype>
+                <parameter authoringApp="PremierePro">
+                  <parameterid>pan</parameterid>
+                  <name>Pan</name>
+                  <valuemin>-1</valuemin>
+                  <valuemax>1</valuemax>
+                  <value>${panVal}</value>
+                </parameter>
+              </effect>
+            </filter>`;
+      const stereoLinksXml = `
+            <link>
+              <linkclipref>a1-master-L</linkclipref>
+              <mediatype>audio</mediatype>
+              <trackindex>1</trackindex>
+              <clipindex>1</clipindex>
+              <groupindex>1</groupindex>
+            </link>
+            <link>
+              <linkclipref>a1-master-R</linkclipref>
+              <mediatype>audio</mediatype>
+              <trackindex>2</trackindex>
+              <clipindex>1</clipindex>
+              <groupindex>1</groupindex>
+            </link>`;
       const audioTrackXml = `
+        <outputs>
+          <group>
+            <index>1</index>
+            <numchannels>2</numchannels>
+            <downmix>0</downmix>
+            <channel><index>1</index></channel>
+            <channel><index>2</index></channel>
+          </group>
+        </outputs>
         <track>
           <enabled>TRUE</enabled>
           <locked>FALSE</locked>
@@ -9716,7 +10122,7 @@ Let's dive right in.`;
             <in>0</in>
             <out>${totalFrames}</out>
             ${renderFileElement(wavFileId, wavFileName, wavDiskPath, 0, 0, totalFrames, false, true)}
-            <sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>
+            <sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>${renderAudioPanFilter(-1)}${stereoLinksXml}
           </clipitem>
         </track>
         <track>
@@ -9733,7 +10139,7 @@ Let's dive right in.`;
             <in>0</in>
             <out>${totalFrames}</out>
             ${renderFileElement(wavFileId, wavFileName, wavDiskPath, 0, 0, totalFrames, false, true)}
-            <sourcetrack><mediatype>audio</mediatype><trackindex>2</trackindex></sourcetrack>
+            <sourcetrack><mediatype>audio</mediatype><trackindex>2</trackindex></sourcetrack>${renderAudioPanFilter(1)}${stereoLinksXml}
           </clipitem>
         </track>`;
 

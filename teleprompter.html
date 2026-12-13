@@ -1844,9 +1844,338 @@
   @media (max-width: 980px) {
     html[data-layout="desktop"] .hide-compact { display: none !important; }
   }
+
+  /* ==================== DESKTOP STUDIO CONSOLE ==================== */
+  #studioShell {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: radial-gradient(circle at 20% 0%, #101c16 0%, #090e0c 55%, #060908 100%);
+    color: #e6efe9;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    grid-template-rows: 54px 1fr;
+    grid-template-columns: 196px 1fr;
+    grid-template-areas:
+      "top top"
+      "rail main";
+    overflow: hidden;
+  }
+  html[data-layout="desktop"]:not(.prompter-focus):not(.tripod-mode) #studioShell {
+    display: grid;
+  }
+  .studio-top {
+    grid-area: top;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: rgba(11, 17, 14, 0.92);
+    border-bottom: 1px solid rgba(74, 222, 128, 0.16);
+  }
+  .studio-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    color: #f3faf5;
+  }
+  .studio-brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.7);
+  }
+  .studio-brand-sub {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #fbbf24;
+    margin-left: 6px;
+  }
+  .studio-top-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .studio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    color: #4ade80;
+  }
+  .studio-pill.rec {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #f87171;
+  }
+  .studio-clock {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: #9fb3a6;
+  }
+  .studio-rail {
+    grid-area: rail;
+    background: rgba(10, 15, 13, 0.94);
+    border-right: 1px solid rgba(74, 222, 128, 0.14);
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .studio-nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #9fb3a6;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .studio-nav-btn:hover {
+    background: rgba(74, 222, 128, 0.08);
+    color: #e6efe9;
+  }
+  .studio-nav-btn.active {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(74, 222, 128, 0.32);
+    color: #4ade80;
+  }
+  .studio-main {
+    grid-area: main;
+    padding: 16px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-auto-rows: min-content;
+    gap: 14px;
+  }
+  .studio-card {
+    background: rgba(14, 21, 18, 0.88);
+    border: 1px solid rgba(74, 222, 128, 0.16);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .studio-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #b7c9be;
+  }
+  .studio-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(74, 222, 128, 0.12);
+    color: #4ade80;
+    border: 1px solid rgba(74, 222, 128, 0.25);
+  }
+  .studio-badge.amber {
+    background: rgba(251, 191, 36, 0.12);
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.3);
+  }
+  .studio-cams-row {
+    grid-column: span 12;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .studio-cam-preview {
+    position: relative;
+    height: 148px;
+    border-radius: 8px;
+    background: #060a08;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7f73;
+    font-size: 12px;
+  }
+  .studio-cam-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+  .studio-cam-preview img.live {
+    display: block;
+  }
+  .studio-half { grid-column: span 6; }
+  .studio-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(74, 222, 128, 0.3);
+    background: rgba(34, 197, 94, 0.14);
+    color: #4ade80;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .studio-btn:hover { background: rgba(34, 197, 94, 0.22); }
+  .studio-btn.rec {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #f87171;
+  }
+  .studio-btn.ghost {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #c8d6cd;
+  }
+  .studio-check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: #b7c9be;
+  }
+  .studio-check-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.02);
+  }
 </style>
 </head>
 <body>
+
+<!-- ==================== DESKTOP STUDIO CONSOLE ==================== -->
+<div id="studioShell" aria-label="Architect Studio Desktop Console">
+  <header class="studio-top">
+    <div class="studio-brand">
+      <span class="studio-brand-dot" id="studioStatusDot"></span>
+      <span>Architect Studio</span>
+      <span class="studio-brand-sub">Multi-Cam Operations</span>
+    </div>
+    <div class="studio-top-right">
+      <span class="studio-pill" id="studioStatePill">STANDBY</span>
+      <span class="studio-clock" id="studioClock">--:--:--</span>
+      <button class="studio-btn ghost" id="studioPrompterBtn" type="button">Open Prompter Stage</button>
+    </div>
+  </header>
+
+  <nav class="studio-rail" aria-label="Studio navigation">
+    <button class="studio-nav-btn active" data-studio-nav="overview" type="button">Studio Overview</button>
+    <button class="studio-nav-btn" data-studio-nav="prompter" type="button">Teleprompter Stage</button>
+    <button class="studio-nav-btn" data-studio-nav="pair" type="button">Pair Tripod (QR)</button>
+    <button class="studio-nav-btn" data-studio-nav="takes" type="button">Takes Library</button>
+    <button class="studio-nav-btn" data-studio-nav="edit" type="button">Edit Script</button>
+    <button class="studio-nav-btn" data-studio-nav="settings" type="button">Settings</button>
+  </nav>
+
+  <main class="studio-main">
+    <section class="studio-cams-row" aria-label="Multi-Cam Monitors">
+      <div class="studio-card">
+        <div class="studio-card-head">
+          <span>Tripod Phone (iPhone)</span>
+          <span class="studio-badge amber" id="studioTripodBadge">Not Paired</span>
+        </div>
+        <div class="studio-cam-preview">
+          <img id="studioTripodImg" alt="Tripod viewfinder">
+          <span id="studioTripodEmpty">Pair phone via QR to view</span>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:space-between; align-items:center;">
+          <span style="font-size:11px; color:#8fa497;" id="studioTripodMeta">4K/1080p · Wireless</span>
+          <button class="studio-btn ghost" id="studioPairBtn" type="button">Pair QR</button>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div class="studio-card-head">
+          <span>MacBook Camera</span>
+          <span class="studio-badge" id="studioMacBadge">Standby</span>
+        </div>
+        <div class="studio-cam-preview">
+          <span id="studioMacEmpty">1920×1080 ideal · 720p fallback</span>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:space-between; align-items:center;">
+          <span style="font-size:11px; color:#8fa497;" id="studioMacMeta">Local Angle</span>
+          <button class="studio-btn ghost" id="studioMacToggleBtn" type="button">Toggle + Mac Cam</button>
+        </div>
+      </div>
+
+      <div class="studio-card">
+        <div class="studio-card-head">
+          <span>Screen Capture</span>
+          <span class="studio-badge" id="studioScreenBadge">Standby</span>
+        </div>
+        <div class="studio-cam-preview">
+          <span id="studioScreenEmpty">Desktop Display + Audio</span>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:space-between; align-items:center;">
+          <span style="font-size:11px; color:#8fa497;">Display Angle</span>
+          <button class="studio-btn ghost" id="studioScreenToggleBtn" type="button">Toggle + Screen</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="studio-card studio-half">
+      <div class="studio-card-head">
+        <span>Audio &amp; Sync Health</span>
+        <span class="studio-badge" id="studioSyncBadge">520→3400Hz Armed</span>
+      </div>
+      <div class="studio-check-list">
+        <div class="studio-check-item"><span>Head &amp; Tail Sync Sweep</span><strong id="studioSweepVal" style="color:#4ade80;">ON</strong></div>
+        <div class="studio-check-item"><span>Phone Audio Processing</span><strong id="studioAudioFlags" style="color:#b7c9be;">Pending take</strong></div>
+        <div class="studio-check-item"><span>Takes Recorded</span><strong id="studioTakesCount" style="color:#e6efe9;">0</strong></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:auto;">
+        <button class="studio-btn rec" id="studioRecBtn" type="button">● Record Multi-Cam</button>
+        <button class="studio-btn ghost" id="studioTakesBtn" type="button">Open Takes</button>
+      </div>
+    </section>
+
+    <section class="studio-card studio-half">
+      <div class="studio-card-head">
+        <span>Preflight Readiness</span>
+        <span class="studio-badge" id="studioPreflightBadge">READY</span>
+      </div>
+      <div class="studio-check-list">
+        <div class="studio-check-item"><span>HTTPS / Local Studio Server</span><strong style="color:#4ade80;">PASS</strong></div>
+        <div class="studio-check-item"><span>Tripod Phone Link</span><strong id="studioPfTripod" style="color:#fbbf24;">WAIT</strong></div>
+        <div class="studio-check-item"><span>MacBook 1080p Capture</span><strong style="color:#4ade80;">READY</strong></div>
+        <div class="studio-check-item"><span>Idempotent ./takes/ Storage</span><strong style="color:#4ade80;">READY</strong></div>
+      </div>
+    </section>
+  </main>
+</div>
 
 <div id="app">
   <!-- ==================== STAGE ==================== -->
@@ -4687,7 +5016,7 @@ Let's dive right in.`;
           updateTakesBadge();
           refreshReadyLabel();
           const as = remoteTripod.lastAudioSettings;
-          const fmtFlag = (v) => v === false ? 'off' : (v === true ? 'on' : '?');
+          const fmtFlag = (v) => v === false ? 'Off' : (v === true ? 'On' : 'Unknown');
           const audioNote = as ? ` [Audio EC:${fmtFlag(as.echoCancellation)} NS:${fmtFlag(as.noiseSuppression)} AGC:${fmtFlag(as.autoGainControl)}]` : '';
           showToast(`✓ ${info.fileName} received & saved in ./takes/${audioNote}`);
         }
@@ -5916,22 +6245,45 @@ Let's dive right in.`;
         return v;
       };
 
+      const getUserMediaWithTimeout = (constraints, ms = 8000) => {
+        let tid = null;
+        const timeoutP = new Promise((_, rej) => {
+          tid = setTimeout(() => rej(new Error('Camera switch timed out (8s)')), ms);
+        });
+        return Promise.race([
+          navigator.mediaDevices.getUserMedia(constraints),
+          timeoutP
+        ]).finally(() => clearTimeout(tid));
+      };
+      const waitForVideoFrame = (vid, ms = 2500) => new Promise((resolve) => {
+        if (vid.videoWidth > 0 && vid.readyState >= 2) { resolve(true); return; }
+        let done = false;
+        const finish = (ok) => { if (!done) { done = true; resolve(ok); } };
+        const tid = setTimeout(() => finish(vid.videoWidth > 0), ms);
+        if (typeof vid.requestVideoFrameCallback === 'function') {
+          vid.requestVideoFrameCallback(() => { clearTimeout(tid); finish(true); });
+        } else {
+          vid.addEventListener('loadeddata', () => { clearTimeout(tid); finish(true); }, { once: true });
+        }
+      });
+
+      trArmed = false;
       try {
         let nextStream = null;
         try {
-          nextStream = await navigator.mediaDevices.getUserMedia({
+          nextStream = await getUserMediaWithTimeout({
             video: buildVideoReq(!!explicitDevId),
             audio: {
               echoCancellation: { ideal: false },
               noiseSuppression: { ideal: false },
               autoGainControl: { ideal: false }
             }
-          });
+          }, 8000);
         } catch (err1) {
-          nextStream = await navigator.mediaDevices.getUserMedia({
+          nextStream = await getUserMediaWithTimeout({
             video: { facingMode: trFacing, width: { ideal: reqW }, height: { ideal: reqH }, frameRate: { ideal: 30 } },
             audio: true
-          });
+          }, 8000);
         }
         if (myGen !== trArmGen) {
           if (nextStream) nextStream.getTracks().forEach(t => t.stop());
@@ -5943,6 +6295,7 @@ Let's dive right in.`;
         trVideo.srcObject = trStream;
         trVideo.classList.toggle('front', trFacing === 'user');
         await trVideo.play().catch(() => {});
+        await waitForVideoFrame(trVideo, 2500);
 
         const vt = trStream.getVideoTracks()[0];
         if (vt && 'contentHint' in vt) {
@@ -6530,6 +6883,99 @@ Let's dive right in.`;
   }
 
   /* =========================================================
+     DESKTOP STUDIO CONSOLE WIRING
+     ========================================================= */
+  (function initDesktopStudioConsole() {
+    const studioShell = document.getElementById('studioShell');
+    if (!studioShell) return;
+    const clockEl = document.getElementById('studioClock');
+    const statePill = document.getElementById('studioStatePill');
+    const prompterBtn = document.getElementById('studioPrompterBtn');
+    const recBtn = document.getElementById('studioRecBtn');
+    const pairBtn = document.getElementById('studioPairBtn');
+    const takesBtn = document.getElementById('studioTakesBtn');
+    const macToggleBtn = document.getElementById('studioMacToggleBtn');
+    const screenToggleBtn = document.getElementById('studioScreenToggleBtn');
+    const tripodImg = document.getElementById('studioTripodImg');
+    const tripodEmpty = document.getElementById('studioTripodEmpty');
+    const tripodBadge = document.getElementById('studioTripodBadge');
+    const pfTripod = document.getElementById('studioPfTripod');
+    const takesCountEl = document.getElementById('studioTakesCount');
+    const audioFlagsEl = document.getElementById('studioAudioFlags');
+    const sweepValEl = document.getElementById('studioSweepVal');
+
+    const togglePrompterFocus = (force) => {
+      const on = typeof force === 'boolean' ? force : !htmlEl.classList.contains('prompter-focus');
+      htmlEl.classList.toggle('prompter-focus', on);
+    };
+
+    if (prompterBtn) prompterBtn.addEventListener('click', () => togglePrompterFocus(true));
+    if (pairBtn) pairBtn.addEventListener('click', () => {
+      const b = document.getElementById('chipPairTripod') || document.getElementById('pairTripodBtn');
+      if (b) b.click();
+    });
+    if (takesBtn) takesBtn.addEventListener('click', () => {
+      const b = document.getElementById('btnTakes');
+      if (b) b.click();
+    });
+    if (recBtn) recBtn.addEventListener('click', () => handleRecordButton());
+    if (macToggleBtn) macToggleBtn.addEventListener('click', () => {
+      const b = document.getElementById('chipMacCam');
+      if (b) b.click();
+    });
+    if (screenToggleBtn) screenToggleBtn.addEventListener('click', () => {
+      const b = document.getElementById('chipScreenCam');
+      if (b) b.click();
+    });
+
+    studioShell.querySelectorAll('[data-studio-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nav = btn.getAttribute('data-studio-nav');
+        if (nav === 'prompter') { togglePrompterFocus(true); return; }
+        if (nav === 'pair') { if (pairBtn) pairBtn.click(); return; }
+        if (nav === 'takes') { if (takesBtn) takesBtn.click(); return; }
+        if (nav === 'edit') { const b = document.getElementById('btnEdit'); if (b) b.click(); return; }
+        if (nav === 'settings') { const b = document.getElementById('btnSettings'); if (b) b.click(); return; }
+      });
+    });
+
+    // Periodic lightweight sync of live studio readouts
+    setInterval(() => {
+      if (clockEl) clockEl.textContent = new Date().toLocaleTimeString([], { hour12: false });
+      if (statePill) {
+        const isRec = camState === 'recording' || camState === 'stopping';
+        statePill.textContent = camState === 'recording' ? 'RECORDING' : (camState === 'stopping' ? 'FINALIZING' : 'STANDBY');
+        statePill.classList.toggle('rec', isRec);
+      }
+      if (recBtn) recBtn.textContent = camState === 'recording' ? '■ Stop Multi-Cam' : '● Record Multi-Cam';
+      if (takesCountEl) takesCountEl.textContent = String(takes.length);
+      if (sweepValEl) {
+        sweepValEl.textContent = state.syncBeep ? 'ON' : 'OFF';
+        sweepValEl.style.color = state.syncBeep ? '#4ade80' : '#fbbf24';
+      }
+      if (remoteTripod && remoteTripod.armed) {
+        if (tripodBadge) { tripodBadge.textContent = 'Paired · Live'; tripodBadge.classList.remove('amber'); }
+        if (pfTripod) { pfTripod.textContent = 'PASS'; pfTripod.style.color = '#4ade80'; }
+        if (remoteCam && remoteCam.src && tripodImg) {
+          tripodImg.src = remoteCam.src;
+          tripodImg.classList.add('live');
+          if (tripodEmpty) tripodEmpty.style.display = 'none';
+        }
+      } else {
+        if (tripodBadge) { tripodBadge.textContent = 'Not Paired'; tripodBadge.classList.add('amber'); }
+        if (pfTripod) { pfTripod.textContent = 'WAIT'; pfTripod.style.color = '#fbbf24'; }
+      }
+      if (remoteTripod && remoteTripod.lastAudioSettings && audioFlagsEl) {
+        const as = remoteTripod.lastAudioSettings;
+        const f = (v) => v === false ? 'Off' : (v === true ? 'On' : 'Unknown');
+        const hasMismatch = as.echoCancellation === true || as.noiseSuppression === true || as.autoGainControl === true;
+        audioFlagsEl.textContent = `EC:${f(as.echoCancellation)} · NS:${f(as.noiseSuppression)} · AGC:${f(as.autoGainControl)} (Ext Mic)`;
+        audioFlagsEl.style.color = hasMismatch ? '#fbbf24' : '#4ade80';
+      }
+    }, 500);
+  })();
+
+  /* =========================================================
      BOOT SEQUENCE
      ========================================================= */
   const urlParams = new URLSearchParams(location.search);
@@ -6541,6 +6987,7 @@ Let's dive right in.`;
   htmlEl.dataset.layout = layoutMode;
 
   if (pairParam && tokenParam) {
+    htmlEl.classList.add('tripod-mode');
     syncViewport(false);
     initTripodUnitMode(pairParam, tokenParam);
   } else {

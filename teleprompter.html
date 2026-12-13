@@ -2433,6 +2433,12 @@
     grid-template-columns: 1fr;
     gap: 10px;
   }
+  .mc-angles-col.multi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 1280px) {
+    .mc-angles-col.multi-grid { grid-template-columns: 1fr; }
+  }
   .mc-angle-tile {
     position: relative;
     background: rgba(12, 18, 15, 0.94);
@@ -2604,6 +2610,12 @@
   .mc-cut-seg.ang-1 { background: linear-gradient(135deg, rgba(16, 185, 129, 0.72), rgba(5, 150, 105, 0.82)); border-left: 2px solid #34d399; }
   .mc-cut-seg.ang-2 { background: linear-gradient(135deg, rgba(59, 130, 246, 0.72), rgba(37, 99, 235, 0.82)); border-left: 2px solid #60a5fa; }
   .mc-cut-seg.ang-3 { background: linear-gradient(135deg, rgba(245, 158, 11, 0.72), rgba(217, 119, 6, 0.82)); border-left: 2px solid #fbbf24; }
+  .mc-cut-seg.ang-4 { background: linear-gradient(135deg, rgba(168, 85, 247, 0.72), rgba(126, 34, 206, 0.82)); border-left: 2px solid #c084fc; }
+  .mc-cut-seg.ang-5 { background: linear-gradient(135deg, rgba(236, 72, 153, 0.72), rgba(190, 24, 93, 0.82)); border-left: 2px solid #f472b6; }
+  .mc-cut-seg.ang-6 { background: linear-gradient(135deg, rgba(6, 182, 212, 0.72), rgba(14, 116, 144, 0.82)); border-left: 2px solid #22d3ee; }
+  .mc-cut-seg.ang-7 { background: linear-gradient(135deg, rgba(132, 204, 22, 0.72), rgba(77, 124, 15, 0.82)); border-left: 2px solid #a3e635; }
+  .mc-cut-seg.ang-8 { background: linear-gradient(135deg, rgba(249, 115, 22, 0.72), rgba(194, 65, 12, 0.82)); border-left: 2px solid #fb923c; }
+  .mc-cut-seg.ang-9 { background: linear-gradient(135deg, rgba(99, 102, 241, 0.72), rgba(67, 56, 202, 0.82)); border-left: 2px solid #818cf8; }
   .mc-cut-seg.selected { outline: 2px solid #fff; outline-offset: -2px; }
   .mc-playhead {
     position: absolute;
@@ -2881,6 +2893,7 @@
         <select id="mcTakeGroupSel" class="mc-select" style="margin-left:6px; min-width:170px;"></select>
       </label>
       <button class="studio-btn ghost" id="mcRefreshTakesBtn" type="button" title="Rescan ./takes/ and ./multicam/ on disk">↻ Refresh Disk</button>
+      <button class="studio-btn ghost" id="mcAddAngleBtn" type="button" title="Add another angle monitor slot (supports up to 9 angles, keys 1–9)">+ Add Angle</button>
       <button class="studio-btn" id="mcAutoSyncBtn" type="button" title="Re-run 520→3400Hz head & tail chirp sync + speech loudness analysis">⚡ Auto-Sync &amp; Normalize</button>
 
       <label style="font-size:11px; font-weight:700; color:#9fb3a6; text-transform:uppercase; margin-left:6px;">Master Audio
@@ -2911,11 +2924,11 @@
     </section>
 
     <section class="mc-stage-grid">
-      <!-- Left: 3 Synced Angle Monitors (Click or press 1 / 2 / 3 on the fly!) -->
-      <div class="mc-angles-col">
+      <!-- Left: Synced Angle Monitors (Expands dynamically for 3, 4, 5, 6… up to 9 angles! Press 1–9 on the fly!) -->
+      <div class="mc-angles-col" id="mcAnglesCol">
         <div class="mc-angle-tile" id="mcTile1" data-mc-angle="1">
           <div class="mc-angle-top">
-            <span><span class="mc-key-pill">1</span> Tripod iPhone</span>
+            <span><span class="mc-key-pill">1</span> <span id="mcTitle1">Tripod iPhone</span></span>
             <select id="mcClipSel1" class="mc-select" style="max-width:190px; padding:2px 6px; font-size:11px;"></select>
           </div>
           <div class="mc-angle-vid-wrap">
@@ -2933,7 +2946,7 @@
 
         <div class="mc-angle-tile" id="mcTile2" data-mc-angle="2">
           <div class="mc-angle-top">
-            <span><span class="mc-key-pill">2</span> MacBook Camera</span>
+            <span><span class="mc-key-pill">2</span> <span id="mcTitle2">MacBook Camera</span></span>
             <select id="mcClipSel2" class="mc-select" style="max-width:190px; padding:2px 6px; font-size:11px;"></select>
           </div>
           <div class="mc-angle-vid-wrap">
@@ -2951,7 +2964,7 @@
 
         <div class="mc-angle-tile" id="mcTile3" data-mc-angle="3">
           <div class="mc-angle-top">
-            <span><span class="mc-key-pill">3</span> Screen Capture</span>
+            <span><span class="mc-key-pill">3</span> <span id="mcTitle3">Screen Capture</span></span>
             <select id="mcClipSel3" class="mc-select" style="max-width:190px; padding:2px 6px; font-size:11px;"></select>
           </div>
           <div class="mc-angle-vid-wrap">
@@ -2985,9 +2998,9 @@
             <button class="studio-btn ghost" id="mcToStartBtn" type="button" title="Return to Program Frame 0">⏮ Start</button>
           </div>
           <span class="mc-timecode" id="mcTimecodeEl">00:00:00:00 / 00:00:00:00</span>
-          <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:#f87171; cursor:pointer;" title="When armed, pressing 1 / 2 / 3 or clicking angles during playback drops live camera cuts onto the timeline!">
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:#f87171; cursor:pointer;" title="When armed, pressing 1–9 or clicking angle tiles during playback drops live camera cuts onto the timeline!">
             <input type="checkbox" id="mcLiveCutToggle" checked style="accent-color:#ef4444;">
-            ● Live Cut on 1 / 2 / 3
+            ● Live Cut on 1–9
           </label>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:#8fa497;">
@@ -2999,7 +3012,7 @@
 
     <section class="mc-timeline-card">
       <div class="studio-card-head">
-        <span>Switched Cut Timeline (Click bar to scrub · Press 1 / 2 / 3 or click angle tiles to cut on the fly)</span>
+        <span>Switched Cut Timeline (Click bar to scrub · Press 1–9 or click angle tiles to cut on the fly)</span>
         <div style="display:flex; gap:6px;">
           <button class="mc-mini-btn" id="mcSplitHereBtn" type="button" title="Add a cut point at the current playhead frame">+ Split at Playhead</button>
           <button class="mc-mini-btn" id="mcDeleteCutBtn" type="button" title="Merge selected cut segment into previous segment">⌫ Merge Selected Cut</button>
@@ -9598,10 +9611,20 @@ Let's dive right in.`;
     const cancelExportBtn = document.getElementById('mcCancelExportBtn');
     const exportStatusMsg = document.getElementById('mcExportStatusMsg');
 
+    const anglesColEl = document.getElementById('mcAnglesCol');
+    const addAngleBtn = document.getElementById('mcAddAngleBtn');
+    const MAX_MC_ANGLES = 9;
+    let mcAngleCount = 3;
+
     const tileEls = {
       1: document.getElementById('mcTile1'),
       2: document.getElementById('mcTile2'),
       3: document.getElementById('mcTile3')
+    };
+    const titleEls = {
+      1: document.getElementById('mcTitle1'),
+      2: document.getElementById('mcTitle2'),
+      3: document.getElementById('mcTitle3')
     };
     const clipSels = {
       1: document.getElementById('mcClipSel1'),
@@ -9625,6 +9648,131 @@ Let's dive right in.`;
     };
 
     const ANGLE_LABELS = { 1: 'Tripod iPhone', 2: 'MacBook Cam', 3: 'Screen Capture' };
+
+    function allAngleIndices() {
+      const arr = [];
+      for (let i = 1; i <= mcAngleCount; i++) arr.push(i);
+      return arr;
+    }
+
+    function getAngleLabel(i) {
+      return ANGLE_LABELS[i] || `Angle ${i}`;
+    }
+
+    function inferKindLabel(kind, idx) {
+      const k = String(kind || '').toLowerCase();
+      if (k === 'camera') return 'Tripod iPhone';
+      if (k === 'macbook') return 'MacBook Cam';
+      if (k === 'screen') return 'Screen Capture';
+      const um = k.match(/^usbcam(\d+)$/);
+      if (um) return `USB Cam ${um[1]}`;
+      const sm = k.match(/^screen(\d+)$/);
+      if (sm) return `Screen ${sm[1]}`;
+      return idx <= 3 ? (ANGLE_LABELS[idx] || `Angle ${idx}`) : `Angle ${idx}`;
+    }
+
+    function syncMasterAudioSelectOptions() {
+      if (!masterAudioSel) return;
+      const curVal = String(masterAudioSel.value || mc.masterAudioAngle || 2);
+      masterAudioSel.innerHTML = '';
+      // Keep MacBook (2) first by default if present, then 1, 3, 4..N
+      const order = [2, 1, 3];
+      for (let i = 4; i <= mcAngleCount; i++) order.push(i);
+      for (const i of order) {
+        if (i > mcAngleCount) continue;
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `Angle ${i} · ${getAngleLabel(i)}`;
+        masterAudioSel.appendChild(opt);
+      }
+      if (Array.from(masterAudioSel.options).some(o => o.value === curVal)) {
+        masterAudioSel.value = curVal;
+      }
+    }
+
+    function wireAngleSlotEvents(i) {
+      if (clipSels[i] && !clipSels[i]._mcWired) {
+        clipSels[i]._mcWired = true;
+        clipSels[i].addEventListener('click', (e) => e.stopPropagation());
+        clipSels[i].addEventListener('change', () => loadAndAnalyzeSelectedAngles());
+      }
+      if (tileEls[i] && !tileEls[i]._mcWired) {
+        tileEls[i]._mcWired = true;
+        tileEls[i].addEventListener('click', () => {
+          const splitFwd = mc.playing ? !!(liveCutToggle && liveCutToggle.checked) : false;
+          setCutAtFrame(mc.curFrame, i, splitFwd);
+        });
+        tileEls[i].querySelectorAll('[data-mc-nudge]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const [aStr, msStr] = btn.getAttribute('data-mc-nudge').split(':');
+            const ang = mc.angles[parseInt(aStr, 10)];
+            if (!ang || !ang.file) return;
+            ang.nudgeMs += parseFloat(msStr) || 0;
+            if (ang.idx === mc.masterAudioAngle) rebuildNormalizedMasterAudio();
+            updateAngleSyncLabels();
+            seekToProgramFrame(mc.curFrame);
+          });
+        });
+      }
+    }
+
+    function populateClipSelect(sel, files, preserveValue = '') {
+      if (!sel) return;
+      sel.innerHTML = '<option value="">— None —</option>';
+      for (const f of (files || [])) {
+        const opt = document.createElement('option');
+        opt.value = f.url;
+        opt.textContent = f.fileName;
+        sel.appendChild(opt);
+      }
+      if (preserveValue && (files || []).some(f => f.url === preserveValue)) {
+        sel.value = preserveValue;
+      }
+    }
+
+    function ensureAngleSlots(targetCount) {
+      const want = clamp(Math.round(targetCount || 3), 3, MAX_MC_ANGLES);
+      if (want > mcAngleCount && anglesColEl) {
+        for (let i = mcAngleCount + 1; i <= want; i++) {
+          if (!ANGLE_LABELS[i]) ANGLE_LABELS[i] = `Extra Cam ${i}`;
+          const tile = document.createElement('div');
+          tile.className = 'mc-angle-tile disabled-tile';
+          tile.id = `mcTile${i}`;
+          tile.setAttribute('data-mc-angle', String(i));
+          tile.innerHTML = `
+            <div class="mc-angle-top">
+              <span><span class="mc-key-pill">${i}</span> <span id="mcTitle${i}">${ANGLE_LABELS[i]}</span></span>
+              <select id="mcClipSel${i}" class="mc-select" style="max-width:190px; padding:2px 6px; font-size:11px;"></select>
+            </div>
+            <div class="mc-angle-vid-wrap">
+              <video id="mcVid${i}" playsinline muted preload="auto"></video>
+              <span id="mcEmpty${i}" style="font-size:11px; color:#6b7f73; position:absolute;">No Angle ${i} clip</span>
+            </div>
+            <div class="mc-angle-meta">
+              <span id="mcSyncInfo${i}">No clip loaded</span>
+              <span class="mc-nudge-group">
+                <button class="mc-mini-btn" data-mc-nudge="${i}:-15" type="button" title="Shift Angle ${i} earlier by 15ms">-15ms</button>
+                <button class="mc-mini-btn" data-mc-nudge="${i}:15" type="button" title="Shift Angle ${i} later by 15ms">+15ms</button>
+              </span>
+            </div>
+          `;
+          anglesColEl.appendChild(tile);
+          tileEls[i] = tile;
+          titleEls[i] = tile.querySelector(`#mcTitle${i}`);
+          clipSels[i] = tile.querySelector(`#mcClipSel${i}`);
+          vidEls[i] = tile.querySelector(`#mcVid${i}`);
+          emptyEls[i] = tile.querySelector(`#mcEmpty${i}`);
+          syncInfoEls[i] = tile.querySelector(`#mcSyncInfo${i}`);
+          if (!(i in mc.angles)) mc.angles[i] = null;
+          populateClipSelect(clipSels[i], mc.catalog.files || []);
+          wireAngleSlotEvents(i);
+        }
+        mcAngleCount = want;
+      }
+      if (anglesColEl) anglesColEl.classList.toggle('multi-grid', mcAngleCount >= 4);
+      syncMasterAudioSelectOptions();
+    }
 
     const mc = {
       loadedOnce: false,
@@ -9698,7 +9846,7 @@ Let's dive right in.`;
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
     function loadedAngleIndices() {
-      return [1, 2, 3].filter(i => mc.angles[i] && mc.angles[i].file && mc.angles[i].vidDur > 0);
+      return allAngleIndices().filter(i => mc.angles[i] && mc.angles[i].file && mc.angles[i].vidDur > 0);
     }
 
     function getRefAngleState() {
@@ -10182,7 +10330,7 @@ Let's dive right in.`;
       mc.audioStats = {
         hasAudio: true,
         sourceAngle: mc.masterAudioAngle,
-        sourceName: ANGLE_LABELS[mc.masterAudioAngle],
+        sourceName: getAngleLabel(mc.masterAudioAngle),
         speechSec: Number(speechSec.toFixed(1)),
         measuredSpeechDb: Number(speechDb.toFixed(1)),
         targetSpeechDb: targetDb,
@@ -10286,7 +10434,7 @@ Let's dive right in.`;
 
     function updateTallyUI() {
       const hit = angleAtFrame(mc.curFrame);
-      for (const i of [1, 2, 3]) {
+      for (const i of allAngleIndices()) {
         const tile = tileEls[i];
         const hasClip = !!(mc.angles[i] && mc.angles[i].file);
         if (!tile) continue;
@@ -10316,8 +10464,8 @@ Let's dive right in.`;
         el.className = `mc-cut-seg ang-${seg.angle}` + (idx === mc.selectedCutIdx ? ' selected' : '');
         el.style.left = leftPct.toFixed(3) + '%';
         el.style.width = Math.max(0.4, widthPct).toFixed(3) + '%';
-        el.textContent = `[${seg.angle}] ${ANGLE_LABELS[seg.angle].split(' ')[0]}`;
-        el.title = `Angle ${seg.angle} (${ANGLE_LABELS[seg.angle]}) · ${fmtTc(seg.startFrame)} → ${fmtTc(seg.endFrame)}`;
+        el.textContent = `[${seg.angle}] ${getAngleLabel(seg.angle).split(' ')[0]}`;
+        el.title = `Angle ${seg.angle} (${getAngleLabel(seg.angle)}) · ${fmtTc(seg.startFrame)} → ${fmtTc(seg.endFrame)}`;
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
           mc.selectedCutIdx = idx;
@@ -10350,7 +10498,7 @@ Let's dive right in.`;
       const wasPlaying = mc.playing;
       if (wasPlaying) stopPlayback();
       mc.curFrame = clamp(Math.round(frameIdx), 0, Math.max(0, mc.totalFrames - 1));
-      for (const i of [1, 2, 3]) {
+      for (const i of allAngleIndices()) {
         const ang = mc.angles[i];
         const vid = vidEls[i];
         if (!ang || !ang.file || !vid) continue;
@@ -10372,7 +10520,7 @@ Let's dive right in.`;
         try { mc.audioSource.onended = null; mc.audioSource.stop(); } catch (e) {}
         mc.audioSource = null;
       }
-      for (const i of [1, 2, 3]) {
+      for (const i of allAngleIndices()) {
         const v = vidEls[i];
         if (v) { try { v.pause(); } catch (e) {} }
       }
@@ -10689,7 +10837,7 @@ Let's dive right in.`;
     function updateAngleSyncLabels() {
       const ref = getRefAngleState();
       const hRef = ref ? ref.H : 0;
-      for (const i of [1, 2, 3]) {
+      for (const i of allAngleIndices()) {
         const ang = mc.angles[i];
         const el = syncInfoEls[i];
         if (!el) continue;
@@ -10721,7 +10869,7 @@ Let's dive right in.`;
       }
 
       const fileByUrl = new Map((mc.catalog.files || []).map(f => [f.url, f]));
-      for (const i of [1, 2, 3]) {
+      for (const i of allAngleIndices()) {
         const sel = clipSels[i];
         const url = sel ? sel.value : '';
         const st = createEmptyAngleState(i);
@@ -10732,11 +10880,17 @@ Let's dive right in.`;
           continue;
         }
         st.file = fileByUrl.get(url);
+        if (i >= 4) {
+          const inferred = inferKindLabel(st.file.kind, i);
+          ANGLE_LABELS[i] = inferred;
+          if (titleEls[i]) titleEls[i].textContent = inferred;
+        }
         if (emptyEls[i]) emptyEls[i].style.display = 'none';
       }
+      syncMasterAudioSelectOptions();
 
       // Parallel metadata + audio decode for all loaded angles
-      const activeIdxs = [1, 2, 3].filter(i => mc.angles[i] && mc.angles[i].file);
+      const activeIdxs = allAngleIndices().filter(i => mc.angles[i] && mc.angles[i].file);
       if (!activeIdxs.length) {
         if (syncSummaryBadge) syncSummaryBadge.textContent = 'No clips selected';
         updateAngleSyncLabels();
@@ -10884,7 +11038,7 @@ Let's dive right in.`;
         const modeDesc = ref.headFound ? (ref.tailFound ? 'Head + Tail Chirp Locked' : 'Head Chirp Locked') : 'Speech / Waveform Synced';
         const sagAngles = loaded.filter(i => mc.angles[i].vfrHealth && mc.angles[i].vfrHealth.hasSag);
         if (sagAngles.length) {
-          const names = sagAngles.map(i => `${ANGLE_LABELS[i].split(' ')[0]} (${mc.angles[i].vfrHealth.maxHoldMs}ms)`).join(', ');
+          const names = sagAngles.map(i => `${getAngleLabel(i).split(' ')[0]} (${mc.angles[i].vfrHealth.maxHoldMs}ms)`).join(', ');
           syncSummaryBadge.textContent = `${mc.tag} · ${modeDesc} · ⚠ VFR Sag: ${names}`;
           syncSummaryBadge.classList.add('amber');
         } else {
@@ -10903,10 +11057,14 @@ Let's dive right in.`;
         mc.catalog = data;
 
         const prevGroup = takeGroupSel ? takeGroupSel.value : '';
+        const groupAngleCount = (g) => {
+          const extras = (g && g.angles && Array.isArray(g.angles.extras)) ? g.angles.extras : [];
+          return [g.angles.camera, g.angles.macbook, g.angles.screen, ...extras].filter(Boolean).length || (g.clips ? g.clips.length : 0);
+        };
         if (takeGroupSel) {
           takeGroupSel.innerHTML = '';
           for (const g of data.groups) {
-            const cnt = [g.angles.camera, g.angles.macbook, g.angles.screen].filter(Boolean).length || g.clips.length;
+            const cnt = groupAngleCount(g);
             const opt = document.createElement('option');
             opt.value = g.tag;
             opt.textContent = `${g.tag} (${cnt} ${cnt === 1 ? 'clip' : 'angles'})`;
@@ -10920,35 +11078,31 @@ Let's dive right in.`;
           }
         }
 
+        // Expand angle slots automatically to fit active studio cameras/screens or the largest take group on disk
+        const liveStudioExtras = (typeof extraCameras !== 'undefined' ? extraCameras.size : 0)
+          + (typeof extraScreens !== 'undefined' ? extraScreens.size : 0);
+        const maxDiskExtras = data.groups.reduce((mx, g) => Math.max(mx, (g.angles && Array.isArray(g.angles.extras)) ? g.angles.extras.length : 0), 0);
+        ensureAngleSlots(Math.max(mcAngleCount, 3 + liveStudioExtras, 3 + maxDiskExtras));
+
         // Snapshot existing angle selections so re-entering the Multi-Cam tab NEVER wipes them to "— None —"!
-        const prevClips = {
-          1: (clipSels[1] && clipSels[1].value) || (mc.angles[1] && mc.angles[1].file ? mc.angles[1].file.url : ''),
-          2: (clipSels[2] && clipSels[2].value) || (mc.angles[2] && mc.angles[2].file ? mc.angles[2].file.url : ''),
-          3: (clipSels[3] && clipSels[3].value) || (mc.angles[3] && mc.angles[3].file ? mc.angles[3].file.url : '')
-        };
+        const prevClips = {};
+        for (const i of allAngleIndices()) {
+          prevClips[i] = (clipSels[i] && clipSels[i].value) || (mc.angles[i] && mc.angles[i].file ? mc.angles[i].file.url : '');
+        }
         const availableUrls = new Set(data.files.map(f => f.url));
 
         // Populate individual angle dropdowns so user can also pick any custom clip
-        for (const i of [1, 2, 3]) {
+        for (const i of allAngleIndices()) {
           const sel = clipSels[i];
           if (!sel) continue;
-          sel.innerHTML = '<option value="">— None —</option>';
-          for (const f of data.files) {
-            const opt = document.createElement('option');
-            opt.value = f.url;
-            opt.textContent = f.fileName;
-            sel.appendChild(opt);
-          }
-          if (!autoLoadLatest && prevClips[i] && availableUrls.has(prevClips[i])) {
-            sel.value = prevClips[i];
-          }
+          populateClipSelect(sel, data.files, (!autoLoadLatest && prevClips[i] && availableUrls.has(prevClips[i])) ? prevClips[i] : '');
         }
 
         if (data.groups.length) {
-          // Prefer a 3-angle or 2-angle group by default on first open
+          // Prefer a multi-angle group by default on first open
           let chosenTag = prevGroup && data.groups.some(g => g.tag === prevGroup) ? prevGroup : '';
           if (!chosenTag) {
-            const multi = data.groups.find(g => [g.angles.camera, g.angles.macbook, g.angles.screen].filter(Boolean).length >= 2);
+            const multi = data.groups.find(g => groupAngleCount(g) >= 2);
             chosenTag = (multi || data.groups[0]).tag;
           }
           if (takeGroupSel) takeGroupSel.value = chosenTag;
@@ -10961,9 +11115,21 @@ Let's dive right in.`;
       const g = (mc.catalog.groups || []).find(x => x.tag === tag);
       if (!g) return;
       mc.tag = g.tag;
+      const extras = (g.angles && Array.isArray(g.angles.extras)) ? g.angles.extras : [];
+      ensureAngleSlots(Math.max(mcAngleCount, 3 + extras.length));
       if (clipSels[1]) clipSels[1].value = g.angles.camera ? g.angles.camera.url : '';
       if (clipSels[2]) clipSels[2].value = g.angles.macbook ? g.angles.macbook.url : '';
       if (clipSels[3]) clipSels[3].value = g.angles.screen ? g.angles.screen.url : '';
+      for (let i = 4; i <= mcAngleCount; i++) {
+        const ex = extras[i - 4] || null;
+        if (clipSels[i]) clipSels[i].value = ex ? ex.url : '';
+        if (ex) {
+          const lbl = inferKindLabel(ex.kind, i);
+          ANGLE_LABELS[i] = lbl;
+          if (titleEls[i]) titleEls[i].textContent = lbl;
+        }
+      }
+      syncMasterAudioSelectOptions();
       loadAndAnalyzeSelectedAngles();
     }
 
@@ -11602,9 +11768,10 @@ Let's dive right in.`;
           </clipitem>`;
       });
 
-      // V2-V4: Disabled full-length synced reference tracks for instant slip/roll in Premiere
+      // V2+: Disabled full-length synced reference tracks for every loaded angle (supports 3, 4, 5, 6… up to 9 angles!)
       let refTracksXml = '';
-      for (const angIdx of [1, 2, 3]) {
+      const sortedAngles = Object.keys(angleMediaMap).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+      for (const angIdx of sortedAngles) {
         const m = angleMediaMap[angIdx];
         if (!m) continue;
         const inF = m.isCfrConformed
@@ -11790,7 +11957,7 @@ Let's dive right in.`;
 
     function buildSyncManifest(extra = {}) {
       const anglesSummary = {};
-      for (const i of [1, 2, 3]) {
+      for (const i of allAngleIndices()) {
         const a = mc.angles[i];
         if (!a || !a.file) continue;
         anglesSummary[i] = {
@@ -12006,33 +12173,21 @@ Let's dive right in.`;
     /* ---------- 8. UI EVENTS & KEYBOARD SHORTCUTS ---------- */
     if (takeGroupSel) takeGroupSel.addEventListener('change', () => selectTakeGroup(takeGroupSel.value));
     if (refreshTakesBtn) refreshTakesBtn.addEventListener('click', () => refreshDiskCatalog(true));
+    if (addAngleBtn) {
+      addAngleBtn.addEventListener('click', () => {
+        if (mcAngleCount >= MAX_MC_ANGLES) {
+          showToast(`Maximum of ${MAX_MC_ANGLES} Multi-Cam angle slots reached.`);
+          return;
+        }
+        ensureAngleSlots(mcAngleCount + 1);
+        showToast(`Added Angle ${mcAngleCount} slot (shortcut key ${mcAngleCount}).`);
+      });
+    }
     if (autoSyncBtn) autoSyncBtn.addEventListener('click', () => loadAndAnalyzeSelectedAngles());
 
     for (const i of [1, 2, 3]) {
-      if (clipSels[i]) {
-        clipSels[i].addEventListener('click', (e) => e.stopPropagation());
-        clipSels[i].addEventListener('change', () => loadAndAnalyzeSelectedAngles());
-      }
-      if (tileEls[i]) {
-        tileEls[i].addEventListener('click', () => {
-          const splitFwd = mc.playing ? !!(liveCutToggle && liveCutToggle.checked) : false;
-          setCutAtFrame(mc.curFrame, i, splitFwd);
-        });
-      }
+      wireAngleSlotEvents(i);
     }
-
-    pane.querySelectorAll('[data-mc-nudge]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const [aStr, msStr] = btn.getAttribute('data-mc-nudge').split(':');
-        const ang = mc.angles[parseInt(aStr, 10)];
-        if (!ang || !ang.file) return;
-        ang.nudgeMs += parseFloat(msStr) || 0;
-        if (ang.idx === mc.masterAudioAngle) rebuildNormalizedMasterAudio();
-        updateAngleSyncLabels();
-        seekToProgramFrame(mc.curFrame);
-      });
-    });
 
     if (masterAudioSel) {
       masterAudioSel.addEventListener('change', () => {
@@ -12151,11 +12306,13 @@ Let's dive right in.`;
     window._mcHandleKey = (e) => {
       if (mc.exportBusy) return;
       if (e.code === 'Space') { e.preventDefault(); mc.playing ? stopPlayback() : startPlayback(); }
-      else if (e.key === '1' || e.key === '2' || e.key === '3') {
-        e.preventDefault();
+      else if (/^[1-9]$/.test(e.key)) {
         const a = parseInt(e.key, 10);
-        const splitFwd = mc.playing ? !!(liveCutToggle && liveCutToggle.checked) : false;
-        setCutAtFrame(mc.curFrame, a, splitFwd);
+        if (a <= mcAngleCount) {
+          e.preventDefault();
+          const splitFwd = mc.playing ? !!(liveCutToggle && liveCutToggle.checked) : false;
+          setCutAtFrame(mc.curFrame, a, splitFwd);
+        }
       }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); seekToProgramFrame(mc.curFrame - (e.shiftKey ? 15 : 1)); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); seekToProgramFrame(mc.curFrame + (e.shiftKey ? 15 : 1)); }
@@ -12174,7 +12331,7 @@ Let's dive right in.`;
       trimOutRefSec: mc.trimOutRefSec,
       cuts: mc.cuts,
       audioStats: mc.audioStats,
-      angles: [1, 2, 3].map(i => mc.angles[i] && mc.angles[i].file ? {
+      angles: allAngleIndices().map(i => mc.angles[i] && mc.angles[i].file ? {
         idx: i,
         file: mc.angles[i].file.fileName,
         w: mc.angles[i].width,

@@ -3274,6 +3274,32 @@
 #studioShell .studio-card-body{min-height:0}
 #studioShell .studio-nav-btn[disabled]{opacity:.55}
 #studioShell #mcTimecodeEl{font-size:clamp(12px,.99vw,19px)}
+#studioShell{transition:grid-template-columns .18s ease}
+#studioShell .a-brand{position:relative}
+#studioRailCollapseBtn{margin-left:auto;align-self:flex-start;flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;border:1px solid #444038;background:#201f1d;color:#d6c08a;padding:0;transition:background .15s,border-color .15s,color .15s}
+#studioRailCollapseBtn:hover{background:#342c1a;border-color:#c9a14a;color:#ffe6a3}
+#studioShell.rail-collapsed,#studioShell.rail-collapsed:has([data-studio-nav=multicam].active){grid-template-columns:0px minmax(0,1fr)!important}
+#studioShell.rail-collapsed .studio-rail{width:0;min-width:0;padding:0;border-right-width:0;overflow:hidden;opacity:0;pointer-events:none}
+#studioRailExpandBtn{position:fixed;left:0;top:14px;z-index:260;display:none;align-items:center;gap:5px;padding:7px 9px 7px 6px;border-radius:0 9px 9px 0;border:1px solid #6e5c36;border-left:0;background:linear-gradient(160deg,#25221a,#18181b);color:#ecd086;font-size:12px;font-weight:650;box-shadow:3px 4px 16px #0009;cursor:pointer;transition:background .15s,padding-left .15s}
+#studioRailExpandBtn:hover{background:#332c1d;padding-left:10px;color:#fff2c9;border-color:#c9a14a}
+#studioShell.rail-collapsed #studioRailExpandBtn{display:inline-flex}
+#studioRailExpandBtn[data-rec="1"]::after{content:'';width:7px;height:7px;border-radius:50%;background:#ff4d57;box-shadow:0 0 8px #ff4d57;flex:none}
+#studioShell #mcTimelineBar{cursor:pointer;touch-action:none}
+#studioShell #mcTimelineBar.mc-scrubbing{cursor:ew-resize;user-select:none}
+#studioShell .mc-playhead{pointer-events:auto;cursor:ew-resize;touch-action:none}
+#studioShell .mc-playhead::after{content:'';position:absolute;top:-10px;bottom:0;left:-7px;width:16px;background:transparent}
+#studioShell #mcTimelineBar.mc-scrubbing .mc-playhead{background:#ffe59d;box-shadow:0 0 14px #ffd56b}
+#studioShell .mc-scrub-toggle{font-weight:650;transition:background .15s,border-color .15s,color .15s}
+#studioShell .mc-scrub-toggle[aria-pressed="true"]{background:#3b2f18;border-color:#c9a14a;color:#ffe4a1}
+#studioShell .mc-scrub-toggle[aria-pressed="false"]{background:#232326;border-color:#424247;color:#a8a6a0}
+#studioShell .mc-angle-scrub-btn{flex:none;width:21px;height:19px;padding:0;border-radius:4px;border:1px solid #48484f;background:#28282c;color:#a8a6a0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+#studioShell .mc-angle-scrub-btn svg{width:13px;height:13px;pointer-events:none}
+#studioShell .mc-angle-scrub-btn[aria-pressed="true"]{background:#3b2f18;border-color:#c9a14a;color:#ffe4a1}
+#studioShell .mc-angle-scrub-btn[aria-pressed="true"]:hover{background:#4b3b1e;border-color:#e5be67}
+#studioShell .mc-angle-scrub-btn[aria-pressed="false"]{background:#222226;border-color:#3f3f45;color:#72706b}
+#studioShell .mc-angle-scrub-btn[aria-pressed="false"]:hover{border-color:#68676e;color:#bbb8b0}
+#studioShell .mc-angle-scrub-btn[aria-pressed="true"] .scrub-slash{display:none}
+@media(max-width:1140px){#studioShell:not(.rail-collapsed) #studioRailCollapseBtn{margin:0}}
 @media(max-width:1550px){#studioShell .studio-canvas-bar .studio-btn{font-size:12px}#studioShell .studio-canvas-bar .a-low{font-size:12px}}
 @media(max-width:1220px){#studioShell .studio-canvas-bar .studio-btn{font-size:11.5px;padding-inline:.54em}#studioShell .studio-canvas-bar{padding:7px}#studioShell .a-low{font-size:11px}}
 </style><style>
@@ -3349,6 +3375,7 @@
       </div>
       <div class="studio-canvas-bar-group">
         <span class="studio-canvas-hint">Drag card headers to move · Drag corners to resize</span>
+        <label class="a-low" id="studioReadinessToggleWrap" title="Show or hide Audio &amp; Sync Health and Preflight Readiness panels without resetting their positions"><input id="studioReadinessToggle" type="checkbox" checked>Readiness</label>
         <button class="studio-btn ghost" id="studioResetLayoutBtn" type="button" title="Reset all Studio cards to default positions and sizes">↺ Reset Layout</button>
       </div>
     </div>
@@ -3504,7 +3531,8 @@
   </div>
   <div class="csBlock">
     <label><input id="csBake" type="checkbox">Apply grade to MP4</label>
-    <small>Separate graded file. Premiere XML stays clean. Preview bypasses colour during recording.</small>
+    <label><input id="csRecPreview" type="checkbox">Grade preview while recording</label>
+    <small>Separate graded file. Premiere XML and recorded takes always stay clean.</small>
     <div class="csRow"><small>Saved in this browser per take</small><button id="csReset">Reset all</button></div>
   </div>
 </aside>
@@ -3560,6 +3588,7 @@
         <div class="mc-angle-tile" id="mcTile1" data-mc-angle="1">
           <div class="mc-angle-top">
             <span><span class="mc-key-pill">1</span> <span id="mcTitle1">Tripod iPhone</span></span>
+            <button type="button" class="mc-angle-scrub-btn" id="mcAngleScrub1" data-mc-angle-scrub="1" aria-pressed="true" aria-label="Toggle live scrub for Angle 1" title="Live scrub ON for Angle 1 (click to turn off scrubbing on this video)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/><path class="scrub-slash" d="M4 20L20 4"/></svg></button>
             <select id="mcClipSel1" class="mc-select" style="max-width:190px; padding:2px 6px; font-size:11px;"></select>
           </div>
           <div class="mc-angle-vid-wrap">
@@ -3578,6 +3607,7 @@
         <div class="mc-angle-tile" id="mcTile2" data-mc-angle="2">
           <div class="mc-angle-top">
             <span><span class="mc-key-pill">2</span> <span id="mcTitle2">MacBook Camera</span></span>
+            <button type="button" class="mc-angle-scrub-btn" id="mcAngleScrub2" data-mc-angle-scrub="2" aria-pressed="true" aria-label="Toggle live scrub for Angle 2" title="Live scrub ON for Angle 2 (click to turn off scrubbing on this video)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/><path class="scrub-slash" d="M4 20L20 4"/></svg></button>
             <select id="mcClipSel2" class="mc-select" style="max-width:190px; padding:2px 6px; font-size:11px;"></select>
           </div>
           <div class="mc-angle-vid-wrap">
@@ -3596,6 +3626,7 @@
         <div class="mc-angle-tile" id="mcTile3" data-mc-angle="3">
           <div class="mc-angle-top">
             <span><span class="mc-key-pill">3</span> <span id="mcTitle3">Screen Capture</span></span>
+            <button type="button" class="mc-angle-scrub-btn" id="mcAngleScrub3" data-mc-angle-scrub="3" aria-pressed="true" aria-label="Toggle live scrub for Angle 3" title="Live scrub ON for Angle 3 (click to turn off scrubbing on this video)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/><path class="scrub-slash" d="M4 20L20 4"/></svg></button>
             <select id="mcClipSel3" class="mc-select" style="max-width:190px; padding:2px 6px; font-size:11px;"></select>
           </div>
           <div class="mc-angle-vid-wrap">
@@ -3660,8 +3691,9 @@
 
     <section class="mc-timeline-card" id="mcTimelineCard">
       <div class="studio-card-head" style="cursor:default;">
-        <span>Switched Cut Timeline (Click bar to scrub · Press 1–9 or click angle tiles to cut on the fly)</span>
+        <span>Switched Cut Timeline (Drag playhead or click bar to scrub · Press 1–9 or click angle tiles to cut on the fly)</span>
         <div style="display:flex; align-items:center; gap:6px;">
+          <button class="mc-mini-btn mc-scrub-toggle" id="mcScrubToggleBtn" type="button" aria-pressed="true" title="Toggle live video scrubbing across source angle monitors and Program Monitor while dragging the playhead">Scrub: ON</button>
           <button class="mc-mini-btn" id="mcSplitHereBtn" type="button" title="Add a cut point at the current playhead frame">+ Split at Playhead</button>
           <button class="mc-mini-btn" id="mcDeleteCutBtn" type="button" title="Merge selected cut segment into previous segment">⌫ Merge Selected Cut</button>
           <button class="mc-mini-btn" id="mcResetCutsBtn" type="button" title="Reset timeline to a single continuous angle">Reset Cuts</button>
@@ -6094,6 +6126,63 @@
   let studioDiskInfo = null;
   let studioDiskLastFetchAt = 0;
   let serverRecordingNotified = false;
+  let serverRecordingSentActive = false;
+  let recHeartbeatWorker = null;
+  let recHeartbeatWorkerUrl = null;
+  let recHeartbeatFallbackIv = null;
+  let recHeartbeatRetryTimer = null;
+  let recHeartbeatFailStreak = 0;
+  let recHeartbeatSeq = 0;
+  const recHeartbeatClientId = 'hb-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
+  let recHeartbeatStats = { active: false, sent: 0, ok: 0, fail: 0, retries: 0, lastOkAt: 0, lastErr: '' };
+  window._recHeartbeatStats = () => ({ ...recHeartbeatStats, failStreak: recHeartbeatFailStreak, notified: serverRecordingNotified, sentActive: serverRecordingSentActive });
+
+  function clearRecordingHeartbeatTimers() {
+    if (recHeartbeatRetryTimer) { clearTimeout(recHeartbeatRetryTimer); recHeartbeatRetryTimer = null; }
+    if (recHeartbeatWorker) { try { recHeartbeatWorker.terminate(); } catch (e) {} recHeartbeatWorker = null; }
+    if (recHeartbeatWorkerUrl) { URL.revokeObjectURL(recHeartbeatWorkerUrl); recHeartbeatWorkerUrl = null; }
+    if (recHeartbeatFallbackIv) { clearInterval(recHeartbeatFallbackIv); recHeartbeatFallbackIv = null; }
+    recHeartbeatFailStreak = 0;
+    recHeartbeatStats.active = false;
+  }
+
+  function startRecordingHeartbeatTimer() {
+    if (recHeartbeatStats.active) return;
+    recHeartbeatStats.active = true;
+    const intervalMs = (typeof window._recHeartbeatIntervalMs === 'number' && window._recHeartbeatIntervalMs >= 200)
+      ? window._recHeartbeatIntervalMs : 10000;
+    const onTick = (isRetry) => {
+      const stillRec = camState === 'recording' || camState === 'stopping' || !!window._trRecordingActive;
+      if (!stillRec) {
+        clearRecordingHeartbeatTimers();
+        return;
+      }
+      if (isRetry) recHeartbeatStats.retries++;
+      notifyServerRecordingState(true, true);
+    };
+    try {
+      const blob = new Blob([`
+        let retryId = null;
+        const iv = setInterval(() => postMessage('tick'), ${Math.round(intervalMs)});
+        self.onmessage = ({ data }) => {
+          if (data && data.cmd === 'retry') {
+            if (retryId) clearTimeout(retryId);
+            retryId = setTimeout(() => { retryId = null; postMessage('retry'); }, Math.max(50, data.ms || 1500));
+          } else if (data && data.cmd === 'cancel_retry') {
+            if (retryId) { clearTimeout(retryId); retryId = null; }
+          } else {
+            clearInterval(iv);
+            if (retryId) clearTimeout(retryId);
+          }
+        };
+      `], { type: 'application/javascript' });
+      recHeartbeatWorkerUrl = URL.createObjectURL(blob);
+      recHeartbeatWorker = new Worker(recHeartbeatWorkerUrl);
+      recHeartbeatWorker.onmessage = (e) => onTick(e.data === 'retry');
+    } catch (e) {
+      recHeartbeatFallbackIv = setInterval(() => onTick(false), intervalMs);
+    }
+  }
 
   async function refreshStudioDiskSpace(force = false) {
     if (!studioServerAvailable) return null;
@@ -6109,15 +6198,58 @@
     return studioDiskInfo;
   }
 
-  function notifyServerRecordingState(active) {
+  function notifyServerRecordingState(active, force = false) {
     const next = !!active;
-    if (!studioServerAvailable || serverRecordingNotified === next) return;
-    serverRecordingNotified = next;
+    if (next) startRecordingHeartbeatTimer();
+    else clearRecordingHeartbeatTimers();
+    if (!force && !studioServerAvailable) return;
+    if (!force) {
+      if (next && serverRecordingNotified === true) return;
+      // Never suppress Stop (false) while a Start (true) is in flight or unacknowledged!
+      if (!next && serverRecordingNotified === false && !serverRecordingSentActive) return;
+    }
+    if (next) serverRecordingSentActive = true;
+    if (recHeartbeatRetryTimer) { clearTimeout(recHeartbeatRetryTimer); recHeartbeatRetryTimer = null; }
+    if (recHeartbeatWorker) { try { recHeartbeatWorker.postMessage({ cmd: 'cancel_retry' }); } catch (e) {} }
+    const seq = ++recHeartbeatSeq;
+    recHeartbeatStats.sent++;
     fetch('/api/recording-state', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ active: next })
-    }).catch(() => {});
+      body: JSON.stringify({ active: next, heartbeat: !!force, ts: Date.now(), seq, clientId: recHeartbeatClientId })
+    }).then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (seq !== recHeartbeatSeq) return;
+      studioServerAvailable = true;
+      serverRecordingNotified = next;
+      if (!next) serverRecordingSentActive = false;
+      recHeartbeatFailStreak = 0;
+      recHeartbeatStats.ok++;
+      recHeartbeatStats.lastOkAt = Date.now();
+      recHeartbeatStats.lastErr = '';
+    }).catch((err) => {
+      if (seq !== recHeartbeatSeq) return;
+      recHeartbeatStats.fail++;
+      recHeartbeatStats.lastErr = (err && err.message) ? err.message : 'Network error';
+      // Retry with capped backoff inside the dedicated Worker (survives hidden Chrome tabs & mid-take server restarts)
+      const stillWanted = next
+        ? (camState === 'recording' || camState === 'stopping' || !!window._trRecordingActive)
+        : (camState !== 'recording' && camState !== 'stopping' && !window._trRecordingActive);
+      if (!stillWanted) return;
+      recHeartbeatFailStreak++;
+      if (!next && recHeartbeatFailStreak > 4) return;
+      const retryBase = (typeof window._recHeartbeatRetryMs === 'number' && window._recHeartbeatRetryMs >= 100)
+        ? window._recHeartbeatRetryMs : 1500;
+      const delayMs = Math.min(5000, Math.round(retryBase * Math.pow(1.5, Math.min(4, recHeartbeatFailStreak - 1))));
+      if (next && recHeartbeatWorker) {
+        try { recHeartbeatWorker.postMessage({ cmd: 'retry', ms: delayMs }); return; } catch (e) {}
+      }
+      recHeartbeatRetryTimer = setTimeout(() => {
+        recHeartbeatRetryTimer = null;
+        recHeartbeatStats.retries++;
+        notifyServerRecordingState(next, true);
+      }, delayMs);
+    });
   }
 
   fetch('/api/ping', { cache: 'no-store' })
@@ -9953,12 +10085,39 @@
     const studioAddCamBtn = document.getElementById('studioAddCamBtn');
     const studioAddScreenBtn = document.getElementById('studioAddScreenBtn');
     const studioToggleInfoBtn = document.getElementById('studioToggleInfoBtn');
+    const studioReadinessToggle = document.getElementById('studioReadinessToggle');
     const studioResetLayoutBtn = document.getElementById('studioResetLayoutBtn');
 
     /* ---------- Free-Floating Draggable, Resizable & Collapsible Studio Canvas ---------- */
     const STUDIO_LAYOUT_KEY = 'archStudioGoldV1';
+    const STUDIO_READINESS_KEY = 'studioReadinessVisibleV1';
+    let studioReadinessVisible = (() => {
+      const saved = storeGet(STUDIO_READINESS_KEY);
+      return saved === null ? true : saved !== '0';
+    })();
     let studioTopZ = 20;
     let studioLayoutReady = false;
+
+    const getReadinessCards = () =>
+      studioCanvas ? Array.from(studioCanvas.querySelectorAll(':scope > .studio-card[data-card-id="health"], :scope > .studio-card[data-card-id="preflight"]')) : [];
+
+    const applyStudioReadinessVisible = (visible, persist = true) => {
+      studioReadinessVisible = !!visible;
+      for (const card of getReadinessCards()) {
+        card.hidden = !studioReadinessVisible;
+      }
+      if (studioReadinessToggle) {
+        studioReadinessToggle.checked = studioReadinessVisible;
+        studioReadinessToggle.setAttribute('aria-checked', studioReadinessVisible ? 'true' : 'false');
+      }
+      if (persist) {
+        storeSet(STUDIO_READINESS_KEY, studioReadinessVisible ? '1' : '0');
+      }
+    };
+    window._studioReadiness = {
+      isVisible: () => studioReadinessVisible,
+      setVisible: (v) => applyStudioReadinessVisible(v, true)
+    };
 
     const bringCardToFront = (card) => {
       if (!card) return;
@@ -10643,6 +10802,7 @@
 
       studioLayoutReady = true;
       updateToggleInfoBtnLabel();
+      applyStudioReadinessVisible(forceReset ? true : studioReadinessVisible, !!forceReset);
       if(forceReset){if(extraScreens.size||extraCameras.size>(localStudio?1:0))saveStudioLayout();else storeSet(STUDIO_LAYOUT_KEY,'');}
     };
 
@@ -10711,6 +10871,13 @@
         });
         updateToggleInfoBtnLabel();
         saveStudioLayout();
+      });
+    }
+
+    applyStudioReadinessVisible(studioReadinessVisible, false);
+    if (studioReadinessToggle) {
+      studioReadinessToggle.addEventListener('change', () => {
+        applyStudioReadinessVisible(studioReadinessToggle.checked, true);
       });
     }
 
@@ -10977,9 +11144,8 @@
         window._studioTickHooks.studioGold();
       }
 
-      // Fast recording path: only update clock/pill/rec label + 10s server recording heartbeat (zero heavy DOM queries!)
+      // Fast recording path: only update clock/pill/rec label (dedicated heartbeat timer runs independently of UI visibility!)
       if (isRec || isStopping) {
-        if (isRec && studioTickCount % 40 === 0) notifyServerRecordingState(true);
         if (clockEl && !localStudio) clockEl.textContent = new Date().toLocaleTimeString([], { hour12: false });
         if (statePill && !localStudio) {
           statePill.textContent = isRec ? 'RECORDING' : 'FINALIZING';
@@ -11106,6 +11272,7 @@
     const playheadEl = document.getElementById('mcPlayhead');
     const cutsChipsEl = document.getElementById('mcCutsChips');
     const splitHereBtn = document.getElementById('mcSplitHereBtn');
+    const scrubToggleBtn = document.getElementById('mcScrubToggleBtn');
     const deleteCutBtn = document.getElementById('mcDeleteCutBtn');
     const resetCutsBtn = document.getElementById('mcResetCutsBtn');
     const exportXmlBtn = document.getElementById('mcExportXmlBtn');
@@ -11204,6 +11371,14 @@
       }
       if (tileEls[i] && !tileEls[i]._mcWired) {
         tileEls[i]._mcWired = true;
+        const scrubBtn = tileEls[i].querySelector('[data-mc-angle-scrub]');
+        if (scrubBtn && !scrubBtn._mcWired) {
+          scrubBtn._mcWired = true;
+          scrubBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMcAngleScrubEnabled(i, !isAngleScrubEnabled(i));
+          });
+        }
         tileEls[i].addEventListener('click', () => {
           const splitFwd = mc.playing ? !!(liveCutToggle && liveCutToggle.checked) : false;
           setCutAtFrame(mc.curFrame, i, splitFwd);
@@ -11252,6 +11427,7 @@
           tile.innerHTML = `
             <div class="mc-angle-top">
               <span><span class="mc-key-pill">${i}</span> <span id="mcTitle${i}">${ANGLE_LABELS[i]}</span></span>
+              <button type="button" class="mc-angle-scrub-btn" id="mcAngleScrub${i}" data-mc-angle-scrub="${i}" aria-pressed="true" aria-label="Toggle live scrub for Angle ${i}" title="Live scrub ON for Angle ${i} (click to turn off scrubbing on this video)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/><path class="scrub-slash" d="M4 20L20 4"/></svg></button>
               <select id="mcClipSel${i}" class="mc-select" style="max-width:190px; padding:2px 6px; font-size:11px;"></select>
             </div>
             <div class="mc-angle-vid-wrap">
@@ -11281,6 +11457,7 @@
       }
       if (anglesColEl) anglesColEl.classList.toggle('multi-grid', mcAngleCount >= 4);
       syncMasterAudioSelectOptions();
+      updateScrubToggleUI();
     }
 
     const mc = {
@@ -11303,14 +11480,19 @@
         2: null,
         3: null
       },
-      // Authoritative playback AudioContext & normalized master stereo buffer (48kHz, totalFrames*1600 samples)
+      // Authoritative playback AudioContext & chunked master audio plan (48kHz, zero monolithic PCM retention)
       audioCtx: null,
       audioSource: null,
+      audioPlayer: null,
       audioStartCtxTime: 0,
       audioStartFrame: 0,
       masterPcmL: null,
       masterPcmR: null,
       masterAudioBuf: null,
+      masterAudioPlan: null,
+      masterWavePeaks: null,
+      masterFramePeaks: null,
+      masterAudioRev: 0,
       audioStats: null,
       rafId: null,
       lastSlaveSyncAt: 0,
@@ -11484,6 +11666,7 @@
         mc.cuts.splice(hit.idx + 1, 0, { startFrame: f, endFrame: rightEnd, angle: newAngle });
         mc.selectedCutIdx = hit.idx + 1;
       }
+      mc.skipPersistUntilUserEdit = false;
       normalizeCuts();
       renderTimelineUI();
       drawProgramFrame(mc.curFrame);
@@ -11754,58 +11937,175 @@
       ];
     }
 
-    function renderMasterPcm({totalSamples, channels, srcSr, startSourceSec, slope, sourceAngle, sourceName, normOn, manualDb}) {
-      const outL = new Float32Array(totalSamples);
-      const outR = new Float32Array(totalSamples);
-      if (!channels) return {outL,outR,stats:{hasAudio:false,speechDb:-Infinity,autoGainDb:0,
-        totalGainDb:0,maxLimRedDb:0,peakDb:-Infinity},report:'Audio: Silent / No Track'};
-      const [ch0, ch1 = ch0] = channels;
-      const srcLen = ch0.length;
+    // Chunked two-pass master-audio DSP constants (keeps editor & worker memory flat at any take length)
+    const MASTER_CHUNK_SAMPLES = 240000;       // 5.0 s @ 48 kHz (= 100 x 50 ms loudness windows)
+    const MASTER_LIMITER_OVERLAP = 1600;       // 33.3 ms lookahead tail: (1 - attStep)^1600 ≈ 2e-9 < float32 eps
+    const MASTER_WAVE_BINS = 1800;             // Matches #a-wave canvas width (7.2 KB)
+    const MASTER_PLAY_CHUNK_SAMPLES = 144000;  // 3.0 s @ 48 kHz live streaming chunk (~1.1 MB stereo)
+    const MASTER_PLAY_PREROLL_SAMPLES = 24000; // 0.5 s @ 48 kHz settle preroll for HPF + limiter on seek
+
+    function createBiquadState() {
+      return { x1: 0, x2: 0, y1: 0, y2: 0 };
+    }
+
+    function applyBiquadChunk(buf, len, b0, b1, b2, a1, a2, st) {
+      let x1 = st.x1, x2 = st.x2, y1 = st.y1, y2 = st.y2;
+      for (let i = 0; i < len; i++) {
+        const x0 = buf[i];
+        const y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        buf[i] = y0;
+        x2 = x1; x1 = x0;
+        y2 = y1; y1 = y0;
+      }
+      st.x1 = x1; st.x2 = x2; st.y1 = y1; st.y2 = y2;
+    }
+
+    function readMasterSourceSlice(srcBuf, startSourceSec, slope, srcSr, outStart, outLen, reuse = null) {
+      const srcLen = srcBuf.length;
       const sampleStep = slope * (srcSr / SR);
+      const firstPos = startSourceSec * srcSr + outStart * sampleStep;
+      const lastPos = startSourceSec * srcSr + (outStart + Math.max(0, outLen - 1)) * sampleStep;
+      const minPos = Math.min(firstPos, lastPos);
+      const maxPos = Math.max(firstPos, lastPos);
+      const s0 = clamp(Math.floor(minPos), 0, Math.max(0, srcLen));
+      const s1 = clamp(Math.floor(maxPos) + 2, s0, srcLen);
+      const sliceLen = s1 - s0;
+      if (sliceLen <= 0) {
+        return { ch0: new Float32Array(0), ch1: null, sliceOffset: s0, srcLen };
+      }
+      const ch0 = (reuse && reuse.ch0 && reuse.ch0.length >= sliceLen) ? reuse.ch0 : new Float32Array(sliceLen);
+      if (reuse && reuse.ch0 === ch0) reuse.ch0 = null;
+      srcBuf.copyFromChannel(ch0.length === sliceLen ? ch0 : ch0.subarray(0, sliceLen), 0, s0);
+      let ch1 = null;
+      if (srcBuf.numberOfChannels >= 2) {
+        ch1 = (reuse && reuse.ch1 && reuse.ch1.length >= sliceLen) ? reuse.ch1 : new Float32Array(sliceLen);
+        if (reuse && reuse.ch1 === ch1) reuse.ch1 = null;
+        srcBuf.copyFromChannel(ch1.length === sliceLen ? ch1 : ch1.subarray(0, sliceLen), 1, s0);
+      }
+      return { ch0, ch1, sliceOffset: s0, srcLen };
+    }
 
-      for (let i = 0; i < totalSamples; i++) {
-        const pos = startSourceSec * srcSr + i * sampleStep;
-        const idx = Math.floor(pos);
-        if (idx >= 0 && idx < srcLen - 1) {
-          const frac = pos - idx;
-          outL[i] = ch0[idx] + frac * (ch0[idx + 1] - ch0[idx]);
-          outR[i] = ch1[idx] + frac * (ch1[idx + 1] - ch1[idx]);
-        } else if (idx === srcLen - 1) {
-          outL[i] = ch0[idx];
-          outR[i] = ch1[idx];
+    function createMasterAudioChunkWorkerSource() {
+      const helpers = [clamp, createBiquadState, applyBiquadChunk, designHighPassBiquad, designHighShelfBiquad];
+      return `'use strict';
+const SR = ${SR};
+const SAMPLES_PER_FRAME = ${SAMPLES_PER_FRAME};
+${helpers.join('\n')}
+
+const hpf80 = designHighPassBiquad(80, SR);
+const hpf38 = designHighPassBiquad(38, SR);
+const shelf = designHighShelfBiquad(1500, SR, 4.0);
+const ceilLin = Math.pow(10, -1.5 / 20);
+const lookahead = 240;
+const attStep = 1.0 - Math.exp(-3.0 / lookahead);
+const relStep = 1.0 - Math.exp(-1.0 / (0.100 * SR));
+const winSamples = Math.round(0.050 * SR);
+
+let p1 = null;
+let p2 = null;
+
+function resampleInto(dstL, dstR, dstOff, outStart, chunkLen, ch0, ch1, sliceOffset, srcLen, startSourceSec, srcSr, sampleStep) {
+  for (let j = 0; j < chunkLen; j++) {
+    const i = outStart + j;
+    const pos = startSourceSec * srcSr + i * sampleStep;
+    const idx = Math.floor(pos);
+    const d = dstOff + j;
+    if (idx >= 0 && idx < srcLen - 1) {
+      const k = idx - sliceOffset;
+      const frac = pos - idx;
+      const l0 = ch0[k];
+      dstL[d] = l0 + frac * (ch0[k + 1] - l0);
+      if (ch1) {
+        const r0 = ch1[k];
+        dstR[d] = r0 + frac * (ch1[k + 1] - r0);
+      } else {
+        dstR[d] = dstL[d];
+      }
+    } else if (idx === srcLen - 1) {
+      const k = idx - sliceOffset;
+      dstL[d] = ch0[k];
+      dstR[d] = ch1 ? ch1[k] : dstL[d];
+    } else {
+      dstL[d] = 0;
+      dstR[d] = 0;
+    }
+  }
+}
+
+onmessage = ({ data }) => {
+  const { id, cmd } = data;
+  try {
+    if (cmd === 'p1_init') {
+      const chunkSize = Math.max(4096, data.chunkSize || ${MASTER_CHUNK_SAMPLES});
+      const numWin = Math.floor(data.totalSamples / winSamples);
+      p1 = {
+        totalSamples: data.totalSamples,
+        srcSr: data.srcSr,
+        startSourceSec: data.startSourceSec,
+        sampleStep: data.slope * (data.srcSr / SR),
+        normOn: !!data.normOn,
+        manualDb: Number(data.manualDb) || 0,
+        numWin,
+        winMs: new Float64Array(numWin),
+        winDb: new Float32Array(numWin),
+        winIdx: 0,
+        winFill: 0,
+        winSq: 0,
+        bufL: new Float32Array(chunkSize),
+        bufR: new Float32Array(chunkSize),
+        bufKw: new Float32Array(chunkSize),
+        stHpfL: createBiquadState(),
+        stHpfR: createBiquadState(),
+        stHpf38: createBiquadState(),
+        stShelf: createBiquadState()
+      };
+      postMessage({ id, ok: true });
+      return;
+    }
+
+    if (cmd === 'p1_chunk') {
+      const s = p1;
+      const len = data.chunkLen;
+      if (len > s.bufL.length) {
+        s.bufL = new Float32Array(len);
+        s.bufR = new Float32Array(len);
+        s.bufKw = new Float32Array(len);
+      }
+      resampleInto(s.bufL, s.bufR, 0, data.outStart, len, data.ch0, data.ch1, data.sliceOffset, data.srcLen, s.startSourceSec, s.srcSr, s.sampleStep);
+      applyBiquadChunk(s.bufL, len, hpf80[0], hpf80[1], hpf80[2], hpf80[3], hpf80[4], s.stHpfL);
+      applyBiquadChunk(s.bufR, len, hpf80[0], hpf80[1], hpf80[2], hpf80[3], hpf80[4], s.stHpfR);
+      const kw = s.bufKw;
+      for (let j = 0; j < len; j++) kw[j] = 0.5 * (s.bufL[j] + s.bufR[j]);
+      applyBiquadChunk(kw, len, hpf38[0], hpf38[1], hpf38[2], hpf38[3], hpf38[4], s.stHpf38);
+      applyBiquadChunk(kw, len, shelf[0], shelf[1], shelf[2], shelf[3], shelf[4], s.stShelf);
+      let winIdx = s.winIdx, winFill = s.winFill, winSq = s.winSq;
+      const numWin = s.numWin, winMs = s.winMs, winDb = s.winDb;
+      for (let j = 0; j < len && winIdx < numWin; j++) {
+        const v = kw[j];
+        winSq += v * v;
+        winFill++;
+        if (winFill === winSamples) {
+          const msVal = winSq / winSamples;
+          winMs[winIdx] = msVal;
+          winDb[winIdx] = msVal > 1e-12 ? (10 * Math.log10(msVal) - 0.691) : -120;
+          winIdx++;
+          winFill = 0;
+          winSq = 0;
         }
       }
+      s.winIdx = winIdx; s.winFill = winFill; s.winSq = winSq;
+      const retT = [];
+      if (data.ch0 && data.ch0.buffer && data.ch0.buffer.byteLength) retT.push(data.ch0.buffer);
+      if (data.ch1 && data.ch1.buffer && data.ch1.buffer.byteLength) retT.push(data.ch1.buffer);
+      postMessage({ id, ok: true, ch0: data.ch0 || null, ch1: data.ch1 || null }, retT);
+      return;
+    }
 
-      // 1) 80 Hz rumble HPF on both channels
-      const hpf80 = designHighPassBiquad(80, SR);
-      applyBiquadInPlace(outL, ...hpf80);
-      applyBiquadInPlace(outR, ...hpf80);
-
-      // 2) K-weighted speech-gated loudness measurement on mono sum copy
-      const kw = new Float32Array(totalSamples);
-      for (let i = 0; i < totalSamples; i++) kw[i] = 0.5 * (outL[i] + outR[i]);
-      const hpf38 = designHighPassBiquad(38, SR);
-      const shelf = designHighShelfBiquad(1500, SR, 4.0);
-      applyBiquadInPlace(kw, ...hpf38);
-      applyBiquadInPlace(kw, ...shelf);
-
-      const winSamples = Math.round(0.050 * SR); // 50ms = 2400 samples
-      const numWin = Math.floor(totalSamples / winSamples);
-      const winMs = new Float64Array(numWin);
-      const winDb = new Float32Array(numWin);
-      for (let w = 0; w < numWin; w++) {
-        let sq = 0;
-        const base = w * winSamples;
-        for (let k = 0; k < winSamples; k++) {
-          const v = kw[base + k];
-          sq += v * v;
-        }
-        const msVal = sq / winSamples;
-        winMs[w] = msVal;
-        winDb[w] = msVal > 1e-12 ? (10 * Math.log10(msVal) - 0.691) : -120;
-      }
-
-      const sortedDb = Array.from(winDb).sort((a, b) => a - b);
+    if (cmd === 'p1_finish') {
+      const s = p1;
+      const numWin = s.numWin, winMs = s.winMs, winDb = s.winDb;
+      const sortedDb = new Float32Array(winDb);
+      sortedDb.sort();
       const floorDb = sortedDb.length ? sortedDb[Math.floor(sortedDb.length * 0.10)] : -70;
       const speechThreshDb = Math.max(-52, floorDb + 10);
       const isSpeech = new Uint8Array(numWin);
@@ -11814,7 +12114,6 @@
           for (let p = Math.max(0, w - 1); p <= Math.min(numWin - 1, w + 3); p++) isSpeech[p] = 1;
         }
       }
-
       let speechSumMs = 0, speechCount = 0;
       for (let w = 0; w < numWin; w++) {
         if (isSpeech[w]) { speechSumMs += winMs[w]; speechCount++; }
@@ -11824,74 +12123,256 @@
       if (speechCount >= 6 && speechSumMs > 0) {
         speechDb = 10 * Math.log10(speechSumMs / speechCount) - 0.691;
       } else {
-        // Fallback to overall gated RMS if take is very short or quiet
         let allSq = 0;
         for (let w = 0; w < numWin; w++) allSq += winMs[w];
         speechDb = (numWin > 0 && allSq > 1e-12) ? (10 * Math.log10(allSq / numWin) - 0.691) : -24;
       }
-
       const targetDb = -16.0;
-      const autoGainDb = normOn ? clamp(targetDb - speechDb, -6.0, 12.0) : 0;
-      const totalGainDb = autoGainDb + manualDb;
+      const autoGainDb = s.normOn ? clamp(targetDb - speechDb, -6.0, 12.0) : 0;
+      const totalGainDb = autoGainDb + s.manualDb;
       const linGain = Math.pow(10, totalGainDb / 20);
+      p1 = null;
+      postMessage({ id, ok: true, speechSec, speechDb, targetDb, autoGainDb, totalGainDb, linGain });
+      return;
+    }
 
-      // 3) Click-free offline linked-stereo 5ms lookahead limiter (-1.5 dBFS ceiling, backward-slew attack + forward 100ms release)
-      // Mathematically guaranteed ZERO ceiling overshoot AND smooth 5ms pre-transient attack ramp (no 1-sample click!)
-      const ceilLin = Math.pow(10, -1.5 / 20); // ~0.8414 (leaves AAC true-peak headroom)
-      const lookahead = 240; // 5.0 ms @ 48kHz
-      const attStep = 1.0 - Math.exp(-3.0 / lookahead); // ~5ms smooth backward attack slew
-      const relStep = 1.0 - Math.exp(-1.0 / (0.100 * SR)); // 100ms smooth forward release
-      const gainEnv = new Float32Array(totalSamples);
-      for (let i = 0; i < totalSamples; i++) {
-        outL[i] *= linGain;
-        outR[i] *= linGain;
-        const pk = Math.max(Math.abs(outL[i]), Math.abs(outR[i]));
-        gainEnv[i] = pk > ceilLin ? (ceilLin / pk) : 1.0;
+    if (cmd === 'p2_init') {
+      const overlap = Math.max(240, data.overlap || ${MASTER_LIMITER_OVERLAP});
+      const chunkSize = Math.max(4096, data.chunkSize || ${MASTER_CHUNK_SAMPLES});
+      const cap = chunkSize + overlap + 16;
+      const collectUiPeaks = !!data.collectUiPeaks;
+      const waveBins = data.waveBins || ${MASTER_WAVE_BINS};
+      p2 = {
+        totalSamples: data.totalSamples,
+        totalFrames: Math.max(1, data.totalFrames || Math.ceil(data.totalSamples / SAMPLES_PER_FRAME)),
+        srcSr: data.srcSr,
+        startSourceSec: data.startSourceSec,
+        sampleStep: data.slope * (data.srcSr / SR),
+        linGain: data.linGain,
+        overlap,
+        stageL: new Float32Array(cap),
+        stageR: new Float32Array(cap),
+        stageRawG: new Float32Array(cap),
+        stageEnv: new Float32Array(cap),
+        stageCount: 0,
+        stageStartIdx: 0,
+        prevOutG: 1.0,
+        dropRemaining: Math.max(0, data.dropSamples || 0),
+        stHpfL: createBiquadState(),
+        stHpfR: createBiquadState(),
+        minEnvGain: 1.0,
+        finalPeak: 0,
+        collectUiPeaks,
+        waveBins,
+        wavePeaks: collectUiPeaks ? new Float32Array(waveBins) : null,
+        framePeaks: collectUiPeaks ? new Float32Array(Math.max(1, data.totalFrames || Math.ceil(data.totalSamples / SAMPLES_PER_FRAME))) : null
+      };
+      postMessage({ id, ok: true });
+      return;
+    }
+
+    if (cmd === 'p2_chunk') {
+      const s = p2;
+      const len = data.chunkLen;
+      const needed = s.stageCount + len;
+      if (needed > s.stageL.length) {
+        const nextL = new Float32Array(needed);
+        const nextR = new Float32Array(needed);
+        const nextRaw = new Float32Array(needed);
+        nextL.set(s.stageL.subarray(0, s.stageCount));
+        nextR.set(s.stageR.subarray(0, s.stageCount));
+        nextRaw.set(s.stageRawG.subarray(0, s.stageCount));
+        s.stageL = nextL;
+        s.stageR = nextR;
+        s.stageRawG = nextRaw;
+        s.stageEnv = new Float32Array(needed);
       }
-
-      // Backward attack slew pass: ramps gain smoothly downward over ~5ms BEFORE any transient (never raises gainEnv[i]!)
-      for (let i = totalSamples - 2; i >= 0; i--) {
-        const nextG = gainEnv[i + 1];
-        const slewed = nextG + (1.0 - nextG) * attStep;
-        if (slewed < gainEnv[i]) gainEnv[i] = slewed;
-      }
-
-      // Forward 100ms release pass + apply gain (never raises gainEnv[i] -> zero ceiling overshoot guaranteed!)
-      let minEnvGain = 1.0;
-      let finalPeak = 0;
-      for (let i = 0; i < totalSamples; i++) {
-        if (i > 0) {
-          const prevG = gainEnv[i - 1];
-          const relG = prevG + (1.0 - prevG) * relStep;
-          if (relG < gainEnv[i]) gainEnv[i] = relG;
+      if (len > 0) {
+        resampleInto(s.stageL, s.stageR, s.stageCount, data.outStart, len, data.ch0, data.ch1, data.sliceOffset, data.srcLen, s.startSourceSec, s.srcSr, s.sampleStep);
+        applyBiquadChunk(s.stageL.subarray(s.stageCount, needed), len, hpf80[0], hpf80[1], hpf80[2], hpf80[3], hpf80[4], s.stHpfL);
+        applyBiquadChunk(s.stageR.subarray(s.stageCount, needed), len, hpf80[0], hpf80[1], hpf80[2], hpf80[3], hpf80[4], s.stHpfR);
+        const lg = s.linGain;
+        for (let k = s.stageCount; k < needed; k++) {
+          s.stageL[k] *= lg;
+          s.stageR[k] *= lg;
+          const pk = Math.max(Math.abs(s.stageL[k]), Math.abs(s.stageR[k]));
+          s.stageRawG[k] = pk > ceilLin ? (ceilLin / pk) : 1.0;
         }
-        const g = gainEnv[i];
-        if (g < minEnvGain) minEnvGain = g;
-        outL[i] *= g;
-        outR[i] *= g;
-        const pk = Math.max(Math.abs(outL[i]), Math.abs(outR[i]));
-        if (pk > finalPeak) finalPeak = pk;
+      }
+      const totalInStage = needed;
+      const emitCount = data.isLast ? totalInStage : Math.max(0, totalInStage - s.overlap);
+      const retIn = [];
+      if (data.ch0 && data.ch0.buffer && data.ch0.buffer.byteLength) retIn.push(data.ch0.buffer);
+      if (data.ch1 && data.ch1.buffer && data.ch1.buffer.byteLength) retIn.push(data.ch1.buffer);
+      if (emitCount <= 0) {
+        s.stageCount = totalInStage;
+        postMessage({ id, ok: true, emitted: 0, outL: null, outR: null, ch0: data.ch0 || null, ch1: data.ch1 || null }, retIn);
+        return;
       }
 
-      const maxLimRedDb = minEnvGain < 0.999 ? (20 * Math.log10(minEnvGain)) : 0;
-      const peakDb = finalPeak > 1e-9 ? (20 * Math.log10(finalPeak)) : -120;
-      const stats = {
-        hasAudio: true, sourceAngle, sourceName,
-        speechSec: Number(speechSec.toFixed(1)),
-        measuredSpeechDb: Number(speechDb.toFixed(1)),
-        targetSpeechDb: targetDb,
-        autoGainDb: Number(autoGainDb.toFixed(1)),
-        manualGainDb: Number(manualDb.toFixed(1)),
-        totalGainDb: Number(totalGainDb.toFixed(1)),
-        ceilingDbfs: -1.5,
-        maxLimiterReductionDb: Number(maxLimRedDb.toFixed(1)),
-        finalPeakDbfs: Number(peakDb.toFixed(1))
+      // Backward attack slew pass (Float32-exact with monolithic gainEnv, leaving tail stageRawG pristine!)
+      const rawG = s.stageRawG;
+      const env = s.stageEnv;
+      let nextG = rawG[totalInStage - 1];
+      if (emitCount === totalInStage) env[totalInStage - 1] = nextG;
+      for (let k = totalInStage - 2; k >= 0; k--) {
+        let g = rawG[k];
+        const slewed = nextG + (1.0 - nextG) * attStep;
+        if (slewed < g) g = Math.fround(slewed);
+        nextG = g;
+        if (k < emitCount) env[k] = g;
+      }
+
+      // Forward 100ms release pass + apply gain + update stats/UI peaks
+      const skip = Math.min(emitCount, s.dropRemaining);
+      const keep = emitCount - skip;
+      const wantPcm = !!data.wantPcm && keep > 0;
+      const outL = wantPcm ? new Float32Array(keep) : null;
+      const outR = wantPcm ? new Float32Array(keep) : null;
+      const collectUi = s.collectUiPeaks;
+      const wavePeaks = s.wavePeaks;
+      const framePeaks = s.framePeaks;
+      const waveBins = s.waveBins;
+      const totSamples = Math.max(1, s.totalSamples);
+      let prevOutG = s.prevOutG;
+      let minEnvGain = s.minEnvGain;
+      let finalPeak = s.finalPeak;
+      const baseIdx = s.stageStartIdx;
+
+      for (let k = 0; k < emitCount; k++) {
+        let g = env[k];
+        const globalIdx = baseIdx + k;
+        if (globalIdx > 0) {
+          const relG = prevOutG + (1.0 - prevOutG) * relStep;
+          if (relG < g) g = Math.fround(relG);
+        }
+        prevOutG = g;
+        const l = Math.fround(s.stageL[k] * g);
+        const r = Math.fround(s.stageR[k] * g);
+        if (k >= skip) {
+          if (g < minEnvGain) minEnvGain = g;
+          if (wantPcm) {
+            outL[k - skip] = l;
+            outR[k - skip] = r;
+          }
+          const pk = Math.max(Math.abs(l), Math.abs(r));
+          if (pk > finalPeak) finalPeak = pk;
+          if (collectUi) {
+            const absL = Math.abs(l);
+            const bin = Math.floor((globalIdx * waveBins) / totSamples);
+            if (bin < waveBins && absL > wavePeaks[bin]) wavePeaks[bin] = absL;
+            const fr = Math.floor(globalIdx / SAMPLES_PER_FRAME);
+            if (fr < framePeaks.length && absL > framePeaks[fr]) framePeaks[fr] = absL;
+          }
+        }
+      }
+
+      s.prevOutG = prevOutG;
+      s.minEnvGain = minEnvGain;
+      s.finalPeak = finalPeak;
+      s.dropRemaining -= skip;
+      const remain = totalInStage - emitCount;
+      if (remain > 0) {
+        s.stageL.copyWithin(0, emitCount, totalInStage);
+        s.stageR.copyWithin(0, emitCount, totalInStage);
+        s.stageRawG.copyWithin(0, emitCount, totalInStage);
+      }
+      s.stageCount = remain;
+      s.stageStartIdx += emitCount;
+
+      if (wantPcm) {
+        postMessage({ id, ok: true, emitted: keep, outL, outR, ch0: data.ch0 || null, ch1: data.ch1 || null }, [outL.buffer, outR.buffer, ...retIn]);
+      } else {
+        postMessage({ id, ok: true, emitted: keep, outL: null, outR: null, ch0: data.ch0 || null, ch1: data.ch1 || null }, retIn);
+      }
+      return;
+    }
+
+    if (cmd === 'p2_finish') {
+      const s = p2;
+      const minEnvGain = s ? s.minEnvGain : 1.0;
+      const finalPeak = s ? s.finalPeak : 0;
+      const wavePeaks = s ? s.wavePeaks : null;
+      const framePeaks = s ? s.framePeaks : null;
+      p2 = null;
+      const transfer = [];
+      if (wavePeaks) transfer.push(wavePeaks.buffer);
+      if (framePeaks) transfer.push(framePeaks.buffer);
+      postMessage({ id, ok: true, minEnvGain, finalPeak, wavePeaks, framePeaks }, transfer);
+      return;
+    }
+
+    throw new Error('Unknown master audio worker command: ' + cmd);
+  } catch (err) {
+    postMessage({ id, ok: false, error: err && err.message ? err.message : String(err) });
+  }
+};
+`;
+    }
+
+    function openMasterAudioWorker(signal, name = 'Studio-masterAudioChunk') {
+      if (signal) signal.throwIfAborted();
+      const url = URL.createObjectURL(new Blob([createMasterAudioChunkWorkerSource()], { type: 'text/javascript' }));
+      const worker = new Worker(url, { name });
+      let nextId = 1;
+      let closed = false;
+      const pending = new Map();
+
+      function failAll(err) {
+        for (const { reject } of pending.values()) reject(err);
+        pending.clear();
+      }
+      function close() {
+        if (closed) return;
+        closed = true;
+        if (signal) signal.removeEventListener('abort', onAbort);
+        try { worker.terminate(); } catch (e) {}
+        URL.revokeObjectURL(url);
+        failAll(new Error('Master audio worker closed'));
+      }
+      const onAbort = () => {
+        const reason = signal?.reason || new Error('Aborted');
+        closed = true;
+        try { worker.terminate(); } catch (e) {}
+        URL.revokeObjectURL(url);
+        failAll(reason);
+      };
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+
+      worker.onmessage = ({ data }) => {
+        const slot = pending.get(data.id);
+        if (!slot) return;
+        pending.delete(data.id);
+        if (data.ok) slot.resolve(data);
+        else slot.reject(new Error(data.error || 'Master audio worker error'));
+      };
+      worker.onerror = (e) => {
+        const err = new Error(e.message || 'Master audio worker unavailable');
+        close();
+        failAll(err);
+      };
+      worker.onmessageerror = () => {
+        const err = new Error('Master audio worker transfer failed');
+        close();
+        failAll(err);
       };
 
-        const gSign = totalGainDb >= 0 ? '+' : '';
-        const capWarn = (normOn && autoGainDb >= 11.9) ? ' (cap)' : '';
-        const report = `Audio: ${speechDb.toFixed(1)} → ${(speechDb + totalGainDb).toFixed(1)} dB (${gSign}${totalGainDb.toFixed(1)} dB${capWarn} · Pk ${peakDb.toFixed(1)} dBFS)`;
-      return {outL,outR,stats,report};
+      function call(msg, transfer = []) {
+        if (closed) return Promise.reject(new Error('Master audio worker closed'));
+        if (signal?.aborted) return Promise.reject(signal.reason || new Error('Aborted'));
+        const id = nextId++;
+        return new Promise((resolve, reject) => {
+          pending.set(id, { resolve, reject });
+          try {
+            worker.postMessage({ ...msg, id }, transfer);
+          } catch (err) {
+            pending.delete(id);
+            reject(err);
+          }
+        });
+      }
+
+      return { call, close };
     }
 
     // A single-use worker per task keeps full-size originals and DSP scratch arrays
@@ -11900,7 +12381,7 @@
       signal.throwIfAborted();
       const helpers = [clamp,buildChirpTemplates,detectChirpInWindow,detectSpeechOffsetSec,
         monoWindow,scanSync,applyBiquadInPlace,designHighPassBiquad,designHighShelfBiquad,
-        renderMasterPcm,inspectMp4VfrHealth,probeTiming];
+        inspectMp4VfrHealth,probeTiming];
       const body = 'const SR='+SR+';\n' + helpers.join('\n') + '\n' +
         'onmessage = ({data}) => { const value = '+task.name+'(data);' +
         'postMessage(value, value.outL ? [value.outL.buffer,value.outR.buffer] : value.original ? [value.original] : []); };';
@@ -11926,7 +12407,6 @@
     }
 
     // Copy only the first 25s (speech fallback) and last sweep for synchronization.
-    // The master needs full PCM, so yield between chunks, including on long takes.
     async function copyPcm(buf,start,end,signal) {
       const parts = [];
       for (let c=0; c<Math.min(2,buf.numberOfChannels); c++) {
@@ -11958,64 +12438,338 @@
       return inputs.length ? runEditorJob(scanSync,{inputs,refIndex},transfer,signal) : {};
     }
 
+    async function runChunkedMasterAudioStats({
+      srcBuf, totalSamples, totalFrames, sourceAngle, sourceName,
+      startSourceSec, slope, normOn, manualDb, signal, chunkSize = MASTER_CHUNK_SAMPLES
+    }) {
+      if (signal) signal.throwIfAborted();
+      if (!srcBuf || !srcBuf.length) {
+        return {
+          stats: { hasAudio: false, speechDb: -Infinity, autoGainDb: 0, totalGainDb: 0, maxLimRedDb: 0, peakDb: -Infinity },
+          report: 'Audio: Silent / No Track',
+          plan: null,
+          wavePeaks: null,
+          framePeaks: null
+        };
+      }
+      const srcSr = srcBuf.sampleRate;
+      const w = openMasterAudioWorker(signal, 'Studio-masterAudioStats');
+      const reuse = { ch0: null, ch1: null };
+      try {
+        // Pass 1: incremental K-weighted speech-gated loudness in 5 s chunks (no full-PCM copy; reuses 2 slice buffers!)
+        await w.call({ cmd: 'p1_init', totalSamples, srcSr, startSourceSec, slope, normOn, manualDb, chunkSize });
+        for (let outStart = 0; outStart < totalSamples; outStart += chunkSize) {
+          if (signal) signal.throwIfAborted();
+          const chunkLen = Math.min(chunkSize, totalSamples - outStart);
+          const slice = readMasterSourceSlice(srcBuf, startSourceSec, slope, srcSr, outStart, chunkLen, reuse);
+          const transfer = [slice.ch0.buffer];
+          if (slice.ch1) transfer.push(slice.ch1.buffer);
+          const r1 = await w.call({ cmd: 'p1_chunk', outStart, chunkLen, ...slice }, transfer);
+          if (r1.ch0 && r1.ch0.length) reuse.ch0 = r1.ch0;
+          if (r1.ch1 && r1.ch1.length) reuse.ch1 = r1.ch1;
+          if (captureBusy()) await new Promise(r => setTimeout(r, 4));
+        }
+        const p1Res = await w.call({ cmd: 'p1_finish' });
+
+        // Pass 2: chunked lookahead limiter + progressive final peak, waveform & per-frame meter peaks (zero full PCM!)
+        await w.call({
+          cmd: 'p2_init',
+          totalSamples,
+          totalFrames,
+          srcSr,
+          startSourceSec,
+          slope,
+          linGain: p1Res.linGain,
+          chunkSize,
+          overlap: MASTER_LIMITER_OVERLAP,
+          dropSamples: 0,
+          collectUiPeaks: true,
+          waveBins: MASTER_WAVE_BINS
+        });
+        for (let outStart = 0; outStart < totalSamples; outStart += chunkSize) {
+          if (signal) signal.throwIfAborted();
+          const chunkLen = Math.min(chunkSize, totalSamples - outStart);
+          const isLast = (outStart + chunkLen) >= totalSamples;
+          const slice = readMasterSourceSlice(srcBuf, startSourceSec, slope, srcSr, outStart, chunkLen, reuse);
+          const transfer = [slice.ch0.buffer];
+          if (slice.ch1) transfer.push(slice.ch1.buffer);
+          const r2 = await w.call({ cmd: 'p2_chunk', outStart, chunkLen, isLast, wantPcm: false, ...slice }, transfer);
+          if (r2.ch0 && r2.ch0.length) reuse.ch0 = r2.ch0;
+          if (r2.ch1 && r2.ch1.length) reuse.ch1 = r2.ch1;
+          if (captureBusy()) await new Promise(r => setTimeout(r, 4));
+        }
+        const p2Res = await w.call({ cmd: 'p2_finish' });
+
+        const maxLimRedDb = p2Res.minEnvGain < 0.999 ? (20 * Math.log10(p2Res.minEnvGain)) : 0;
+        const peakDb = p2Res.finalPeak > 1e-9 ? (20 * Math.log10(p2Res.finalPeak)) : -120;
+        const stats = {
+          hasAudio: true, sourceAngle, sourceName,
+          speechSec: Number(p1Res.speechSec.toFixed(1)),
+          measuredSpeechDb: Number(p1Res.speechDb.toFixed(1)),
+          targetSpeechDb: p1Res.targetDb,
+          autoGainDb: Number(p1Res.autoGainDb.toFixed(1)),
+          manualGainDb: Number((Number(manualDb) || 0).toFixed(1)),
+          totalGainDb: Number(p1Res.totalGainDb.toFixed(1)),
+          ceilingDbfs: -1.5,
+          maxLimiterReductionDb: Number(maxLimRedDb.toFixed(1)),
+          finalPeakDbfs: Number(peakDb.toFixed(1))
+        };
+        const gSign = p1Res.totalGainDb >= 0 ? '+' : '';
+        const capWarn = (normOn && p1Res.autoGainDb >= 11.9) ? ' (cap)' : '';
+        const report = `Audio: ${p1Res.speechDb.toFixed(1)} → ${(p1Res.speechDb + p1Res.totalGainDb).toFixed(1)} dB (${gSign}${p1Res.totalGainDb.toFixed(1)} dB${capWarn} · Pk ${peakDb.toFixed(1)} dBFS)`;
+        const plan = {
+          totalSamples,
+          totalFrames,
+          sourceAngle,
+          srcSr,
+          startSourceSec,
+          slope,
+          linGain: p1Res.linGain,
+          normOn: !!normOn,
+          manualDb: Number(manualDb) || 0
+        };
+        return { stats, report, plan, wavePeaks: p2Res.wavePeaks, framePeaks: p2Res.framePeaks };
+      } finally {
+        w.close();
+      }
+    }
+
+    async function streamNormalizedMasterPcm(plan, srcBuf, signal, onChunk, opts = {}) {
+      if (signal) signal.throwIfAborted();
+      const chunkSize = opts.chunkSize || MASTER_CHUNK_SAMPLES;
+      const totalSamples = plan.totalSamples;
+      const w = openMasterAudioWorker(signal, opts.workerName || 'Studio-masterAudioStream');
+      const reuse = { ch0: null, ch1: null };
+      let emittedStart = 0;
+      try {
+        await w.call({
+          cmd: 'p2_init',
+          totalSamples,
+          totalFrames: plan.totalFrames,
+          srcSr: plan.srcSr,
+          startSourceSec: plan.startSourceSec,
+          slope: plan.slope,
+          linGain: plan.linGain,
+          chunkSize,
+          overlap: MASTER_LIMITER_OVERLAP,
+          dropSamples: 0,
+          collectUiPeaks: false
+        });
+        for (let outStart = 0; outStart < totalSamples; outStart += chunkSize) {
+          if (signal) signal.throwIfAborted();
+          const chunkLen = Math.min(chunkSize, totalSamples - outStart);
+          const isLast = (outStart + chunkLen) >= totalSamples;
+          const slice = readMasterSourceSlice(srcBuf, plan.startSourceSec, plan.slope, plan.srcSr, outStart, chunkLen, reuse);
+          const transfer = [slice.ch0.buffer];
+          if (slice.ch1) transfer.push(slice.ch1.buffer);
+          const res = await w.call({ cmd: 'p2_chunk', outStart, chunkLen, isLast, wantPcm: true, ...slice }, transfer);
+          if (res.ch0 && res.ch0.length) reuse.ch0 = res.ch0;
+          if (res.ch1 && res.ch1.length) reuse.ch1 = res.ch1;
+          if (res.emitted > 0 && res.outL && res.outR) {
+            await onChunk(res.outL, res.outR, emittedStart);
+            emittedStart += res.emitted;
+          }
+        }
+        await w.call({ cmd: 'p2_finish' });
+      } finally {
+        w.close();
+      }
+    }
+
     async function rebuildNormalizedMasterAudio(signal) {
       signal.throwIfAborted();
       const angle = mc.angles[mc.masterAudioAngle], buf = angle?.audioBuf;
-      const totalSamples = Math.max(1,mc.totalFrames)*SAMPLES_PER_FRAME;
-      const channels = buf ? await copyPcm(buf,0,buf.length,signal) : null;
-      const sourceAngle=mc.masterAudioAngle;
-      const job={channels,totalSamples,srcSr:buf?.sampleRate,sourceAngle,
-        sourceName:getAngleLabel(sourceAngle),slope:angle?.b,
-        startSourceSec:angleSourceTimeAtFrame(angle,0),
-        normOn:!normToggle||normToggle.checked,manualDb:parseFloat(manualGainIn?.value)||0};
-      const {outL,outR,stats,report} = await runEditorJob(renderMasterPcm,job,
-        channels ? channels.map(c=>c.buffer) : [],signal);
+      const totalFrames = Math.max(1, mc.totalFrames);
+      const totalSamples = totalFrames * SAMPLES_PER_FRAME;
+      const sourceAngle = mc.masterAudioAngle;
+      const res = await runChunkedMasterAudioStats({
+        srcBuf: buf,
+        totalSamples,
+        totalFrames,
+        sourceAngle,
+        sourceName: getAngleLabel(sourceAngle),
+        startSourceSec: angle ? angleSourceTimeAtFrame(angle, 0) : 0,
+        slope: angle?.b || 1,
+        normOn: !normToggle || normToggle.checked,
+        manualDb: parseFloat(manualGainIn?.value) || 0,
+        signal
+      });
       signal.throwIfAborted();
-      let master=null;
-      if (stats.hasAudio) {
-        master=mc.audioCtx.createBuffer(2,totalSamples,SR);
-        for (let p=0; p<totalSamples; p+=524288) {
-          signal.throwIfAborted();
-          master.copyToChannel(outL.subarray(p,p+524288),0,p);
-          master.copyToChannel(outR.subarray(p,p+524288),1,p);
-          if (p+524288<totalSamples) await new Promise(r=>setTimeout(r,0));
-        }
-      }
-      mc.masterPcmL=outL;
-      mc.masterPcmR=outR;
-      mc.masterAudioBuf=master;
-      mc.audioStats=stats;
-      if (audioReportBadge) audioReportBadge.textContent=report;
+      // Never retain full-take master stereo PCM or AudioBuffer on the main thread
+      mc.masterPcmL = null;
+      mc.masterPcmR = null;
+      mc.masterAudioBuf = null;
+      mc.masterAudioPlan = res.plan;
+      mc.masterWavePeaks = res.wavePeaks;
+      mc.masterFramePeaks = res.framePeaks;
+      mc.masterAudioRev = (mc.masterAudioRev || 0) + 1;
+      mc.audioStats = res.stats;
+      if (audioReportBadge) audioReportBadge.textContent = res.report;
     }
 
-    function encodeStereoWav16(pcmL, pcmR, sampleRate = SR) {
-      const n = pcmL.length;
-      const dataBytes = n * 4;
-      const buf = new ArrayBuffer(44 + dataBytes);
-      const dv = new DataView(buf);
-      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+    async function encodeNormalizedMasterWav16(signal, overridePlan = null, overrideSrcBuf = null) {
+      const plan = overridePlan || mc.masterAudioPlan;
+      const totalSamples = plan ? plan.totalSamples : (Math.max(1, mc.totalFrames) * SAMPLES_PER_FRAME);
+      const dataBytes = totalSamples * 4;
+      const hdr = new ArrayBuffer(44);
+      const hdv = new DataView(hdr);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) hdv.setUint8(off + i, s.charCodeAt(i)); };
       writeStr(0, 'RIFF');
-      dv.setUint32(4, 36 + dataBytes, true);
+      hdv.setUint32(4, 36 + dataBytes, true);
       writeStr(8, 'WAVE');
       writeStr(12, 'fmt ');
-      dv.setUint32(16, 16, true);
-      dv.setUint16(20, 1, true); // PCM
-      dv.setUint16(22, 2, true); // Stereo
-      dv.setUint32(24, sampleRate, true);
-      dv.setUint32(28, sampleRate * 4, true);
-      dv.setUint16(32, 4, true);
-      dv.setUint16(34, 16, true);
+      hdv.setUint32(16, 16, true);
+      hdv.setUint16(20, 1, true); // PCM
+      hdv.setUint16(22, 2, true); // Stereo
+      hdv.setUint32(24, SR, true);
+      hdv.setUint32(28, SR * 4, true);
+      hdv.setUint16(32, 4, true);
+      hdv.setUint16(34, 16, true);
       writeStr(36, 'data');
-      dv.setUint32(40, dataBytes, true);
-      let off = 44;
-      for (let i = 0; i < n; i++) {
-        const sL = clamp(pcmL[i], -1, 1);
-        const sR = clamp(pcmR[i], -1, 1);
-        dv.setInt16(off, sL < 0 ? Math.round(sL * 32768) : Math.round(sL * 32767), true);
-        dv.setInt16(off + 2, sR < 0 ? Math.round(sR * 32768) : Math.round(sR * 32767), true);
-        off += 4;
+      hdv.setUint32(40, dataBytes, true);
+
+      const parts = [hdr];
+      const srcBuf = overrideSrcBuf || (plan ? mc.angles[plan.sourceAngle]?.audioBuf : null);
+      if (plan && srcBuf && srcBuf.length) {
+        await streamNormalizedMasterPcm(plan, srcBuf, signal, (outL, outR) => {
+          const n = outL.length;
+          const bytes = new Uint8Array(n * 4);
+          const dv = new DataView(bytes.buffer);
+          let off = 0;
+          for (let i = 0; i < n; i++) {
+            const sL = clamp(outL[i], -1, 1);
+            const sR = clamp(outR[i], -1, 1);
+            dv.setInt16(off, sL < 0 ? Math.round(sL * 32768) : Math.round(sL * 32767), true);
+            dv.setInt16(off + 2, sR < 0 ? Math.round(sR * 32768) : Math.round(sR * 32767), true);
+            off += 4;
+          }
+          parts.push(bytes);
+        }, { workerName: 'Studio-masterWavExport' });
+      } else {
+        for (let done = 0; done < totalSamples; done += MASTER_CHUNK_SAMPLES) {
+          if (signal) signal.throwIfAborted();
+          const n = Math.min(MASTER_CHUNK_SAMPLES, totalSamples - done);
+          parts.push(new Uint8Array(n * 4));
+        }
       }
-      return new Blob([buf], { type: 'audio/wav' });
+      return new Blob(parts, { type: 'audio/wav' });
+    }
+
+    function createStreamingMasterAudioPlayer(ctx, destNode, startSample, plan, srcBuf, onEnded) {
+      const totalSamples = plan.totalSamples;
+      const clampedStart = clamp(Math.floor(startSample), 0, totalSamples);
+      const prerollStart = Math.max(0, clampedStart - MASTER_PLAY_PREROLL_SAMPLES);
+      const dropSamples = clampedStart - prerollStart;
+      const worker = openMasterAudioWorker(null, 'Studio-masterPlayback');
+      const activeSources = new Set();
+      let stopped = false;
+      let pumping = false;
+      let feedCursor = prerollStart;
+      let nextCtxTime = 0;
+      let startCtxTime = 0;
+      let pumpTimer = null;
+      let fedFirst = false;
+
+      const player = {
+        get startCtxTime() { return startCtxTime; },
+        ready: null,
+        stop() {
+          if (stopped) return;
+          stopped = true;
+          if (pumpTimer) { clearInterval(pumpTimer); pumpTimer = null; }
+          for (const src of activeSources) {
+            try { src.onended = null; src.stop(); src.disconnect(); } catch (e) {}
+          }
+          activeSources.clear();
+          worker.close();
+        }
+      };
+
+      async function pump() {
+        if (stopped || pumping) return;
+        pumping = true;
+        try {
+          while (!stopped && feedCursor < totalSamples && activeSources.size < 2 && (nextCtxTime - ctx.currentTime) < 6.0) {
+            const feedEnd = !fedFirst
+              ? Math.min(totalSamples, clampedStart + MASTER_PLAY_CHUNK_SAMPLES + MASTER_LIMITER_OVERLAP)
+              : Math.min(totalSamples, feedCursor + MASTER_PLAY_CHUNK_SAMPLES);
+            const chunkLen = feedEnd - feedCursor;
+            const isLast = feedEnd >= totalSamples;
+            const outStart = feedCursor;
+            feedCursor = feedEnd;
+            fedFirst = true;
+            const slice = readMasterSourceSlice(srcBuf, plan.startSourceSec, plan.slope, plan.srcSr, outStart, chunkLen);
+            const transfer = [slice.ch0.buffer];
+            if (slice.ch1) transfer.push(slice.ch1.buffer);
+            const res = await worker.call({ cmd: 'p2_chunk', outStart, chunkLen, isLast, wantPcm: true, ...slice }, transfer);
+            if (stopped) return;
+            if (res.emitted > 0 && res.outL && res.outR) {
+              const ab = ctx.createBuffer(2, res.emitted, SR);
+              ab.copyToChannel(res.outL, 0);
+              ab.copyToChannel(res.outR, 1);
+              const src = ctx.createBufferSource();
+              src.buffer = ab;
+              src.connect(destNode);
+              activeSources.add(src);
+              if (startCtxTime === 0) {
+                startCtxTime = ctx.currentTime + 0.025;
+                nextCtxTime = startCtxTime;
+              }
+              const schedAt = Math.max(nextCtxTime, ctx.currentTime + 0.005);
+              nextCtxTime = schedAt + (res.emitted / SR);
+              const chunkIsFinal = isLast;
+              src.onended = () => {
+                activeSources.delete(src);
+                try { src.disconnect(); } catch (e) {}
+                if (stopped) return;
+                if (chunkIsFinal && activeSources.size === 0) {
+                  player.stop();
+                  if (onEnded) onEnded();
+                } else {
+                  pump().catch(() => {});
+                }
+              };
+              try { src.start(schedAt); } catch (e) { activeSources.delete(src); }
+            } else if (isLast && activeSources.size === 0) {
+              player.stop();
+              if (onEnded) onEnded();
+              return;
+            }
+          }
+        } catch (err) {
+          if (!stopped) console.warn('Streaming master audio error:', err);
+        } finally {
+          pumping = false;
+        }
+      }
+
+      player.ready = (async () => {
+        if (clampedStart >= totalSamples) {
+          startCtxTime = ctx.currentTime;
+          player.stop();
+          return;
+        }
+        await worker.call({
+          cmd: 'p2_init',
+          totalSamples: totalSamples - prerollStart,
+          totalFrames: plan.totalFrames,
+          srcSr: plan.srcSr,
+          startSourceSec: plan.startSourceSec,
+          slope: plan.slope,
+          linGain: plan.linGain,
+          chunkSize: MASTER_PLAY_CHUNK_SAMPLES + MASTER_PLAY_PREROLL_SAMPLES + MASTER_LIMITER_OVERLAP,
+          overlap: MASTER_LIMITER_OVERLAP,
+          dropSamples,
+          collectUiPeaks: false
+        });
+        if (stopped) return;
+        await pump();
+        if (!stopped && feedCursor < totalSamples) {
+          pumpTimer = setInterval(() => { pump().catch(() => {}); }, 450);
+        }
+      })();
+
+      return player;
     }
 
     /* ---------- 3. COMPOSITING & PREVIEW RENDERER ---------- */
@@ -12040,7 +12794,10 @@
       ];
       const fresh = () => ({look:0,amount:25,exclude:true,skin:true,reference:'',sources:{}});
       const neutral = () => ({gain:[1,1,1],strength:85,ev:0,temp:0,tint:0,contrast:0,sat:0});
+      const REC_PREVIEW_KEY = 'studioColourRecPreviewV1';
       let state=fresh(), key='', target=0, bypass=false, gpu=null, failed=false, failAt=0, failNotified=false, pin=false;
+      let recPreview = storeGet(REC_PREVIEW_KEY) === '1';
+      let lastRecGpuAt = 0, lastRecGpuAngle = -1;
       const src = i => mc.angles[i]?.file?.fileName || '';
       const screen = i => /^screen/i.test(mc.angles[i]?.file?.kind||'') || /_screen\d*_/i.test(src(i));
       const cameras = () => loadedAngleIndices().filter(i=>!screen(i));
@@ -12144,7 +12901,7 @@
         const c=setting(s,i);
         return !!((s.look&&s.amount)||(!screen(i)&&(c.ev||c.temp||c.tint||c.sat||c.contrast||(c.strength&&c.gain.some(g=>g!==1)))));
       }
-      function draw(ctx,v,i,mode,s,exporting=false){
+      function draw(ctx,v,i,mode,s,exporting=false,recLight=false){
         const clean=()=>drawVideoToProgramCanvas(ctx,v,ctx.canvas.width,ctx.canvas.height,mode);
         if(!applies(s,i)||!v?.videoWidth||v.readyState<2){
           if(exporting&&applies(s,i)&&(!v?.videoWidth||v.readyState<2))throw Error('Missing frame during colour export '+v?.readyState+' '+v?.currentTime);
@@ -12156,7 +12913,9 @@
         }
         try {
           gpu ||= renderer();
-          const scale=Math.min(1,Math.max(ctx.canvas.width/v.videoWidth,ctx.canvas.height/v.videoHeight));
+          const maxW=recLight?Math.min(ctx.canvas.width,1280):ctx.canvas.width;
+          const maxH=recLight?Math.min(ctx.canvas.height,720):ctx.canvas.height;
+          const scale=Math.min(1,Math.max(maxW/v.videoWidth,maxH/v.videoHeight));
           const out=gpu(v,cube(s,screen(i)?neutral():setting(s,i)),Math.max(1,Math.round(scale*v.videoWidth)),Math.max(1,Math.round(scale*v.videoHeight)));
           drawVideoToProgramCanvas(ctx,out,ctx.canvas.width,ctx.canvas.height,mode);
           if(failNotified){failNotified=false}
@@ -12172,8 +12931,25 @@
         const pinned=pin&&!pane.hidden&&!mc.playing&&frame===mc.curFrame&&target&&src(target);
         if(pinned)angle=target;
         const busy=camState==='recording'||camState==='stopping';
-        draw(progCtx,vidEls[angle],angle,mode,bypass||busy?null:state);
-        const note=failed?'GPU unavailable':busy?'Recording · clean':bypass?'Original':screen(angle)&&state.exclude?'Screen · clean':applies(state,angle)?(state.look&&state.amount?names[state.look]+' '+state.amount+'%':'Matched'):'';
+        const allowGrade=!bypass&&(!busy||recPreview);
+        const activeState=allowGrade?state:null;
+        if(busy&&recPreview&&!bypass&&applies(state,angle)){
+          // Recording integrity outranks preview smoothness: during live playback while recording,
+          // cap WebGL2 graded uploads to ~20 fps (drop intermediate preview frames under load) and cap upload to 720p.
+          // Paused slider/look adjustments still update immediately for live tutorial walkthroughs.
+          const now=performance.now();
+          if(mc.playing&&angle===lastRecGpuAngle&&(now-lastRecGpuAt)<50){
+            return;
+          }
+          lastRecGpuAt=now;
+          lastRecGpuAngle=angle;
+          draw(progCtx,vidEls[angle],angle,mode,activeState,false,true);
+        } else {
+          draw(progCtx,vidEls[angle],angle,mode,activeState,false,false);
+        }
+        const graded=applies(state,angle);
+        const gradeLabel=graded?(state.look&&state.amount?names[state.look]+' '+state.amount+'%':'Matched'):'';
+        const note=failed?'GPU unavailable':(busy&&!recPreview)?'Recording · clean':bypass?'Original':screen(angle)&&state.exclude?'Screen · clean':(busy&&recPreview&&graded)?('Recording · '+gradeLabel):gradeLabel;
         const msg=(pinned?'Inspect A'+target+' · ':'')+note;
         if(badge.textContent!==msg){badge.classList.toggle("csInspect",!!pinned);badge.textContent=msg;badge.hidden=!msg}
       }
@@ -12211,6 +12987,7 @@
         }
         el('csLook').value=state.look;
         el('csExclude').checked=state.exclude;el('csSkin').checked=state.skin;
+        if(el('csRecPreview'))el('csRecPreview').checked=recPreview;
         el('csBypass').setAttribute('aria-pressed',bypass);
         el('csPin').setAttribute('aria-pressed',pin);
         el('csBypass').textContent=bypass?'Show grade':'Bypass';
@@ -12340,6 +13117,15 @@
       el('csExclude').onchange=()=>{state.exclude=el('csExclude').checked;save()};
       el('csSkin').onchange=()=>{state.skin=el('csSkin').checked;save()};
       el('csBake').onchange=update;
+      if(el('csRecPreview')){
+        el('csRecPreview').checked=recPreview;
+        el('csRecPreview').onchange=()=>{
+          recPreview=!!el('csRecPreview').checked;
+          storeSet(REC_PREVIEW_KEY,recPreview?'1':'0');
+          lastRecGpuAt=0;
+          update();redraw();
+        };
+      }
       el('csPin').onclick=()=>{pin=!pin;update();redraw()};
       el('csBypass').onclick=()=>{bypass=!bypass;update();redraw()};
       el('csResetCam').onclick=()=>{delete state.sources[src(target)];pin=true;samples();save()};
@@ -12351,7 +13137,7 @@
         playback(){if(!pane.hidden){pin=false;clearPoints();update();el('csHint').textContent='Pause to sample matching frames.'}},
         pause(){if(!pane.hidden){samples();update()}},
         snapshot(){return el('csBake').checked?JSON.parse(JSON.stringify(state)):null},
-        _debug(){return {failed,hasGpu:!!gpu,gl:gpu?.gl||null,canvas:gpu?.canvas||null,target,cameras:cameras(),state}}
+        _debug(){return {failed,hasGpu:!!gpu,gl:gpu?.gl||null,canvas:gpu?.canvas||null,target,cameras:cameras(),state,recPreview}}
       };
       window._colourStudioDebug = () => apiOut._debug();
       return apiOut;
@@ -12424,23 +13210,33 @@
     function cutKey(){
       return 'directCuts1:'+JSON.stringify(sourceNames());
     }
-    function savedEdit() {
+    function savedEditEntry() {
       const files=sourceNames();
       for(; files.length<=MAX_MC_ANGLES; files.push(null)) {
-        const raw=storeGet('directCuts1:'+JSON.stringify(files));
-        if(raw!==null) return raw;
+        const key='directCuts1:'+JSON.stringify(files);
+        const raw=storeGet(key);
+        if(raw!==null) return { key, raw };
       }
-      return null;
+      return { key: cutKey(), raw: null };
+    }
+    function savedEdit() {
+      return savedEditEntry().raw;
+    }
+    function safeParseJson(raw) {
+      if (raw === null || raw === undefined) return { ok: true, value: null };
+      try { return { ok: true, value: JSON.parse(raw) }; }
+      catch (e) { return { ok: false, value: null, error: e }; }
     }
     function persistEdit(){
-      if(!canEdit()||!mc.tag||!loadedAngleIndices().length||!mc.cuts.length)return;
+      if(!canEdit()||!mc.tag||!loadedAngleIndices().length||!mc.cuts.length||mc.skipPersistUntilUserEdit)return;
       storeSet(cutKey(),JSON.stringify({version:2,tag:mc.tag,trimIn:mc.trimInRefSec,
         trimOut:mc.trimOutRefSec,cuts:mc.cuts}));
     }
     function validEdit(d) {
+      const refDur = getRefAngleState()?.vidDur ?? 0;
       if(!d || d.tag!==mc.tag || !Array.isArray(d.cuts) || !d.cuts.length ||
          !Number.isFinite(d.trimIn) || !Number.isFinite(d.trimOut) || d.trimIn<0 ||
-         d.trimOut>getRefAngleState().vidDur+.1 || !(d.trimOut>d.trimIn)) return false;
+         d.trimOut>refDur+.1 || !(d.trimOut>d.trimIn)) return false;
       const loaded=loadedAngleIndices();
       const frames=Math.round((d.trimOut-d.trimIn)*FPS);
       return d.cuts.at(-1)?.endFrame===frames && d.cuts.every((c,i)=>
@@ -12460,10 +13256,13 @@
       } catch(e) { signal.throwIfAborted(); }
       return null;
     }
-    function restoreEdit(raw,recovery){
-      const d=raw===null ? null : JSON.parse(raw);
+    function restoreEdit(raw,recovery,sourceKey){
+      mc.invalidEditNotice='';
+      mc.skipPersistUntilUserEdit=false;
+      const parsed=safeParseJson(raw);
+      const d=parsed.ok ? parsed.value : null;
       let edit=d;
-      if(recovery && recovery.version===1 && recovery.tag===mc.tag && !d?.version &&
+      if(parsed.ok && recovery && recovery.version===1 && recovery.tag===mc.tag && !d?.version &&
          JSON.stringify(recovery.files)===JSON.stringify(sourceNames()) &&
          loadedAngleIndices().every(i=>recovery.sizes?.[i-1]===mc.angles[i].file.sizeBytes) &&
          validEdit(recovery.edit) && validEdit(recovery.original) &&
@@ -12479,11 +13278,21 @@
         edit=recovery.edit;
         mc.recovered=true;
       }
-      if(raw!==null && !validEdit(edit)) throw Error('Saved edit cannot be safely restored');
+      if(raw!==null && (!parsed.ok || !validEdit(edit))) {
+        const backupKey='invalidEdit:'+(sourceKey || cutKey());
+        storeSet(backupKey,raw);
+        const backupVerified=(storeGet(backupKey)===raw);
+        if(backupVerified) {
+          mc.invalidEditNotice=`⚠ Saved edit for ${mc.tag} was invalid or corrupt — backed up under ${backupKey} and loaded clean full take.`;
+        } else {
+          mc.skipPersistUntilUserEdit=true;
+          mc.invalidEditNotice=`⚠ Saved edit for ${mc.tag} was invalid and could not be backed up (storage full) — loaded clean full take without overwriting storage.`;
+        }
+        return;
+      }
       if(!edit) return;
       mc.trimInRefSec=edit.trimIn;mc.trimOutRefSec=edit.trimOut;
       mc.totalFrames=Math.round((edit.trimOut-edit.trimIn)*FPS);mc.cuts=edit.cuts;
-
     }
 
     function showTrimRange() {
@@ -12516,6 +13325,7 @@
         el.title = `Angle ${seg.angle} (${getAngleLabel(seg.angle)}) · ${fmtTc(seg.startFrame)} → ${fmtTc(seg.endFrame)}`;
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
+          if (performance.now() < mcScrubSuppressClickUntil) return;
           if(!canEdit() || timelineLoad!==takeLoad) return;
           mc.selectedCutIdx = idx;
           if (timelineBar) {
@@ -12570,6 +13380,10 @@
       ++playToken;
       mc.playing = false;
       if (mc.rafId) { cancelAnimationFrame(mc.rafId); mc.rafId = null; }
+      if (mc.audioPlayer) {
+        try { mc.audioPlayer.stop(); } catch (e) {}
+        mc.audioPlayer = null;
+      }
       if (mc.audioSource) {
         try { mc.audioSource.onended = null; mc.audioSource.stop(); } catch (e) {}
         mc.audioSource = null;
@@ -12605,26 +13419,37 @@
       colourStudio.playback();
       if (playBtn) playBtn.textContent = 'Ⅱ';
 
-      const startSec = mc.curFrame / FPS;
-      if (mc.audioCtx && mc.masterAudioBuf) {
+      const plan = mc.masterAudioPlan;
+      const srcBuf = plan ? mc.angles[plan.sourceAngle]?.audioBuf : null;
+      if (mc.audioCtx && plan && srcBuf && srcBuf.length) {
         if (mc.audioCtx.state === 'suspended') {
           try { await mc.audioCtx.resume(); } catch (e) {}
         }
         if(!canEdit() || token!==playToken || !mc.playing) return;
-        const src = mc.audioCtx.createBufferSource();
-        src.buffer = mc.masterAudioBuf;
-        src.connect(mc.audioCtx.destination);
-        mc.audioSource = src;
-        mc.audioStartCtxTime = mc.audioCtx.currentTime;
-        mc.audioStartFrame = mc.curFrame;
-        src.onended = () => {
-          if (mc.playing && mc.audioSource === src) {
-            mc.curFrame = mc.totalFrames - 1;
-            stopPlayback();
-            updateTallyUI();
+        const startSample = mc.curFrame * SAMPLES_PER_FRAME;
+        const player = createStreamingMasterAudioPlayer(
+          mc.audioCtx,
+          mc.audioCtx.destination,
+          startSample,
+          plan,
+          srcBuf,
+          () => {
+            if (mc.playing && mc.audioPlayer === player) {
+              mc.curFrame = mc.totalFrames - 1;
+              stopPlayback();
+              updateTallyUI();
+            }
           }
-        };
-        try { src.start(0, startSec); } catch (e) {}
+        );
+        mc.audioPlayer = player;
+        await player.ready;
+        if (!canEdit() || token !== playToken || !mc.playing) {
+          player.stop();
+          if (mc.audioPlayer === player) mc.audioPlayer = null;
+          return;
+        }
+        mc.audioStartCtxTime = player.startCtxTime;
+        mc.audioStartFrame = mc.curFrame;
       } else {
         mc.audioStartCtxTime = performance.now() / 1000;
         mc.audioStartFrame = mc.curFrame;
@@ -12636,8 +13461,8 @@
 
       const tick = () => {
         if (!mc.playing) return;
-        const elapsed = (mc.audioCtx && mc.audioSource)
-          ? (mc.audioCtx.currentTime - mc.audioStartCtxTime)
+        const elapsed = (mc.audioCtx && mc.audioPlayer)
+          ? Math.max(0, mc.audioCtx.currentTime - mc.audioStartCtxTime)
           : ((performance.now() / 1000) - mc.audioStartCtxTime);
         const f = clamp(Math.floor(mc.audioStartFrame + elapsed * FPS), 0, mc.totalFrames - 1);
         mc.curFrame = f;
@@ -13322,7 +14147,8 @@
       mc.syncRange=null;
       fullTakeBtn.disabled=true;
       fullTakeBtn.textContent='Full Take';
-      mc.masterPcmL=mc.masterPcmR=mc.masterAudioBuf=mc.audioStats=null;
+      mc.masterPcmL=mc.masterPcmR=mc.masterAudioBuf=mc.masterAudioPlan=mc.masterWavePeaks=mc.masterFramePeaks=mc.audioStats=null;
+      mc.masterAudioRev=(mc.masterAudioRev||0)+1;
       segmentsLayer?.replaceChildren();
       cutsChipsEl?.replaceChildren();
       if(trimInSecIn) trimInSecIn.value='';
@@ -13385,7 +14211,8 @@
 
       const owner=ownerId();
       const saved=savedEdit();
-      const recoveryPromise=(!saved || !JSON.parse(saved)?.version)
+      const parsedSaved=safeParseJson(saved);
+      const recoveryPromise=(!saved || (parsedSaved.ok && !parsedSaved.value?.version))
         ? readRecovery(signal).catch(()=>null) : Promise.resolve(null);
       // Hydrate proxy state first so preview <video>s NEVER leak full-res when Proxies is ON
       await ensureProxyStateHydrated();
@@ -13561,8 +14388,9 @@
       mc.selectedCutIdx = 0;
       const recovery=await recoveryPromise;
       signal.throwIfAborted();
-      const raw=savedEdit();
-      restoreEdit(raw,recovery);
+      const savedEntry=savedEditEntry();
+      const raw=savedEntry.raw;
+      restoreEdit(raw,recovery,savedEntry.key);
       if(audioReportBadge) audioReportBadge.textContent='Preparing master audio…';
       await rebuildNormalizedMasterAudio(signal);
       signal.throwIfAborted();
@@ -13573,9 +14401,11 @@
       showTrimRange();
       mc.ready=true;
       mc.loading=false;
+      updateScrubToggleUI();
       renderTimelineUI();
       seekToProgramFrame(0);
       if(mc.recovered) showToast(mc.tag+' · Restored full sync range and '+mc.cuts.length+' segments',6000);
+      if(mc.invalidEditNotice) showToast(mc.invalidEditNotice,7000);
       if(mcProxy.enabled) pollProxyStatusAndUpgrade().catch(()=>{});
 
       if (syncSummaryBadge) {
@@ -14026,7 +14856,9 @@
       return { videoConfig: chosenV, audioConfig: chosenA };
     }
 
-    async function encodeMasterAudioAac(audioConfig, pcmL, pcmR) {
+    async function encodeNormalizedMasterAudioAac(audioConfig, signal) {
+      const plan = mc.masterAudioPlan;
+      const totalSamples = plan ? plan.totalSamples : (Math.max(1, mc.totalFrames) * SAMPLES_PER_FRAME);
       const samples = [];
       let ascBytes = null;
       let encErr = null;
@@ -14046,36 +14878,92 @@
       aEnc.configure(audioConfig);
 
       const block = 1024;
-      const paddedTotal = Math.ceil(pcmL.length / block) * block;
       const planar = new Float32Array(block * 2);
-      for (let off = 0; off < paddedTotal; off += block) {
+      const remL = new Float32Array(block);
+      const remR = new Float32Array(block);
+      let remCount = 0;
+      let encodedFrames = 0;
+
+      const emitPlanarBlock = async () => {
         if (encErr) throw encErr;
-        planar.fill(0);
-        const avail = Math.min(block, pcmL.length - off);
-        if (avail > 0) {
-          planar.set(pcmL.subarray(off, off + avail), 0);
-          planar.set(pcmR.subarray(off, off + avail), block);
-        }
         const ad = new AudioData({
           format: 'f32-planar',
           sampleRate: SR,
           numberOfFrames: block,
           numberOfChannels: 2,
-          timestamp: Math.round((off / SR) * 1_000_000),
+          timestamp: Math.round((encodedFrames / SR) * 1_000_000),
           data: planar
         });
         aEnc.encode(ad);
         ad.close();
+        encodedFrames += block;
         while (aEnc.encodeQueueSize > 16) await new Promise(r => setTimeout(r, 4));
+      };
+
+      const feedPcmChunk = async (chunkL, chunkR) => {
+        let pos = 0;
+        const n = chunkL.length;
+        if (remCount > 0) {
+          const take = Math.min(block - remCount, n);
+          remL.set(chunkL.subarray(0, take), remCount);
+          remR.set(chunkR.subarray(0, take), remCount);
+          remCount += take;
+          pos += take;
+          if (remCount === block) {
+            planar.set(remL, 0);
+            planar.set(remR, block);
+            await emitPlanarBlock();
+            remCount = 0;
+          }
+        }
+        while (pos + block <= n) {
+          planar.set(chunkL.subarray(pos, pos + block), 0);
+          planar.set(chunkR.subarray(pos, pos + block), block);
+          await emitPlanarBlock();
+          pos += block;
+        }
+        if (pos < n) {
+          const left = n - pos;
+          remL.set(chunkL.subarray(pos, n), 0);
+          remR.set(chunkR.subarray(pos, n), 0);
+          remCount = left;
+        }
+      };
+
+      try {
+        const srcBuf = plan ? mc.angles[plan.sourceAngle]?.audioBuf : null;
+        if (plan && srcBuf && srcBuf.length) {
+          await streamNormalizedMasterPcm(plan, srcBuf, signal, async (outL, outR) => {
+            if (mc.exportCancel) throw new Error('Cancelled');
+            await feedPcmChunk(outL, outR);
+          }, { workerName: 'Studio-masterAacExport' });
+        } else {
+          const silent = new Float32Array(Math.min(MASTER_CHUNK_SAMPLES, totalSamples));
+          for (let done = 0; done < totalSamples; done += silent.length) {
+            if (signal) signal.throwIfAborted();
+            if (mc.exportCancel) throw new Error('Cancelled');
+            const n = Math.min(silent.length, totalSamples - done);
+            const s = n === silent.length ? silent : silent.subarray(0, n);
+            await feedPcmChunk(s, s);
+          }
+        }
+        if (remCount > 0) {
+          planar.fill(0);
+          planar.set(remL.subarray(0, remCount), 0);
+          planar.set(remR.subarray(0, remCount), block);
+          await emitPlanarBlock();
+          remCount = 0;
+        }
+        await aEnc.flush();
+      } finally {
+        try { aEnc.close(); } catch (e) {}
       }
-      await aEnc.flush();
-      aEnc.close();
       if (encErr) throw encErr;
       // Apple AudioToolbox / Chrome AAC-LC priming is 2112 samples (~44ms @ 48kHz); trim excess flush packets beyond priming + signal!
       const primingSamples = (firstTsUs !== null && firstTsUs < 0)
         ? Math.round((-firstTsUs / 1_000_000) * SR)
         : 2112;
-      const maxPackets = Math.ceil((primingSamples + pcmL.length) / block);
+      const maxPackets = Math.ceil((primingSamples + totalSamples) / block);
       const trimmedSamples = samples.length > maxPackets ? samples.slice(0, maxPackets) : samples;
       return { audioSamples: trimmedSamples, audioAscBytes: ascBytes, audioPrimingSamples: primingSamples };
     }
@@ -14200,9 +15088,9 @@
       let audioSamples = null;
       let audioAscBytes = null;
       let audioPrimingSamples = 2112;
-      if (includeAudio && mc.masterPcmL && mc.masterPcmR) {
+      if (includeAudio && (mc.masterAudioPlan || mc.totalFrames > 0)) {
         setExportProgress(`${label}: Encoding 48kHz AAC audio…`, 92);
-        const aRes = await encodeMasterAudioAac(probed.audioConfig, mc.masterPcmL, mc.masterPcmR);
+        const aRes = await encodeNormalizedMasterAudioAac(probed.audioConfig, takeLoad?.signal);
         audioSamples = aRes.audioSamples;
         audioAscBytes = aRes.audioAscBytes;
         audioPrimingSamples = aRes.audioPrimingSamples;
@@ -14235,17 +15123,14 @@
       const stream = offCanvas.captureStream(FPS);
 
       let tmpCtx = null;
-      let tmpSrc = null;
-      if (mc.masterPcmL && mc.masterPcmR) {
+      let tmpPlayer = null;
+      const fbPlan = mc.masterAudioPlan;
+      const fbSrcBuf = fbPlan ? mc.angles[fbPlan.sourceAngle]?.audioBuf : null;
+      if (fbPlan && fbSrcBuf && fbSrcBuf.length) {
         const AC = window.AudioContext || window.webkitAudioContext;
         tmpCtx = new AC({ sampleRate: SR });
-        const ab = tmpCtx.createBuffer(2, mc.masterPcmL.length, SR);
-        ab.getChannelData(0).set(mc.masterPcmL);
-        ab.getChannelData(1).set(mc.masterPcmR);
         const dst = tmpCtx.createMediaStreamDestination();
-        tmpSrc = tmpCtx.createBufferSource();
-        tmpSrc.buffer = ab;
-        tmpSrc.connect(dst);
+        tmpPlayer = createStreamingMasterAudioPlayer(tmpCtx, dst, 0, fbPlan, fbSrcBuf, () => {});
         const at = dst.stream.getAudioTracks()[0];
         if (at) stream.addTrack(at);
       }
@@ -14266,11 +15151,12 @@
           await seekVideoExact(v, angleSourceTimeAtFrame(ang, 0));
           await waitForExportFrame(v);
         }
+        if (tmpPlayer) await tmpPlayer.ready;
 
         return await new Promise((resolve, reject) => {
           const doneP = () => {
             exportPool.cleanup();
-            if (tmpSrc) { try { tmpSrc.stop(); } catch (e) {} }
+            if (tmpPlayer) { try { tmpPlayer.stop(); } catch (e) {} }
             if (tmpCtx) { try { tmpCtx.close(); } catch (e) {} }
           };
           rec.onstop = () => {
@@ -14281,7 +15167,6 @@
 
           const startT = performance.now();
           rec.start(250);
-          if (tmpSrc) tmpSrc.start(0);
           for (const i of avail) {
             if (exportPool.videos[i]) exportPool.videos[i].play().catch(() => {});
           }
@@ -14675,7 +15560,7 @@
         if(mc.exportCancel) throw Error('Cancelled');
         setExportProgress('Encoding 48kHz normalized Master WAV…', 8);
         const wavName = `${mc.tag}_master_norm.wav`;
-        const wavBlob = encodeStereoWav16(mc.masterPcmL, mc.masterPcmR, SR);
+        const wavBlob = await encodeNormalizedMasterWav16(takeLoad.signal);
         const wavSaved = await saveArtifactToServer(mc.tag, wavName, wavBlob, false);
 
         const doConform = !!(conformCfrToggle && conformCfrToggle.checked);
@@ -14913,6 +15798,7 @@
         mc.trimInRefSec = Math.round(inV * FPS) / FPS;
         mc.trimOutRefSec = Math.round(outV * FPS) / FPS;
         mc.totalFrames = Math.max(1, Math.round((mc.trimOutRefSec - mc.trimInRefSec) * FPS));
+        mc.skipPersistUntilUserEdit = false;
         showTrimRange();
         renderTimelineUI();
         seekToProgramFrame(0);
@@ -14930,12 +15816,225 @@
       applyTrim(mc.syncRange.from,mc.syncRange.to);
     });
 
+    // Draggable playhead + toggleable master & per-angle live video scrubber
+    const SCRUB_PREF_KEY = 'studioTimelineScrubV1';
+    const ANGLE_SCRUB_PREF_KEY = 'studioAngleScrubMapV1';
+    let mcScrubEnabled = (() => {
+      const saved = storeGet(SCRUB_PREF_KEY);
+      return saved === null ? true : saved !== '0';
+    })();
+    let mcAngleScrub = (() => {
+      const parsed = safeParseJson(storeGet(ANGLE_SCRUB_PREF_KEY));
+      return (parsed.ok && parsed.value && typeof parsed.value === 'object') ? parsed.value : {};
+    })();
+    let mcScrubActive = false;
+    let mcScrubSuppressClickUntil = 0;
+
+    function isAngleScrubEnabled(idx) {
+      const k = String(idx);
+      return Object.prototype.hasOwnProperty.call(mcAngleScrub, k) ? !!mcAngleScrub[k] : mcScrubEnabled;
+    }
+    function activeScrubScopeIndices() {
+      const loaded = loadedAngleIndices();
+      return loaded.length ? loaded : allAngleIndices();
+    }
+    function hasAnyScrubEnabled() {
+      return activeScrubScopeIndices().some(i => isAngleScrubEnabled(i));
+    }
+    function saveAngleScrubMap() {
+      try { storeSet(ANGLE_SCRUB_PREF_KEY, JSON.stringify(mcAngleScrub)); } catch (e) {}
+    }
+    function syncAngleScrubButtons() {
+      for (const i of allAngleIndices()) {
+        const tile = tileEls[i];
+        const btn = tile ? tile.querySelector('[data-mc-angle-scrub]') : null;
+        if (!btn) continue;
+        const on = isAngleScrubEnabled(i);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.title = on
+          ? `Live scrub ON for Angle ${i} (click to turn off scrubbing on this video)`
+          : `Live scrub OFF for Angle ${i} (click to enable scrubbing on this video)`;
+      }
+    }
+    function updateScrubToggleUI() {
+      syncAngleScrubButtons();
+      if (!scrubToggleBtn) return;
+      const scope = activeScrubScopeIndices();
+      const onCount = scope.filter(i => isAngleScrubEnabled(i)).length;
+      const anyOn = onCount > 0;
+      const allOn = scope.length > 0 && onCount === scope.length;
+      scrubToggleBtn.setAttribute('aria-pressed', anyOn ? 'true' : 'false');
+      scrubToggleBtn.textContent = allOn ? 'Scrub: ON' : (!anyOn ? 'Scrub: OFF' : `Scrub: ${onCount}/${scope.length}`);
+      scrubToggleBtn.title = allOn
+        ? 'Live video scrub is ON for all angles — click to turn all OFF (or use each angle card icon to toggle individually)'
+        : (!anyOn
+          ? 'Live video scrub is OFF — dragging moves the playhead cleanly without seeking video until release (click to turn all ON)'
+          : `Live video scrub is ON for ${onCount} of ${scope.length} angles — click to turn all OFF`);
+    }
+    function setMcScrubEnabled(next) {
+      mcScrubEnabled = !!next;
+      mcAngleScrub = {};
+      for (const i of allAngleIndices()) mcAngleScrub[String(i)] = mcScrubEnabled;
+      storeSet(SCRUB_PREF_KEY, mcScrubEnabled ? '1' : '0');
+      saveAngleScrubMap();
+      updateScrubToggleUI();
+    }
+    function setMcAngleScrubEnabled(idx, next) {
+      mcAngleScrub[String(idx)] = !!next;
+      const scope = activeScrubScopeIndices();
+      const onCount = scope.filter(i => isAngleScrubEnabled(i)).length;
+      mcScrubEnabled = onCount > 0;
+      storeSet(SCRUB_PREF_KEY, mcScrubEnabled ? '1' : '0');
+      saveAngleScrubMap();
+      updateScrubToggleUI();
+    }
+    updateScrubToggleUI();
+    if (scrubToggleBtn) {
+      scrubToggleBtn.addEventListener('click', () => setMcScrubEnabled(!hasAnyScrubEnabled()));
+    }
+    window._mcScrubber = () => {
+      const angles = {};
+      for (const i of allAngleIndices()) angles[i] = isAngleScrubEnabled(i);
+      return {
+        enabled: hasAnyScrubEnabled(),
+        masterDefault: mcScrubEnabled,
+        active: mcScrubActive,
+        angles,
+        setEnabled: setMcScrubEnabled,
+        setAngleEnabled: setMcAngleScrubEnabled
+      };
+    };
+
     if (timelineBar) {
-      timelineBar.addEventListener('click', (e) => {
+      let dragPid = null;
+      let dragStartX = 0;
+      let dragMoved = false;
+      let dragWasPlaying = false;
+      let scrubRafId = null;
+      let pendingScrubFrame = -1;
+      const lastSeekAt = {};
+      const activeSeekedListeners = [];
+
+      const frameFromClientX = (clientX) => {
         const rect = timelineBar.getBoundingClientRect();
-        const frac = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-        seekToProgramFrame(Math.round(frac * (mc.totalFrames - 1)));
+        const frac = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+        return clamp(Math.round(frac * Math.max(0, mc.totalFrames - 1)), 0, Math.max(0, mc.totalFrames - 1));
+      };
+
+      const applyVisualPlayhead = (frameIdx) => {
+        mc.curFrame = clamp(Math.round(frameIdx), 0, Math.max(0, mc.totalFrames - 1));
+        const selection = angleAtFrame(mc.curFrame).idx;
+        if (selection !== mc.selectedCutIdx) {
+          mc.selectedCutIdx = selection;
+          if (segmentsLayer) {
+            [...segmentsLayer.children].forEach((el, i) => el.classList.toggle('selected', selection === i));
+          }
+        }
+        updateTallyUI();
+      };
+
+      const detachScrubSeekedListeners = () => {
+        while (activeSeekedListeners.length) {
+          const { vid, fn } = activeSeekedListeners.pop();
+          try { vid.removeEventListener('seeked', fn); } catch (e) {}
+        }
+      };
+
+      const attachScrubSeekedListeners = () => {
+        detachScrubSeekedListeners();
+        for (const i of loadedAngleIndices()) {
+          if (!isAngleScrubEnabled(i)) continue;
+          const vid = vidEls[i];
+          if (!vid) continue;
+          const fn = () => {
+            if (!mcScrubActive || !isAngleScrubEnabled(i)) return;
+            if (angleAtFrame(mc.curFrame).angle === i) {
+              drawProgramFrame(mc.curFrame);
+            }
+          };
+          vid.addEventListener('seeked', fn);
+          activeSeekedListeners.push({ vid, fn });
+        }
+      };
+
+      const flushLiveVideoScrub = () => {
+        scrubRafId = null;
+        if (!mcScrubActive || pendingScrubFrame < 0) return;
+        const f = pendingScrubFrame;
+        pendingScrubFrame = -1;
+        const now = performance.now();
+        for (const i of loadedAngleIndices()) {
+          if (!isAngleScrubEnabled(i)) continue;
+          const ang = mc.angles[i];
+          const vid = vidEls[i];
+          if (!ang || !ang.file || !vid) continue;
+          const t = clamp(angleSourceTimeAtFrame(ang, f), 0, Math.max(0, (ang.vidDur || 1) - 0.01));
+          const diff = Math.abs((vid.currentTime || 0) - t);
+          if (diff <= 0.015) continue;
+          // Skip piling up overlapping seeks while decoder is busy, unless > 140 ms elapsed
+          if (vid.seeking && (now - (lastSeekAt[i] || 0)) < 140) continue;
+          lastSeekAt[i] = now;
+          try {
+            vid.playbackRate = ang.b;
+            vid.currentTime = t;
+          } catch (e) {}
+        }
+        const activeAng = angleAtFrame(f).angle;
+        if (isAngleScrubEnabled(activeAng)) {
+          drawProgramFrame(f);
+        }
+      };
+
+      const scheduleLiveVideoScrub = (f) => {
+        if (!hasAnyScrubEnabled()) return;
+        pendingScrubFrame = f;
+        if (!scrubRafId) scrubRafId = requestAnimationFrame(flushLiveVideoScrub);
+      };
+
+      timelineBar.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target && e.target.closest && e.target.closest('.a-pin button')) return;
+        if (!canEdit() || mc.totalFrames <= 1) return;
+        e.preventDefault();
+        dragPid = e.pointerId;
+        dragStartX = e.clientX;
+        dragMoved = false;
+        dragWasPlaying = mc.playing;
+        if (dragWasPlaying) stopPlayback();
+        mcScrubActive = true;
+        timelineBar.classList.add('mc-scrubbing');
+        try { timelineBar.setPointerCapture(dragPid); } catch (err) {}
+        if (hasAnyScrubEnabled()) attachScrubSeekedListeners();
+        const f = frameFromClientX(e.clientX);
+        applyVisualPlayhead(f);
+        if (hasAnyScrubEnabled()) scheduleLiveVideoScrub(f);
       });
+
+      timelineBar.addEventListener('pointermove', (e) => {
+        if (!mcScrubActive || e.pointerId !== dragPid) return;
+        if (Math.abs(e.clientX - dragStartX) >= 3) dragMoved = true;
+        const f = frameFromClientX(e.clientX);
+        applyVisualPlayhead(f);
+        if (hasAnyScrubEnabled()) scheduleLiveVideoScrub(f);
+      });
+
+      const finishTimelineDrag = (e) => {
+        if (!mcScrubActive || e.pointerId !== dragPid) return;
+        mcScrubActive = false;
+        if (scrubRafId) { cancelAnimationFrame(scrubRafId); scrubRafId = null; }
+        pendingScrubFrame = -1;
+        detachScrubSeekedListeners();
+        timelineBar.classList.remove('mc-scrubbing');
+        try { timelineBar.releasePointerCapture(dragPid); } catch (err) {}
+        dragPid = null;
+        if (dragMoved) mcScrubSuppressClickUntil = performance.now() + 200;
+        const finalFrame = frameFromClientX(e.clientX);
+        seekToProgramFrame(finalFrame);
+        if (dragWasPlaying && canEdit()) startPlayback();
+      };
+
+      timelineBar.addEventListener('pointerup', finishTimelineDrag);
+      timelineBar.addEventListener('pointercancel', finishTimelineDrag);
     }
 
     if (splitHereBtn) {
@@ -14960,6 +16059,7 @@
           mc.cuts.splice(idx, 1);
           mc.selectedCutIdx = idx - 1;
         }
+        mc.skipPersistUntilUserEdit = false;
         normalizeCuts();
         renderTimelineUI();
         drawProgramFrame(mc.curFrame);
@@ -14972,6 +16072,7 @@
         const loaded = loadedAngleIndices();
         mc.cuts = [{ startFrame: 0, endFrame: Math.max(1, mc.totalFrames), angle: loaded.includes(1) ? 1 : (loaded[0] || 2) }];
         mc.selectedCutIdx = 0;
+        mc.skipPersistUntilUserEdit = false;
         renderTimelineUI();
         drawProgramFrame(mc.curFrame);
       });
@@ -15244,7 +16345,30 @@ function studioGold(api){
   const compass=`<svg class="a-mark" viewBox="0 0 84 86" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><circle cx="42" cy="45" r="33" stroke-dasharray="142 5 55 5" opacity=".82"/><circle cx="42" cy="45" r="26" stroke-dasharray="30 6 82 5" opacity=".68"/><path d="M2 45h16m48 0h16M42 67v16M12 15l12 12m36 0 12-12M42 30v32M22 45h40" opacity=".78"/><path d="M39 12V6a3 3 0 0 1 6 0v6M36 24 13 69l1 6 6-4 21-43m7-4 23 45-1 6-6-4-21-43M12 80l3-6m57 6-3-6M21 47q21 13 42 0" stroke-width="2.3"/><circle cx="42" cy="20" r="8" fill="#18181a" stroke-width="2.4"/><circle cx="42" cy="20" r="2.9" fill="currentColor"/></svg>`;
   const led='<div class="a-led" aria-hidden="true"><i></i></div>';
   const svgplan=`<svg class="a-blue" viewBox="0 0 740 120" preserveAspectRatio="none" fill="none" stroke="#b39a60" aria-hidden="true"><path d="M0 61h103m5-20v52M42 2v115M121 0v60h93V0m10 0v60h86v9H121v33h-11V41h11v19M24 101h81M73 0v116M70 20l3 6 3-6M36 66l10-10M214 9l10-10M312 0v120M328 59v61M360 67h230m70-25v78M0 33l34-33" /><path d="M127 59a51 51 0 0 1 51-51v51M533 0v120" stroke-dasharray="5 6"/></svg>`;
-  q('.studio-rail').insertAdjacentHTML('afterbegin',`<div class="a-brand">${compass}<div><b>ARCHITECT </b><b>STUDIO</b><small>V2.4 PRO</small></div></div>`);
+  q('.studio-rail').insertAdjacentHTML('afterbegin',`<div class="a-brand">${compass}<div><b>ARCHITECT </b><b>STUDIO</b><small>V2.4 PRO</small></div><button type="button" id="studioRailCollapseBtn" title="Collapse sidebar menu" aria-label="Collapse sidebar menu" aria-expanded="true"><svg class="a-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>`);
+  put(shell,`<button type="button" id="studioRailExpandBtn" title="Expand Studio sidebar menu" aria-label="Expand Studio sidebar menu" aria-expanded="false"><svg class="a-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg><span>Menu</span></button>`);
+  const RAIL_PREF_KEY = 'studioRailCollapsedV1';
+  const railCollapseBtn = $('studioRailCollapseBtn');
+  const railExpandBtn = $('studioRailExpandBtn');
+  function applyRailCollapsed(collapsed, persist = true) {
+    const c = !!collapsed;
+    shell.classList.toggle('rail-collapsed', c);
+    if (railCollapseBtn) railCollapseBtn.setAttribute('aria-expanded', c ? 'false' : 'true');
+    if (railExpandBtn) railExpandBtn.setAttribute('aria-expanded', c ? 'false' : 'true');
+    if (persist) {
+      try { localStorage.setItem(RAIL_PREF_KEY, c ? '1' : '0'); } catch (e) {}
+    }
+  }
+  try {
+    if (localStorage.getItem(RAIL_PREF_KEY) === '1') applyRailCollapsed(true, false);
+  } catch (e) {}
+  if (railCollapseBtn) railCollapseBtn.addEventListener('click', () => applyRailCollapsed(true, true));
+  if (railExpandBtn) railExpandBtn.addEventListener('click', () => applyRailCollapsed(false, true));
+  window._studioRail = {
+    isCollapsed: () => shell.classList.contains('rail-collapsed'),
+    setCollapsed: (v) => applyRailCollapsed(v, true),
+    toggle: () => applyRailCollapsed(!shell.classList.contains('rail-collapsed'), true)
+  };
   for(const b of all('.studio-nav-btn')){b.title=b.textContent;b.setAttribute('aria-label',b.title);b.innerHTML=icon(b.dataset.studioNav)+`<span>${b.title}</span>`}
   put(q('.rail-status'),`<div class="a-status-line" id="a-state">LOCAL STUDIO</div>`);
   put(shell,'<div class="a-toast" role="status" hidden></div>');
@@ -15307,7 +16431,7 @@ function studioGold(api){
   $('mcExportMp4Btn').parentElement.append($('mcExportMp4Btn'));
   label('mcExportStatusMsg','Select a take to begin editing');
   const markMap=new Map();
-  let lastKey='',prevPcm=null;
+  let lastKey='',prevAudioRev=-1;
   const markerKey=tag=>'archGoldMarkersV1:'+tag;
   function getMarks(tag){
     if(!markMap.has(tag)){
@@ -15333,7 +16457,7 @@ function studioGold(api){
     if((api.blocked())||e.ctrlKey||e.altKey||e.metaKey||e.repeat||!shell.offsetWidth||document.documentElement.classList.contains('prompter-focus')||e.target.closest('input,textarea,select,[contenteditable]')||q('.modal.show,.modal.open,[aria-modal=true]:not([hidden]).show'))return;
     if(['b','m'].includes(e.key.toLowerCase())){e.preventDefault();mark(e.key.toLowerCase()==='b')}
   });
-  function drawWave(pcm){
+  function drawWave(peaks){
     const c=$('a-wave'),x=c.getContext('2d'),w=c.width,h=c.height/2;
     x.clearRect(0,0,w,h*2);
     x.fillStyle='#93743780';x.strokeStyle='#c4a05dcb';x.lineWidth=1.6;
@@ -15341,9 +16465,9 @@ function studioGold(api){
     const amps=[];
     for(let i=0;i<w;i++){
       let a=0;
-      if(pcm?.length){
-        const from=Math.floor(i*pcm.length/w),to=Math.floor((i+1)*pcm.length/w);
-        for(let j=from;j<to;j+=Math.max(1,Math.floor((to-from)/110)))a=Math.max(a,Math.abs(pcm[j]));
+      if(peaks?.length){
+        const from=Math.floor(i*peaks.length/w),to=Math.max(from+1,Math.floor((i+1)*peaks.length/w));
+        for(let j=from;j<to;j++)a=Math.max(a,peaks[j]);
         a=Math.sqrt(a);
       }
       amps.push(Math.min(1,Math.max(.009,a))*h);x.lineTo(i,h-amps[i]);
@@ -15353,9 +16477,10 @@ function studioGold(api){
   }
   function updateTimeline(){
     const trim=Math.round((mc.trimInRefSec||0)*30),key=mc.tag+'/'+mc.totalFrames+'/'+trim;
-    if(key===lastKey&&prevPcm===mc.masterPcmL)return;
-    lastKey=key;prevPcm=mc.masterPcmL;
-    drawWave(prevPcm);
+    const rev=mc.masterAudioRev||0;
+    if(key===lastKey&&prevAudioRev===rev)return;
+    lastKey=key;prevAudioRev=rev;
+    drawWave(mc.masterWavePeaks);
     $('a-ruler').innerHTML=Array.from({length:6},(_,j)=>`<span>${mc.totalFrames<150?api.tc(Math.floor(mc.totalFrames*j/5)).slice(3):api.tc(Math.floor(mc.totalFrames*j/5)).slice(0,-3)}</span>`).join('');
     all('.a-pin',bar).forEach(e=>e.remove());
     for(const m of getMarks(mc.tag)){
@@ -15372,7 +16497,7 @@ function studioGold(api){
   function prepTile(tile){
     const n=tile.dataset.mcAngle,sel=q('select',tile);
     sel.setAttribute('aria-label','Source for angle '+n);
-    sel.insertAdjacentHTML('beforebegin','<span class="a-on">[ON AIR]</span>');
+    (q('.mc-angle-scrub-btn',tile)||sel).insertAdjacentHTML('beforebegin','<span class="a-on">[ON AIR]</span>');
     q('.mc-angle-vid-wrap',tile).insertAdjacentHTML('afterend',`<div class="a-peak">${led}</div>`);
     tile.tabIndex=0;tile.onkeydown=e=>{if(e.key==='Enter'&&e.target===tile)tile.click()};
   }
@@ -15487,11 +16612,13 @@ function studioGold(api){
       }
       if(q('.a-peak',tile))setMeter(tile,value);
     }
-    const p=mc.curFrame*1600;setMeter(q('.a-master'),db(mc.masterPcmL?.subarray(p,p+1600)));
+    const mPk=(mc.masterFramePeaks&&mc.curFrame>=0&&mc.curFrame<mc.masterFramePeaks.length)?mc.masterFramePeaks[mc.curFrame]:null;
+    setMeter(q('.a-master'),mPk==null?null:20*Math.log10(Math.max(1e-5,mPk)));
     updateTimeline();
   }
   const tick=()=>{
     if(document.hidden||!shell.offsetWidth)return;
+    if(railExpandBtn){const r=api.recording()?'1':'0';if(railExpandBtn.dataset.rec!==r)railExpandBtn.dataset.rec=r}
     if($('studioMulticamPane').style.display==='none')showOverview();
     else showEditor();
   };
@@ -15537,8 +16664,19 @@ function studioGold(api){
         proxyLoaded: vidEls[i] ? (vidEls[i].dataset.proxyLoaded || '') : ''
       }))
     });
+    window._mcAudioTest = {
+      runChunkedMasterAudioStats,
+      encodeNormalizedMasterWav16,
+      createMasterAudioChunkWorkerSource,
+      getPlan: () => mc.masterAudioPlan
+    };
     window._mcDebug = () => ({
       ready:mc.ready, loading:mc.loading, mixing:mc.mixing, recovered:mc.recovered,
+      invalidEditNotice: mc.invalidEditNotice || '',
+      hasMasterPcm: !!(mc.masterPcmL || mc.masterPcmR || mc.masterAudioBuf),
+      hasMasterAudioPlan: !!mc.masterAudioPlan,
+      masterWaveBins: mc.masterWavePeaks ? mc.masterWavePeaks.length : 0,
+      masterFramePeaksLen: mc.masterFramePeaks ? mc.masterFramePeaks.length : 0,
       tag: mc.tag,
       refAngle: mc.refAngle,
       masterAudioAngle: mc.masterAudioAngle,

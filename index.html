@@ -4165,6 +4165,21 @@
   </div>
 
   <!-- ==================== WIRELESS TRIPOD PAIRING MODAL ==================== -->
+  <style>
+#studioKinds{box-sizing:border-box;width:min(390px,94vw);padding:22px;background:#19191c;color:#f8f4e9;border:1px solid #6b5832;border-radius:14px;box-shadow:0 20px 75px #000a;font:15px system-ui}
+#studioKinds::backdrop{background:#050508be}
+#studioKinds small,.studio-head-title[data-input-kind]::before{color:#e6c16a;font:bold 10px system-ui;text-transform:uppercase;letter-spacing:1px;margin-right:7px}
+#studioKinds h2{margin:5px 0 16px;font-size:22px}
+#studioKinds button{display:block;width:100%;text-align:left;background:#222226;color:inherit;border:1px solid #444449;border-radius:8px;padding:12px 14px;margin:7px 0;cursor:pointer;font:600 15px system-ui}
+#studioKinds button:hover,#studioKinds button:focus-visible{background:#342d1e;border-color:#d6b459}
+#studioKinds button:disabled{opacity:.55;cursor:not-allowed}
+[data-angle-kind]::before{content:attr(data-angle-kind);color:#e6c16a;font:bold 10px system-ui;text-transform:uppercase;margin-right:6px}
+#studioKinds span,#studioKinds p{display:block;color:#ccc9c0;margin:4px 0 0;font:13px/1.45 system-ui}
+#studioKinds p:not(:empty){margin-top:14px;color:#e5c888}
+#studioKinds .dismiss{float:right;width:auto;padding:2px 10px;font-size:20px;margin:0}
+#studioKinds [hidden],#studioShell #directDevice[hidden],#studioShell #connectBoth[hidden]{display:none!important}
+.studio-head-title[data-input-kind]::before{content:attr(data-input-kind)}
+  </style>
   <div class="modal-backdrop" id="pairModal" role="dialog" aria-modal="true" aria-label="Pair wireless tripod phone">
     <div class="modal-card" style="max-width:600px;">
       <div class="modal-head">
@@ -7629,8 +7644,9 @@
     } catch (e) { return ''; }
   }
 
+    const isStudioUsb=d=>!/macbook|facetime|built.in|imac|integrated|studio display/i.test(d.label)&&!/iphone|continuity|virtual|obs |android|phone camera/i.test(d.label)&&/uvc|camcorder|usb|capture|hdmi|elgato|blackmagic|cam link|sony|canon|external|webcam|gopro|logitech/i.test(d.label);
   async function refreshAllExtraCamDropdowns() {
-    const cams = await listVideoInputDevices();
+    const cams = (await listVideoInputDevices()).filter(d=>!d.label||isStudioUsb(d));
     for (const slot of extraCameras.values()) {
       if (!slot || !slot.selEl || slot._managedByLocalInputs) continue;
       const prev = slot.deviceId || slot.selEl.value || '';
@@ -10132,6 +10148,7 @@
       studioToggleInfoBtn.textContent = allCollapsed ? '⊞ Expand Info Cards' : '⊟ Collapse Info Cards';
     };
 
+    const pendingUsb=[];
     const saveStudioLayout = () => {
       if (!studioCanvas) return;
       const cards = {};
@@ -10152,6 +10169,10 @@
       const extraCams = Array.from(extraCameras.values())
         .filter(c => c && !c._managedByLocalInputs)
         .map(c => ({ id: c.id, deviceId: c.deviceId || '' }));
+      for(const {id,deviceId,rect} of pendingUsb){
+        if(rect)cards[id]=rect;
+        extraCams.push({id,deviceId});
+      }
       storeSet(STUDIO_LAYOUT_KEY, JSON.stringify({ cards, extras, extraCams }));
     };
 
@@ -10391,6 +10412,11 @@
 
     const wireStudioCard = (card) => {
       if (!card || card._studioWired) return;
+      const source=card.dataset.cardId;
+      if(card.dataset.cardKind==='monitor'){
+        const kind=source.startsWith('screen')?'Display':source==='macbook'?'Local':'Tripod';
+        card.querySelector('.studio-head-title')?.setAttribute('data-input-kind',kind);
+      }
       card._studioWired = true;
       studioLowLoad.registerCard(card);
       const head = card.querySelector('.studio-card-head');
@@ -10794,7 +10820,7 @@
           if (m && !extraCameras.has(cId)) {
             const num = parseInt(m[1], 10);
             const savedRect = (saved.cards && saved.cards[cId]) ? saved.cards[cId] : null;
-            createExtraCameraCard(cId, num, savedRect, devId);
+            if(!pendingUsb.some(c=>c.id===cId))pendingUsb.push({id:cId,deviceId:devId,rect:savedRect});
           }
         }
         if (extraCameras.size>(localStudio?1:0)) refreshAllExtraCamDropdowns();
@@ -10803,32 +10829,114 @@
       studioLayoutReady = true;
       updateToggleInfoBtnLabel();
       applyStudioReadinessVisible(forceReset ? true : studioReadinessVisible, !!forceReset);
-      if(forceReset){if(extraScreens.size||extraCameras.size>(localStudio?1:0))saveStudioLayout();else storeSet(STUDIO_LAYOUT_KEY,'');}
+      if(forceReset){if(pendingUsb.length||extraScreens.size||extraCameras.size>(localStudio?1:0))saveStudioLayout();else storeSet(STUDIO_LAYOUT_KEY,'');}
     };
 
     if (studioBarRecBtn) studioBarRecBtn.addEventListener('click', () => handleRecordButton());
 
-    if (studioAddCamBtn) {
-      studioAddCamBtn.addEventListener('click', async () => {
-        if (camState === 'recording') {
-          showToast('Stop recording before adding another camera.');
-          return;
-        }
-        let nextNum = null;
-        for (const n of [2, 3, 4]) {
-          if (!extraCameras.has(`usbcam${n}`)) { nextNum = n; break; }
-        }
-        if (!nextNum) {
-          showToast('Maximum of 3 extra USB/UVC camera windows reached.');
-          return;
-        }
-        const id = `usbcam${nextNum}`;
-        const slot = createExtraCameraCard(id, nextNum, null, '');
-        await refreshAllExtraCamDropdowns();
-        saveStudioLayout();
-        if (slot) armExtraCamera(slot, slot.deviceId);
-      });
+    // Keep the existing slot IDs, capture functions and live recording locks.
+    const angleLocked=()=>takeStarting||pendingFiles>0||['countdown','recording','stopping'].includes(camState)||window._trRecordingActive;
+    let choosing=false,localUsb=null;
+    const kinds=document.createElement('dialog');
+    kinds.id='studioKinds';
+    kinds.setAttribute('aria-labelledby','kindHeading');
+    kinds.innerHTML=`
+      <form method="dialog"><button aria-label="Close" class="dismiss">×</button></form>
+      <small>STUDIO INPUTS</small><h2 id="kindHeading">Add Camera</h2>
+      <div id="kindChoices">
+        <button data-add="tripod">Tripod<span>Phone or USB camcorder</span></button>
+        <button data-add="local">Local<span>Built-in camera</span></button>
+        <button data-add="display">Display<span>Share a screen or window</span></button>
+      </div>
+      <div id="kindTripod" hidden>
+        <button data-add="usb">USB<span>Detect a camcorder or pair a wired phone</span></button>
+        <button data-add="wireless">Wireless<span>Pair a phone by QR code</span></button>
+        <button data-add="back">‹ All inputs</button>
+      </div>
+      <p role="status"></p>`;
+    document.body.append(kinds);
+    const kindNote=kinds.querySelector('p');
+    const phoneHelp=()=>!studioServerAvailable?'Phone pairing needs the Studio server. Open Start Wireless Studio.command on your Mac.':
+      localStudio?'For phone pairing, open Start Wireless Studio.command. USB cameras work here.':'';
+    function kindView(tripod){
+      kinds.querySelector('#kindChoices').hidden=tripod;
+      kinds.querySelector('#kindTripod').hidden=!tripod;
+      kinds.querySelector('h2').textContent=tripod?'Tripod':'Add Camera';
+      kindNote.textContent=phoneHelp();
+      kinds.querySelector('[data-add=wireless]').disabled=!!phoneHelp();
+      if(kinds.open)kinds.querySelector(tripod?'[data-add=usb]':'[data-add=tripod]').focus();
     }
+    function showKinds(tripod=false){
+      if(angleLocked()||choosing)return showToast('Wait until recording and saving finish.');
+      kindView(tripod);
+      kinds.showModal();
+    }
+    const builtIn=d=>/macbook|facetime|built.in|imac|integrated|built in|studio display/i.test(d.label);
+    const external=isStudioUsb;
+
+    async function discoverInputs(){
+      let devices=await listVideoInputDevices();
+      if(!devices.some(d=>d.deviceId&&d.label)&&navigator.mediaDevices?.getUserMedia){
+        const probe=await navigator.mediaDevices.getUserMedia({video:true});
+        try{devices=await listVideoInputDevices()}finally{probe.getTracks().forEach(t=>t.stop())}
+      }
+      return devices.filter(d=>d.deviceId&&d.label);
+    }
+    async function addUsb(devices){
+      const used=new Set([getActiveMainCamDeviceId()]);
+      for(const c of extraCameras.values())if(c.armed)used.add(c.deviceId);
+      const cameras=devices.filter(d=>external(d)&&!used.has(d.deviceId));
+      if(localUsb && !extraCameras.get('usbcam2')?.armed && cameras.length){
+        const d=cameras.find(d=>d.deviceId===storeGet('studioUSB',''))||cameras[0];
+        await localUsb(d);return;
+      }
+      const reserved=new Set([...extraCameras.values()].map(c=>c.deviceId));
+      const d=cameras.find(c=>!reserved.has(c.deviceId))||cameras[0];
+      if(d){
+        const saved=pendingUsb.find(c=>c.deviceId===d.deviceId)||pendingUsb[0];
+        const id=saved?.id||['usbcam2','usbcam3','usbcam4'].find(k=>!extraCameras.has(k));
+        if(!id)return showToast('All USB camera slots are occupied.');
+        const slot=createExtraCameraCard(id,Number(id.slice(-1)),saved?.rect,d.deviceId);
+        if(!slot)return;
+        if(saved)pendingUsb.splice(pendingUsb.indexOf(saved),1);
+        saveStudioLayout();
+        await armExtraCamera(slot,d.deviceId);
+        return;
+      }
+      return showToast('No unused USB camera detected.');
+    }
+    studioAddCamBtn.title='Add Tripod, Local or Display';
+    studioAddCamBtn.addEventListener('click',()=>showKinds());
+    kinds.addEventListener('keydown',e=>e.stopPropagation());
+    kinds.addEventListener('click',async e=>{
+      const action=e.target.closest('[data-add]')?.dataset.add;
+      if(!action||choosing)return;
+      if(angleLocked()){kinds.close();return showToast('Inputs locked during recording.')}
+      if(action==='tripod'||action==='back')return kindView(action==='tripod');
+      if(action==='wireless'&&phoneHelp()){kindNote.textContent=phoneHelp();return}
+      kinds.close();
+      if(action==='display')return (screenArmed?studioAddScreenBtn:screenToggleBtn).click();
+      if(action==='wireless')return openTripodPairingModal();
+      if(action==='local'&&camStream)return showToast('Local camera is already connected.');
+      choosing=true;
+      try{
+        const devices=await discoverInputs();
+        if(angleLocked())return;
+        if(action==='usb'){
+          choosing=false;
+          return await addUsb(devices);
+        }
+        const mac=devices.find(builtIn)||devices.find(d=>!external(d)&&!/phone|continuity|virtual/i.test(d.label));
+        if(!mac)return showToast('No built-in camera detected. Check camera permissions.');
+        if(camStream)return;
+        state.camDeviceId=mac.deviceId;
+        const main=document.getElementById('directMain');
+        if(main)main.replaceChildren(new Option(mac.label,mac.deviceId));
+        macToggleBtn.click();
+      }catch(err){
+        showToast('Check camera permissions and the USB connection.',5000);
+      }finally{choosing=false}
+    });
 
     if (studioAddScreenBtn) {
       studioAddScreenBtn.addEventListener('click', () => {
@@ -14186,12 +14294,14 @@ onmessage = ({ data }) => {
         const url = sel ? sel.value : '';
         const st = createEmptyAngleState(i);
         mc.angles[i] = st;
+        if(titleEls[i])delete titleEls[i].dataset.angleKind;
         if (!url || !fileByUrl.has(url)) {
           if (vidEls[i]) { vidEls[i].removeAttribute('src'); vidEls[i].load(); }
           if (emptyEls[i]) emptyEls[i].style.display = '';
           continue;
         }
         st.file = fileByUrl.get(url);
+        if(titleEls[i])titleEls[i].dataset.angleKind=/^screen/i.test(st.file.kind)?'Display':/^macbook/i.test(st.file.kind)?'Local':'Tripod';
         if (i >= 4) {
           const inferred = inferKindLabel(st.file.kind, i);
           ANGLE_LABELS[i] = inferred;

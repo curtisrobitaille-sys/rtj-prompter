@@ -3485,7 +3485,17 @@
 #csPane .cg-unit output{font-size:10.5px;color:var(--cg-dim);line-height:1}
 #csPane .cg-unit input{max-width:145px;margin:3px 0}
 #csPane .cg-look{display:grid;grid-template-columns:auto 1fr 1.15fr;align-items:center;gap:9px;border-top:1px solid #343532;padding-top:8px;margin-top:8px}
-#csPane .cg-look>label{font-size:12px}
+#csPane .cg-look>label{font-size:12px;cursor:pointer}
+#csPane #csLook{display:none!important}
+#csPane #csLookBtn{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;height:29px;padding:4px 9px;text-align:left;overflow:hidden}
+#csPane #csLookBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#csPane #csLookBtn:after{content:'▾';flex:none;color:var(--cg-gold);font-size:11px}
+#csLookMenu{position:fixed;z-index:9999;background:#191a1c;border:1px solid #6b5b3c;border-radius:9px;box-shadow:0 12px 34px rgba(0,0,0,.78);padding:4px;max-height:min(310px,60vh);overflow-y:auto;min-width:190px;display:flex;flex-direction:column;gap:2px;font:550 12.5px -apple-system,BlinkMacSystemFont,sans-serif;color:#f0ede6}
+#csLookMenu[hidden]{display:none!important}
+#csLookMenu button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:6px 10px;border:0;border-radius:6px;background:transparent;color:#ece9e1;font:inherit;text-align:left;cursor:pointer;white-space:nowrap}
+#csLookMenu button:hover,#csLookMenu button:focus-visible{background:#2a2c31;outline:none}
+#csLookMenu button[aria-selected=true]{background:#352b18;color:#fae9ba}
+#csLookMenu button[aria-selected=true]:after{content:'✓';color:#eaca83;font-weight:700}
 #csPane :is(#csTrim,#csStyle){margin:0}
 #csPane :is(#csTrim,#csStyle,#cgMatchStrength) label{display:grid;grid-template-columns:78px 1fr 61px;gap:8px;min-height:26px;font-size:12px}
 #csPane #cgMatchStrength label{grid-template-columns:96px 1fr 42px;min-height:19px}
@@ -3551,8 +3561,13 @@
 #studioShell #sessionBox #sessionPick{background:#473923;color:#ffe1a1;border-color:#826932}
 #studioShell #sessionBox #sessionSave{background:#1d4d2c;color:#c7f9d4;border-color:#34824d;font-weight:600}
 #studioShell #sessionBox #sessionReveal{background:#233245;color:#cfe4ff;border-color:#3e5c82}
+#studioShell #sessionBox #sessionNewProject{background:#2a2926;color:#f3e5c3;border-color:#685b3f}
 #sessionBox :disabled{opacity:.55}
 #sessionPath,#projectLine,#sessionRetry{font:11px/1.3 system-ui;color:#edd49e;overflow-wrap:anywhere;white-space:normal}
+#sessionProgressWrap{display:grid;gap:4px;padding:6px 8px;border:1px solid #3a372f;border-radius:6px;background:#131417;min-width:0}
+#sessionProgressLbl{font:10.5px/1.25 system-ui;color:#fbbf24;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#sessionProgressTrack{width:100%;height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+#sessionProgressFill{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#fbbf24);transition:width .12s linear}
 #projectLine{max-width:16em}
 #studioShell .studio-canvas-bar:has(#projectLine),#studioShell .studio-canvas-bar-group:has(#projectLine){flex-wrap:wrap;height:auto}
 </style></head>
@@ -3799,6 +3814,7 @@
         <select id="mcTakeGroupSel" class="mc-select" style="margin-left:6px; min-width:170px;"></select>
       </label>
       <button class="studio-btn ghost" id="mcRefreshTakesBtn" type="button" title="Rescan ./Recordings/takes/ and ./Recordings/multicam/ on disk">↻ Refresh Disk</button>
+      <button class="studio-btn" id="mcNewProjectBtn" type="button" title="Start a fresh project in place without reloading or disconnecting cameras">+ New Project</button>
       <button class="studio-btn ghost" id="mcAddAngleBtn" type="button" title="Add another angle monitor slot (supports up to 9 angles, keys 1–9)">+ Add Angle</button>
       <button class="studio-btn" id="mcAutoSyncBtn" type="button" title="Re-run 520→3400Hz head & tail chirp sync + speech loudness analysis">⚡ Auto-Sync &amp; Normalize</button>
 
@@ -6356,9 +6372,16 @@ queueMicrotask(async function sessionControls(){
  saveBtn.textContent='Save Project';saveBtn.type='button';saveBtn.className='studio-btn';saveBtn.id='sessionSave';saveBtn.hidden=true;
  const revealBtn=document.createElement('button');
  revealBtn.textContent='Reveal in Finder';revealBtn.type='button';revealBtn.className='studio-btn';revealBtn.id='sessionReveal';revealBtn.hidden=true;
+ const newProjBtn=document.createElement('button');
+ newProjBtn.textContent='New Project';newProjBtn.type='button';newProjBtn.className='studio-btn';newProjBtn.id='sessionNewProject';
  const openBtn=document.createElement('button');
  openBtn.textContent='Open Project…';openBtn.type='button';openBtn.className='studio-btn';
- id('sessionPath').after(saveBtn,revealBtn,openBtn);
+ const progWrap=document.createElement('div');
+ progWrap.id='sessionProgressWrap';progWrap.hidden=true;
+ progWrap.innerHTML='<span id="sessionProgressLbl">Saving…</span><div id="sessionProgressTrack"><div id="sessionProgressFill"></div></div>';
+ id('sessionPath').after(saveBtn,progWrap,revealBtn,newProjBtn,openBtn);
+ const progLbl=progWrap.querySelector('#sessionProgressLbl');
+ const progFill=progWrap.querySelector('#sessionProgressFill');
  const line=document.createElement('output');line.id='projectLine';bar.before(line);
  const fmt=document.createElement('select');fmt.id='projectFormat';fmt.add(new Option('Auto',''));
  const label=document.createElement('label');label.htmlFor=fmt.id;label.textContent='Recording format';
@@ -6376,6 +6399,15 @@ queueMicrotask(async function sessionControls(){
  let pendingParent='',pendingHandle=null,lastExportId='';
  const locked=()=>!!(rec||saving||exporting||takeStarting||pendingFiles||['countdown','recording','stopping'].includes(camState)||window._activeUploadsCount||window._mcExportBusy);
  function path(text){dest.textContent=text;dest.title=text;line.textContent=text.split("/").slice(-2).join("/");line.title=text}
+ function setSidebarProgress(lbl,pct){
+  if(!lbl){progWrap.hidden=true;progFill.style.width='0%';return;}
+  const clamped=Math.max(0,Math.min(100,Number(pct)||0));
+  progWrap.hidden=false;
+  progLbl.textContent=lbl;
+  progFill.style.width=clamped+'%';
+  if(exporting)saveBtn.textContent=`Saving… ${Math.round(clamped)}%`;
+ }
+ window._studioOnExportProgress=setSidebarProgress;
  function notice(text){showToast(text,6500)}
  function validName(n){return !!(n&&n.length<=72&&!/[\\/:\x00-\x1f]/.test(n)&&!n.startsWith('.')&&!n.endsWith('.'))}
  function resolvePreview(parent,name){
@@ -6396,7 +6428,7 @@ queueMicrotask(async function sessionControls(){
  }
  function refresh(){
   const busy=locked();
-  nameField.disabled=openBtn.disabled=reset.disabled=busy||selecting;
+  nameField.disabled=openBtn.disabled=newProjBtn.disabled=reset.disabled=busy||selecting;
   fmt.disabled=busy;
   pick.disabled=busy||selecting;
   saveBtn.hidden=!(pendingParent||pendingHandle);
@@ -6446,7 +6478,20 @@ queueMicrotask(async function sessionControls(){
     const r=await fetch(endpoint,{method:'POST',headers:{'X-Studio-Picker':'1','X-Project-Mode':'open'}});
     const result=await r.json();
     if(result.cancel)return;
-    if(!r.ok||!/^http:\/\/127\.0\.0\.1:\d+\/teleprompter\.html$/.test(result.url))throw Error(result.error||'Cannot open project');
+    if(!r.ok)throw Error(result.error||'Cannot open project');
+    if(result.mode==='package'&&result.project){
+     const proj=result.project;
+     nameField.value=proj.name;
+     pendingParent=proj.folder;pendingHandle=null;lastExportId='';
+     if(info)info.destination=proj.folder;
+     previewPending();refresh();
+     if(typeof window._studioOpenProjectPackage!=='function')throw Error('Multi-Cam Editor is still initializing. Try again in a moment.');
+     await window._studioOpenProjectPackage(proj);
+     if(typeof window._studioSwitchTab==='function'&&!window._mcEditorActive)window._studioSwitchTab('multicam');
+     notice(`✓ Opened "${proj.name}" (${proj.clips.length} angle${proj.clips.length===1?'':'s'})`);
+     return;
+    }
+    if(!/^http:\/\/127\.0\.0\.1:\d+\/teleprompter\.html$/.test(result.url))throw Error(result.error||'Cannot open project');
     leave(result.url);
    }else{
     const dir=await window.showDirectoryPicker({mode:'readwrite',id:'architect-studio'});
@@ -6494,8 +6539,10 @@ queueMicrotask(async function sessionControls(){
   if(!validName(name))return notice('Enter a valid project name.');
   if(selecting||locked()||(!pendingParent&&!pendingHandle))return;
   if(typeof window._studioSaveProjectPackage!=='function')return notice('Multi-Cam exporter is still initializing. Try again in a moment.');
+  if(typeof window._studioHasSavableTake==='function'&&!window._studioHasSavableTake())return notice('Nothing to save yet — record a take or select one in Multi-Cam first.');
   exporting=true;refresh();
   saveBtn.textContent='Saving…';
+  setSidebarProgress('Preparing project export…',2);
   try{
    if(desktop){
     const prepRes=await fetch(endpoint,{method:'POST',headers:{'X-Studio-Picker':'1','X-Project-Mode':'prepare-export','X-Project-Name':encodeURIComponent(name)}});
@@ -6505,10 +6552,7 @@ queueMicrotask(async function sessionControls(){
      projectName:prep.name,
      exportId:prep.exportId,
      destFolder:prep.dest,
-     onProgress:(lbl,pct)=>{
-      saveBtn.textContent=`Saving… ${Math.round(pct||0)}%`;
-      path(`${prep.dest} · ${lbl}`);
-     }
+     onProgress:(lbl,pct)=>setSidebarProgress(lbl,pct)
     });
     lastExportId=prep.exportId;
     if(info)info.destination=prep.dest;
@@ -6520,10 +6564,7 @@ queueMicrotask(async function sessionControls(){
      projectName:name,
      dirHandle:dir,
      destFolder:dir.name,
-     onProgress:(lbl,pct)=>{
-      saveBtn.textContent=`Saving… ${Math.round(pct||0)}%`;
-      path(`${dir.name} · ${lbl}`);
-     }
+     onProgress:(lbl,pct)=>setSidebarProgress(lbl,pct)
     });
     folder=dir;
     path(dir.name);
@@ -6535,6 +6576,7 @@ queueMicrotask(async function sessionControls(){
    previewPending();
   }finally{
    exporting=false;
+   setSidebarProgress(null,0);
    saveBtn.textContent='Save Project';
    refresh();
   }
@@ -6546,6 +6588,31 @@ queueMicrotask(async function sessionControls(){
    if(!r.ok)throw Error('Could not open Finder');
   }catch(e){notice(e.message||'Could not open Finder')}
  };
+ async function startNewProject(){
+  if(locked()||selecting)return notice('Finish recording or saving before starting a new project.');
+  const hasTake=typeof window._studioHasLoadedTake==='function'&&window._studioHasLoadedTake();
+  if(hasTake&&!confirm('Start a new project? Your saved files stay on disk.'))return;
+  if(typeof window._studioUnloadTake==='function'){
+   const ok=window._studioUnloadTake();
+   if(ok===false)return notice('Finish the current export before starting a new project.');
+  }
+  nameField.value='';
+  pendingParent='';pendingHandle=null;lastExportId='';folder=null;
+  if(desktop){
+   try{
+    const r=await fetch(endpoint,{method:'POST',headers:{'X-Studio-Picker':'1','X-Project-Mode':'reset-staging'}});
+    const d=await r.json().catch(()=>({}));
+    if(info)info.destination=d.destination||(info.folder?info.folder+'/takes':'Recordings/takes');
+   }catch{
+    if(info)info.destination=info.folder?info.folder+'/takes':'Recordings/takes';
+   }
+  }
+  showDestination();refresh();
+  try{nameField.focus()}catch{}
+  notice('Started a new project. Enter a project name and choose a folder when ready to save.');
+ }
+ window._studioStartNewProject=startNewProject;
+ newProjBtn.onclick=startNewProject;
  openBtn.onclick=chooseOpen;
  reset.onclick=()=>{
   if(locked()||selecting)return;
@@ -12165,6 +12232,7 @@ let studioServerAvailable = false;
       if (isMc && typeof window._mcOnEnter === 'function') window._mcOnEnter();
       if (!isMc && typeof window._mcOnLeave === 'function') window._mcOnLeave();
     };
+    window._studioSwitchTab = switchStudioTab;
 
     const togglePrompterFocus = (force) => {
       const on = typeof force === 'boolean' ? force : !htmlEl.classList.contains('prompter-focus');
@@ -12603,7 +12671,7 @@ let studioServerAvailable = false;
       if (clipSels[i] && !clipSels[i]._mcWired) {
         clipSels[i]._mcWired = true;
         clipSels[i].addEventListener('click', (e) => e.stopPropagation());
-        clipSels[i].addEventListener('change', () => loadAndAnalyzeSelectedAngles());
+        clipSels[i].addEventListener('change', () => { if (clipSels[i].value) setBlankProject(false); loadAndAnalyzeSelectedAngles(); });
       }
       if (tileEls[i] && !tileEls[i]._mcWired) {
         tileEls[i]._mcWired = true;
@@ -12759,6 +12827,7 @@ let studioServerAvailable = false;
     function reportLoadFailure(err) {
       mc.ready=false;
       mc.owner='';
+      for (const i of allAngleIndices()) { tileEls[i]?.classList.remove('active-tally'); }
       const message='Could not prepare this take. Retry Auto-Sync.';
       if (syncSummaryBadge) syncSummaryBadge.textContent=message;
       if (audioReportBadge) audioReportBadge.textContent='Audio unavailable';
@@ -14606,7 +14675,92 @@ onmessage = ({ data }) => {
           bypass=false;save(k+':'+(masterMode?'master':target));
         };
       }
-      names.forEach((v,i)=>el('csLook').add(new Option(v,i)));
+      const lookSel=el('csLook');
+      names.forEach((v,i)=>lookSel.add(new Option(v,i)));
+      const lookBtn=document.createElement('button');
+      lookBtn.id='csLookBtn';lookBtn.type='button';
+      lookBtn.setAttribute('aria-haspopup','listbox');lookBtn.setAttribute('aria-expanded','false');
+      lookBtn.setAttribute('aria-label','Master look');
+      const lookBtnText=document.createElement('span');
+      lookBtn.append(lookBtnText);
+      lookSel.after(lookBtn);
+      const lookMenu=document.createElement('div');
+      lookMenu.id='csLookMenu';lookMenu.setAttribute('role','listbox');lookMenu.setAttribute('aria-label','Master look');lookMenu.hidden=true;
+      const lookItems=names.map((v,i)=>{
+        const b=document.createElement('button');
+        b.type='button';b.setAttribute('role','option');b.dataset.idx=String(i);b.textContent=v;
+        b.addEventListener('click',e=>{
+          e.stopPropagation();
+          closeLookMenu();
+          if(+lookSel.value!==i){lookSel.value=String(i);lookSel.dispatchEvent(new Event('change'));}
+          lookBtn.focus({preventScroll:true});
+        });
+        lookMenu.append(b);
+        return b;
+      });
+      document.body.append(lookMenu);
+      function syncLookPicker(){
+        const cur=Number(state.look)||0;
+        if(String(lookSel.value)!==String(cur))lookSel.value=String(cur);
+        lookBtnText.textContent=names[cur]||names[0];
+        lookItems.forEach((b,i)=>b.setAttribute('aria-selected',String(i===cur)));
+      }
+      function positionLookMenu(){
+        const r=lookBtn.getBoundingClientRect();
+        const mh=Math.min(310,Math.floor(window.innerHeight*0.6));
+        const mw=Math.max(190,Math.round(r.width));
+        lookMenu.style.width=mw+'px';
+        lookMenu.style.left=Math.max(8,Math.min(Math.round(r.left),window.innerWidth-mw-8))+'px';
+        const spaceBelow=window.innerHeight-r.bottom-8;
+        const spaceAbove=r.top-8;
+        if(spaceBelow<220&&spaceAbove>spaceBelow){
+          lookMenu.style.top='auto';
+          lookMenu.style.bottom=Math.round(window.innerHeight-r.top+4)+'px';
+          lookMenu.style.maxHeight=Math.max(120,Math.min(mh,Math.round(spaceAbove-6)))+'px';
+        }else{
+          lookMenu.style.bottom='auto';
+          lookMenu.style.top=Math.round(r.bottom+4)+'px';
+          lookMenu.style.maxHeight=Math.max(120,Math.min(mh,Math.round(spaceBelow-6)))+'px';
+        }
+      }
+      function closeLookMenu(){
+        if(lookMenu.hidden)return;
+        lookMenu.hidden=true;
+        lookBtn.setAttribute('aria-expanded','false');
+      }
+      function openLookMenu(){
+        syncLookPicker();
+        lookMenu.hidden=false;
+        lookBtn.setAttribute('aria-expanded','true');
+        positionLookMenu();
+        const active=lookItems[Number(state.look)||0];
+        if(active)active.scrollIntoView({block:'nearest'});
+      }
+      lookBtn.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(lookMenu.hidden)openLookMenu();else closeLookMenu();
+      });
+      lookBtn.addEventListener('keydown',e=>{
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+          e.preventDefault();e.stopPropagation();
+          const cur=Number(state.look)||0;
+          const next=clamp(cur+(e.key==='ArrowDown'?1:-1),0,names.length-1);
+          if(next!==cur){lookSel.value=String(next);lookSel.dispatchEvent(new Event('change'));}
+        }else if(e.key==='Escape'&&!lookMenu.hidden){
+          e.preventDefault();e.stopPropagation();closeLookMenu();
+        }
+      });
+      lookMenu.addEventListener('keydown',e=>{
+        e.stopPropagation();
+        if(e.key==='Escape'){e.preventDefault();closeLookMenu();lookBtn.focus({preventScroll:true});}
+      });
+      const lookLbl=pane.querySelector('label[for="csLook"]');
+      if(lookLbl)lookLbl.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(lookMenu.hidden)openLookMenu();else closeLookMenu();});
+      document.addEventListener('pointerdown',e=>{
+        if(!lookMenu.hidden&&!lookMenu.contains(e.target)&&!lookBtn.contains(e.target)&&!(lookLbl&&lookLbl.contains(e.target)))closeLookMenu();
+      });
+      window.addEventListener('resize',()=>{if(!lookMenu.hidden)positionLookMenu()});
+      syncLookPicker();
       function update(){
         const c=setting(state,target);
         el("cs-strength").disabled=c.gain.every(v=>v===1);
@@ -14618,7 +14772,7 @@ onmessage = ({ data }) => {
           const input=el('cs-'+k), v=k==='amount'?state.amount:k==='strength'?c.strength:activeGrade()[k];
           input.value=v;input.nextElementSibling.textContent=(k==='ev'?Number(v).toFixed(2):v)+suffix;
         }
-        el('csLook').value=state.look;
+        syncLookPicker();
         el('csExclude').checked=state.exclude;el('csSkin').checked=state.skin;
         if(el('csRecPreview'))el('csRecPreview').checked=recPreview;
         el('csBypass').setAttribute('aria-pressed',bypass);
@@ -14745,7 +14899,7 @@ onmessage = ({ data }) => {
         if(hot[k]){e.preventDefault();e.stopImmediatePropagation();hot[k]()}
       },true);
       function close(){
-        flushGrade(doc);pane.hidden=true;btn.setAttribute('aria-expanded','false');pin=bypass=false;inspectScreen=0;wipe=1;update();redraw();
+        closeLookMenu();flushGrade(doc);pane.hidden=true;btn.setAttribute('aria-expanded','false');pin=bypass=false;inspectScreen=0;wipe=1;update();redraw();
         btn.focus({preventScroll:true});
       }
       btn.onclick=()=>{
@@ -14921,13 +15075,14 @@ onmessage = ({ data }) => {
     }
 
     function updateTallyUI() {
-      const hit = angleAtFrame(mc.curFrame);
+      const liveTake = !!(mc.ready && Array.isArray(mc.cuts) && mc.cuts.length > 0);
+      const hit = liveTake ? angleAtFrame(mc.curFrame) : null;
       for (const i of allAngleIndices()) {
         const tile = tileEls[i];
         const hasClip = !!(mc.angles[i] && mc.angles[i].file);
         if (!tile) continue;
         tile.classList.toggle('disabled-tile', !hasClip);
-        tile.classList.toggle('active-tally', hasClip && hit.angle === i);
+        tile.classList.toggle('active-tally', liveTake && hasClip && !!hit && hit.angle === i);
       }
       if (timecodeEl) {
         timecodeEl.textContent = `${fmtTc(mc.curFrame)} / ${fmtTc(mc.totalFrames)}`;
@@ -15870,8 +16025,10 @@ onmessage = ({ data }) => {
       }
     }
 
+    let lastLoadError = null;
     async function loadAndAnalyzeSelectedAngles() {
       if(mc.exportBusy) return;
+      lastLoadError = null;
       const recGroup = (mc.catalog.groups || []).find(g => g.record && g.record.recording);
       if (recGroup) {
         const recUrls = new Set((recGroup.clips || []).map(c => c.url));
@@ -15888,6 +16045,7 @@ onmessage = ({ data }) => {
       stopPlayback();
       colourStudio.loading();
       mc.cuts=[]; mc.selectedCutIdx=mc.curFrame=mc.totalFrames=0;
+      for (const i of allAngleIndices()) { tileEls[i]?.classList.remove('active-tally'); }
       mc.trimInRefSec=mc.trimOutRefSec=0;
       mc.syncRange=null;
       fullTakeBtn.disabled=true;
@@ -15907,6 +16065,7 @@ onmessage = ({ data }) => {
         await prepareAngles(signal);
       } catch(err) {
         if(!signal.aborted) {
+          lastLoadError = err;
           reportLoadFailure(err);
           takeLoad.abort();
         }
@@ -15950,6 +16109,9 @@ onmessage = ({ data }) => {
       })));
       signal.throwIfAborted();
     }
+
+    let pendingPackageRestore = null;
+    let openedPackage = null;
 
     async function prepareAngles(signal) {
       if (syncSummaryBadge) {
@@ -16068,6 +16230,27 @@ onmessage = ({ data }) => {
       const loaded = loadedAngleIndices();
       if(!loaded.length){syncSummaryBadge.textContent='No playable video. Check the recorded files.';showToast('Unable to decode these camera files.',5000);return}
       mc.refAngle = loaded.includes(1) ? 1 : (loaded.includes(2) ? 2 : loaded[0]);
+      const pkgRestore = pendingPackageRestore;
+      if (pkgRestore && pkgRestore.audioUrl && !loaded.some(i => mc.angles[i].audioBuf)) {
+        try {
+          const wavRes = await fetch(pkgRestore.audioUrl, { signal });
+          if (wavRes.ok) {
+            const arr = await wavRes.arrayBuffer();
+            const AC = window.AudioContext || window.webkitAudioContext;
+            const tmpCtx = new AC({ sampleRate: SR });
+            try {
+              const decodedBuf = await tmpCtx.decodeAudioData(arr);
+              const targetAudIdx = loaded.includes(mc.masterAudioAngle) ? mc.masterAudioAngle : (loaded[0] || mc.refAngle);
+              if (mc.angles[targetAudIdx]) {
+                mc.angles[targetAudIdx].audioBuf = decodedBuf;
+                mc.angles[targetAudIdx].audDur = decodedBuf.duration;
+                mc.masterAudioAngle = targetAudIdx;
+                if (masterAudioSel) masterAudioSel.value = String(targetAudIdx);
+              }
+            } finally { try { tmpCtx.close(); } catch {} }
+          }
+        } catch {}
+      }
       if(!mc.angles[mc.masterAudioAngle]?.audioBuf){
         mc.masterAudioAngle=loaded.find(i=>mc.angles[i].audioBuf)||mc.refAngle;
         if(masterAudioSel)masterAudioSel.value=String(mc.masterAudioAngle);
@@ -16078,12 +16261,13 @@ onmessage = ({ data }) => {
       }
 
       if(loaded.length!==activeIdxs.length) throw Error('Incomplete source metadata');
-      const scans=await analyseSync(loaded,signal);
+      const skipSyncForBakedPkg = !!(pkgRestore && pkgRestore.manifest && pkgRestore.manifest.cfrIntermediatesBaked);
+      const scans = skipSyncForBakedPkg ? {} : await analyseSync(loaded,signal);
       signal.throwIfAborted();
       for(const i of loaded) {
         const ang=mc.angles[i];
         if(scans[i]) Object.assign(ang,scans[i]);
-        else ang.syncMode='No Audio';
+        else ang.syncMode=skipSyncForBakedPkg ? 'Saved Package' : 'No Audio';
       }
 
       const ref = mc.angles[mc.refAngle];
@@ -16170,6 +16354,46 @@ onmessage = ({ data }) => {
       const savedEntry=savedEditEntry();
       const raw=savedEntry.raw;
       restoreEdit(raw,recovery,savedEntry.key);
+      if (pkgRestore) {
+        pendingPackageRestore = null;
+        const man = pkgRestore.manifest || {};
+        if (man.cfrIntermediatesBaked) {
+          for (const i of loaded) {
+            const a = mc.angles[i];
+            a.H = 0; a.b = 1; a.driftPpm = 0; a.nudgeMs = 0; a.syncMode = 'Saved Package';
+          }
+          const pkgFrames = Math.max(1, Number(man.totalFrames) || Math.round((ref.vidDur || 1) * FPS));
+          mc.trimInRefSec = 0;
+          mc.trimOutRefSec = Math.min(ref.vidDur || (pkgFrames / FPS), pkgFrames / FPS);
+          mc.totalFrames = Math.max(1, Math.round((mc.trimOutRefSec - mc.trimInRefSec) * FPS));
+          mc.syncRange = { from: mc.trimInRefSec, to: mc.trimOutRefSec, frames: mc.totalFrames };
+        } else if (Number.isFinite(man.trimInRefSec) && Number.isFinite(man.trimOutRefSec) && man.trimOutRefSec > man.trimInRefSec + 0.1) {
+          mc.trimInRefSec = man.trimInRefSec;
+          mc.trimOutRefSec = Math.min(man.trimOutRefSec, maxCoverageOutRef);
+          mc.totalFrames = Math.max(1, Math.round((mc.trimOutRefSec - mc.trimInRefSec) * FPS));
+          mc.syncRange = { from: mc.trimInRefSec, to: mc.trimOutRefSec, frames: mc.totalFrames };
+        }
+        if (Array.isArray(man.cuts) && man.cuts.length) {
+          const validCuts = man.cuts
+            .filter(c => c && Number.isFinite(c.startFrame) && Number.isFinite(c.endFrame) && c.endFrame > c.startFrame)
+            .map(c => ({
+              startFrame: clamp(Math.round(c.startFrame), 0, mc.totalFrames - 1),
+              endFrame: clamp(Math.round(c.endFrame), 1, mc.totalFrames),
+              angle: loaded.includes(Number(c.angle)) ? Number(c.angle) : defaultAng
+            }))
+            .filter(c => c.endFrame > c.startFrame);
+          if (validCuts.length) mc.cuts = validCuts;
+        }
+        if (Array.isArray(man.markers) && man.markers.length) {
+          studioPins = man.markers.map((m, idx) => ({
+            id: m.id || ('pkg-pin-' + idx),
+            kind: m.kind === 'flub' ? 'flub' : 'chapter',
+            f: Number.isInteger(m.frame) ? (m.frame + Math.round(mc.trimInRefSec * FPS)) : 0
+          }));
+          pinRevision++;
+        }
+        if (framingSel && man.framingMode) framingSel.value = man.framingMode;
+      }
       if(audioReportBadge) audioReportBadge.textContent='Preparing master audio…';
       await rebuildNormalizedMasterAudio(signal);
       await cueColourFrames(signal);
@@ -16206,6 +16430,12 @@ onmessage = ({ data }) => {
       }
     }
 
+    const BLANK_PROJECT_KEY = 'archStudioBlankProject';
+    try { localStorage.removeItem(BLANK_PROJECT_KEY); } catch {}
+    mc.blankProject = true;
+    function isBlankProject() { return !!mc.blankProject; }
+    function setBlankProject(v) { mc.blankProject = !!v; }
+
     async function refreshDiskCatalog(autoLoadLatest = false, forceTag = '') {
       const request=++catalogRequest, initialLoad=takeLoad;
       try {
@@ -16213,7 +16443,11 @@ onmessage = ({ data }) => {
         if (!res.ok) return;
         const data = await res.json();
         if (!data || !data.ok || request!==catalogRequest || initialLoad!==takeLoad || mc.exportBusy) return;
-        mc.catalog = data;
+        const keepPkg = !!(openedPackage && !forceTag && !autoLoadLatest);
+        const mergedFiles = keepPkg
+          ? [...openedPackage.files, ...(data.files || []).filter(f => !openedPackage.files.some(pf => pf.url === f.url))]
+          : (data.files || []);
+        mc.catalog = { ...data, files: mergedFiles };
 
         const prevGroup = takeGroupSel ? takeGroupSel.value : '';
         const groupAngleCount = (g) => {
@@ -16222,6 +16456,18 @@ onmessage = ({ data }) => {
         };
         if (takeGroupSel) {
           takeGroupSel.innerHTML = '';
+          if (keepPkg) {
+            const pkgOpt = document.createElement('option');
+            pkgOpt.value = openedPackage.optionValue;
+            pkgOpt.textContent = openedPackage.optionLabel;
+            takeGroupSel.appendChild(pkgOpt);
+          }
+          if (data.groups.length) {
+            const blankOpt = document.createElement('option');
+            blankOpt.value = '';
+            blankOpt.textContent = '— Select take —';
+            takeGroupSel.appendChild(blankOpt);
+          }
           for (const g of data.groups) {
             const cnt = groupAngleCount(g);
             const opt = document.createElement('option');
@@ -16230,7 +16476,7 @@ onmessage = ({ data }) => {
             if (g.record && g.record.recording) opt.disabled = true;
             takeGroupSel.appendChild(opt);
           }
-          if (!data.groups.length) {
+          if (!data.groups.length && !keepPkg) {
             const opt = document.createElement('option');
             opt.value = '';
             opt.textContent = 'No takes yet';
@@ -16249,27 +16495,30 @@ onmessage = ({ data }) => {
         for (const i of allAngleIndices()) {
           prevClips[i] = (clipSels[i] && clipSels[i].value) || (mc.angles[i] && mc.angles[i].file ? mc.angles[i].file.url : '');
         }
-        const availableUrls = new Set(data.files.map(f => f.url));
+        const availableUrls = new Set(mergedFiles.map(f => f.url));
 
         // Populate individual angle dropdowns so user can also pick any custom clip
         for (const i of allAngleIndices()) {
           const sel = clipSels[i];
           if (!sel) continue;
-          populateClipSelect(sel, data.files, (!autoLoadLatest && prevClips[i] && availableUrls.has(prevClips[i])) ? prevClips[i] : '');
+          populateClipSelect(sel, mergedFiles, (!autoLoadLatest && prevClips[i] && availableUrls.has(prevClips[i])) ? prevClips[i] : '');
         }
 
-        if (data.groups.length) {
+        if (keepPkg) {
+          if (takeGroupSel) takeGroupSel.value = openedPackage.optionValue;
+        } else if (data.groups.length) {
           const wantForced = forceTag && data.groups.some(g => g.tag === forceTag) ? forceTag : '';
-          let chosenTag = wantForced || (!autoLoadLatest && prevGroup && data.groups.some(g => g.tag === prevGroup) ? prevGroup : '');
-          if (!chosenTag) {
-            const firstReady = data.groups.find(g => !(g.record && g.record.recording));
-            chosenTag = firstReady ? firstReady.tag : '';
-          }
-          if (takeGroupSel) takeGroupSel.value = chosenTag;
-          if (autoLoadLatest || wantForced || !mc.tag) {
-            selectTakeGroup(chosenTag);
-            if (wantForced && window._mcPendingAutoLoadTag === wantForced && window._activeUploadsCount === 0) {
-              window._mcPendingAutoLoadTag = '';
+          if (isBlankProject() && !wantForced) {
+            if (takeGroupSel) takeGroupSel.value = '';
+            for (const i of allAngleIndices()) { if (clipSels[i]) clipSels[i].value = ''; }
+          } else {
+            const chosenTag = wantForced || (prevGroup && data.groups.some(g => g.tag === prevGroup) ? prevGroup : '');
+            if (takeGroupSel) takeGroupSel.value = chosenTag;
+            if (wantForced) {
+              selectTakeGroup(wantForced);
+              if (window._mcPendingAutoLoadTag === wantForced && window._activeUploadsCount === 0) {
+                window._mcPendingAutoLoadTag = '';
+              }
             }
           }
         }
@@ -16277,8 +16526,12 @@ onmessage = ({ data }) => {
     }
 
     function selectTakeGroup(tag) {
+      if (!tag) { if (typeof window._studioUnloadTake === 'function') window._studioUnloadTake(); return; }
+      if (openedPackage && tag === openedPackage.optionValue) return;
       const g = (mc.catalog.groups || []).find(x => x.tag === tag);
       if (!g || mc.exportBusy) return;
+      openedPackage = null;
+      setBlankProject(false);
       if (g.record && g.record.recording) {
         showToast(g.tag + ' is still recording — the editor shows the last completed take.', 3600);
         if (takeGroupSel) takeGroupSel.value = mc.tag || '';
@@ -17087,6 +17340,84 @@ onmessage = ({ data }) => {
           </filter>`;
       };
 
+      const sortedAngles = Object.keys(angleMediaMap).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+      const wavFileId = `file-master-wav-${tag}`;
+      const wavMasterId = `masterclip-master-wav-${tag}`;
+
+      // Project panel bins mirroring the disk folder layout (Video/ and Audio/)
+      // Declaring each master <clip> and its <file id="..."> inside the bin links
+      // sequence <clipitem>s via <masterclipid> without creating loose root duplicates.
+      let videoBinClips = '';
+      for (const angIdx of sortedAngles) {
+        const m = angleMediaMap[angIdx];
+        if (!m) continue;
+        const masterId = `masterclip-ang-${angIdx}-${tag}`;
+        m.masterClipId = masterId;
+        videoBinClips += `
+        <clip id="${escapeXml(masterId)}">
+          <masterclipid>${escapeXml(masterId)}</masterclipid>
+          <ismasterclip>TRUE</ismasterclip>
+          <name>${escapeXml(m.fileName)}</name>
+          <duration>${m.durFrames}</duration>
+          <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
+          <media>
+            <video>
+              <track>
+                <clipitem id="bin-vid-${angIdx}">
+                  <masterclipid>${escapeXml(masterId)}</masterclipid>
+                  <name>${escapeXml(m.fileName)}</name>
+                  <enabled>TRUE</enabled>
+                  <duration>${m.durFrames}</duration>
+                  <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
+                  <in>0</in>
+                  <out>${m.durFrames}</out>
+                  ${renderFileElement(m.fileId, m.fileName, m.diskPath, m.w, m.h, m.durFrames, true, false)}
+                </clipitem>
+              </track>
+            </video>
+          </media>
+        </clip>`;
+      }
+
+      const audioBinClips = `
+        <clip id="${escapeXml(wavMasterId)}">
+          <masterclipid>${escapeXml(wavMasterId)}</masterclipid>
+          <ismasterclip>TRUE</ismasterclip>
+          <name>${escapeXml(wavFileName)}</name>
+          <duration>${totalFrames}</duration>
+          <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
+          <media>
+            <audio>
+              <track>
+                <clipitem id="bin-aud-master-L">
+                  <masterclipid>${escapeXml(wavMasterId)}</masterclipid>
+                  <name>${escapeXml(wavFileName)}</name>
+                  <enabled>TRUE</enabled>
+                  <duration>${totalFrames}</duration>
+                  <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
+                  <in>0</in>
+                  <out>${totalFrames}</out>
+                  ${renderFileElement(wavFileId, wavFileName, wavDiskPath, 0, 0, totalFrames, false, true)}
+                  <sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>
+                </clipitem>
+              </track>
+              <track>
+                <clipitem id="bin-aud-master-R">
+                  <masterclipid>${escapeXml(wavMasterId)}</masterclipid>
+                  <name>${escapeXml(wavFileName)}</name>
+                  <enabled>TRUE</enabled>
+                  <duration>${totalFrames}</duration>
+                  <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
+                  <in>0</in>
+                  <out>${totalFrames}</out>
+                  ${renderFileElement(wavFileId, wavFileName, wavDiskPath, 0, 0, totalFrames, false, true)}
+                  <sourcetrack><mediatype>audio</mediatype><trackindex>2</trackindex></sourcetrack>
+                </clipitem>
+              </track>
+            </audio>
+          </media>
+        </clip>`;
+
       // V1: Switched editable cut track (integer 30fps frames, end-exclusive)
       let v1Clips = '';
       cuts.forEach((seg, idx) => {
@@ -17101,6 +17432,7 @@ onmessage = ({ data }) => {
         const scalePct = m.isCfrConformed ? 100 : computeBasicMotionScale(m.w, m.h, framingMode);
         v1Clips += `
           <clipitem id="v1-clip-${idx + 1}">
+            <masterclipid>${escapeXml(m.masterClipId)}</masterclipid>
             <name>${escapeXml(m.fileName)}</name>
             <enabled>TRUE</enabled>
             <duration>${m.durFrames}</duration>
@@ -17116,7 +17448,6 @@ onmessage = ({ data }) => {
 
       // V2+: Disabled full-length synced reference tracks for every loaded angle (supports 3, 4, 5, 6… up to 9 angles!)
       let refTracksXml = '';
-      const sortedAngles = Object.keys(angleMediaMap).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
       for (const angIdx of sortedAngles) {
         const m = angleMediaMap[angIdx];
         if (!m) continue;
@@ -17132,6 +17463,7 @@ onmessage = ({ data }) => {
           <enabled>FALSE</enabled>
           <locked>FALSE</locked>
           <clipitem id="ref-ang-${angIdx}">
+            <masterclipid>${escapeXml(m.masterClipId)}</masterclipid>
             <name>${escapeXml(m.fileName)} (Full Synced Angle ${angIdx})</name>
             <enabled>FALSE</enabled>
             <duration>${m.durFrames}</duration>
@@ -17147,7 +17479,6 @@ onmessage = ({ data }) => {
       }
 
       // A1: Continuous Baked Normalized 48kHz Master WAV as a true Linked Stereo Pair (L=-1, R=+1, outputs stereo group)
-      const wavFileId = `file-master-wav-${tag}`;
       const renderAudioPanFilter = (panVal) => `
             <filter>
               <effect>
@@ -17195,6 +17526,7 @@ onmessage = ({ data }) => {
           <locked>FALSE</locked>
           <outputchannelindex>1</outputchannelindex>
           <clipitem id="a1-master-L">
+            <masterclipid>${escapeXml(wavMasterId)}</masterclipid>
             <name>${escapeXml(wavFileName)}</name>
             <enabled>TRUE</enabled>
             <duration>${totalFrames}</duration>
@@ -17212,6 +17544,7 @@ onmessage = ({ data }) => {
           <locked>FALSE</locked>
           <outputchannelindex>2</outputchannelindex>
           <clipitem id="a1-master-R">
+            <masterclipid>${escapeXml(wavMasterId)}</masterclipid>
             <name>${escapeXml(wavFileName)}</name>
             <enabled>TRUE</enabled>
             <duration>${totalFrames}</duration>
@@ -17228,44 +17561,59 @@ onmessage = ({ data }) => {
       return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE xmeml>
 <xmeml version="4">
-  <sequence id="seq-${escapeXml(tag)}">
+  <project>
     <name>${escapeXml(seqName)}</name>
-    <duration>${totalFrames}</duration>
-    <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
-    <timecode>
-      <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
-      <string>00:00:00:00</string>
-      <frame>0</frame>
-      <displayformat>NDF</displayformat>
-    </timecode>
-    <media>
-      <video>
-        <format>
-          <samplecharacteristics>
-            <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
-            <width>1920</width>
-            <height>1080</height>
-            <anamorphic>FALSE</anamorphic>
-            <pixelaspectratio>square</pixelaspectratio>
-            <fielddominance>none</fielddominance>
-          </samplecharacteristics>
-        </format>
-        <track>
-          <enabled>TRUE</enabled>
-          <locked>FALSE</locked>${v1Clips}
-        </track>${refTracksXml}
-      </video>
-      <audio>
-        <numOutputChannels>2</numOutputChannels>
-        <format>
-          <samplecharacteristics>
-            <depth>16</depth>
-            <samplerate>${SR}</samplerate>
-          </samplecharacteristics>
-        </format>${audioTrackXml}
-      </audio>
-    </media>${pinXml(markers)}
-  </sequence>
+    <children>
+      <bin id="bin-video">
+        <name>Video</name>
+        <children>${videoBinClips}
+        </children>
+      </bin>
+      <bin id="bin-audio">
+        <name>Audio</name>
+        <children>${audioBinClips}
+        </children>
+      </bin>
+      <sequence id="seq-${escapeXml(tag)}">
+        <name>${escapeXml(seqName)}</name>
+        <duration>${totalFrames}</duration>
+        <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
+        <timecode>
+          <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
+          <string>00:00:00:00</string>
+          <frame>0</frame>
+          <displayformat>NDF</displayformat>
+        </timecode>
+        <media>
+          <video>
+            <format>
+              <samplecharacteristics>
+                <rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>
+                <width>1920</width>
+                <height>1080</height>
+                <anamorphic>FALSE</anamorphic>
+                <pixelaspectratio>square</pixelaspectratio>
+                <fielddominance>none</fielddominance>
+              </samplecharacteristics>
+            </format>
+            <track>
+              <enabled>TRUE</enabled>
+              <locked>FALSE</locked>${v1Clips}
+            </track>${refTracksXml}
+          </video>
+          <audio>
+            <numOutputChannels>2</numOutputChannels>
+            <format>
+              <samplecharacteristics>
+                <depth>16</depth>
+                <samplerate>${SR}</samplerate>
+              </samplecharacteristics>
+            </format>${audioTrackXml}
+          </audio>
+        </media>${pinXml(markers)}
+      </sequence>
+    </children>
+  </project>
 </xmeml>
 `;
     }
@@ -17292,13 +17640,20 @@ onmessage = ({ data }) => {
     }
 
     function setExportProgress(label, pct) {
+      const p = clamp(pct, 0, 100);
       if (exportProgressWrap) exportProgressWrap.classList.add('show');
       if (exportProgressLbl) exportProgressLbl.textContent = label;
-      if (exportProgressFill) exportProgressFill.style.width = clamp(pct, 0, 100) + '%';
+      if (exportProgressFill) exportProgressFill.style.width = p + '%';
+      if (typeof window._studioOnExportProgress === 'function') {
+        try { window._studioOnExportProgress(label, p); } catch {}
+      }
     }
 
     function clearExportProgress() {
       if (exportProgressWrap) exportProgressWrap.classList.remove('show');
+      if (typeof window._studioOnExportProgress === 'function') {
+        try { window._studioOnExportProgress(null, 0); } catch {}
+      }
     }
 
     // The timeline, Premiere and both manifests use the very same program
@@ -17413,8 +17768,9 @@ onmessage = ({ data }) => {
     }
 
     /* ---------- 7. EXPORT HANDLERS (PREMIERE XML + DIRECT MP4) ---------- */
-    async function saveProjectFileToServer(exportId, fileName, blobOrText) {
+    async function saveProjectFileToServer(exportId, fileName, blobOrText, subDir = '') {
       const qs = new URLSearchParams({ exportId, fileName });
+      if (subDir) qs.set('subDir', subDir);
       const res = await fetch('/api/session-export/file?' + qs.toString(), {
         method: 'POST',
         body: blobOrText
@@ -17424,37 +17780,50 @@ onmessage = ({ data }) => {
       return data;
     }
 
-    async function copyAngleToProjectServer(exportId, sourcePath, targetName) {
+    async function copyAngleToProjectServer(exportId, sourcePath, targetName, subDir = 'Video') {
       const qs = new URLSearchParams({ exportId });
       const res = await fetch('/api/session-export/copy-angle?' + qs.toString(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sourcePath, targetName })
+        body: JSON.stringify({ sourcePath, targetName, subDir })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Copy failed (${res.status}) for ${targetName}`);
       return data;
     }
 
-    async function writeProjectFileToHandle(dirHandle, fileName, blobOrText) {
+    async function writeProjectFileToHandle(dirHandle, fileName, blobOrText, subDir = '') {
       const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type: 'application/octet-stream' });
-      const fh = await dirHandle.getFileHandle(fileName, { create: true });
+      const targetDir = subDir ? await dirHandle.getDirectoryHandle(subDir, { create: true }) : dirHandle;
+      const fh = await targetDir.getFileHandle(fileName, { create: true });
       const out = await fh.createWritable();
       try { await out.write(blob); await out.close(); } catch (e) { await out.abort().catch(() => {}); throw e; }
-      return { ok: true, fileName, diskPath: dirHandle.name + '/' + fileName, bytes: blob.size };
+      const relPath = subDir ? (dirHandle.name + '/' + subDir + '/' + fileName) : (dirHandle.name + '/' + fileName);
+      return { ok: true, fileName, diskPath: relPath, bytes: blob.size };
     }
+
+    function hasSavableTake() {
+      if (mc.ready && loadedAngleIndices().length) return true;
+      if (!isBlankProject() && window._mcPendingAutoLoadTag) return true;
+      return false;
+    }
+    window._studioHasSavableTake = hasSavableTake;
 
     async function waitForLoadedTakeForSave(onProgress) {
       if (mc.ready && loadedAngleIndices().length) return;
-      if (typeof onProgress === 'function') onProgress('Loading latest take…', 3);
-      await refreshDiskCatalog(true);
+      const pendingTag = !isBlankProject() ? (window._mcPendingAutoLoadTag || '') : '';
+      if (!pendingTag) {
+        throw new Error('Nothing to save yet — record a take or select one in Multi-Cam first.');
+      }
+      if (typeof onProgress === 'function') onProgress('Loading recorded take…', 3);
+      await refreshDiskCatalog(true, pendingTag);
       const deadline = Date.now() + 25000;
       while (Date.now() < deadline) {
         if (mc.ready && loadedAngleIndices().length) return;
         await new Promise(r => setTimeout(r, 150));
       }
       if (!mc.ready || !loadedAngleIndices().length) {
-        throw new Error('No recorded take found to save. Record a take first.');
+        throw new Error('Nothing to save yet — record a take or select one in Multi-Cam first.');
       }
     }
 
@@ -17495,9 +17864,9 @@ onmessage = ({ data }) => {
         ? (projectName.replace(/[^A-Za-z0-9._ -]+/g, '_').replace(/\s+/g, '_').replace(/^_+|_+$/g, '') || mc.tag)
         : mc.tag;
 
-      const writeFile = async (fileName, blobOrText) => {
-        if (opts.exportId) return await saveProjectFileToServer(opts.exportId, fileName, blobOrText);
-        if (opts.dirHandle) return await writeProjectFileToHandle(opts.dirHandle, fileName, blobOrText);
+      const writeFile = async (fileName, blobOrText, subDir = '') => {
+        if (opts.exportId) return await saveProjectFileToServer(opts.exportId, fileName, blobOrText, subDir);
+        if (opts.dirHandle) return await writeProjectFileToHandle(opts.dirHandle, fileName, blobOrText, subDir);
         return await saveArtifactToServer(mc.tag, fileName, blobOrText, false);
       };
 
@@ -17508,7 +17877,7 @@ onmessage = ({ data }) => {
         reportProgress('Encoding 48kHz normalized Master WAV…', 10);
         const wavName = `${safeStem}_master_norm.wav`;
         const wavBlob = await encodeNormalizedMasterWav16(takeLoad.signal);
-        const wavSaved = await writeFile(wavName, wavBlob);
+        const wavSaved = await writeFile(wavName, wavBlob, isNamedSave ? 'Audio' : '');
 
         const anyDrift = loaded.some(i => Math.abs((mc.angles[i]?.b ?? 1) - 1) > 1e-8);
         const doConform = isNamedSave
@@ -17543,7 +17912,7 @@ onmessage = ({ data }) => {
                 label: `CFR Angle ${angIdx} (${idxPos + 1}/${loaded.length})`
               });
               await requireMp4(cfrBlob, fileName);
-              const savedCfr = await writeFile(cfrName, cfrBlob);
+              const savedCfr = await writeFile(cfrName, cfrBlob, isNamedSave ? 'Video' : '');
               diskPath = savedCfr.diskPath;
               fileName = savedCfr.fileName;
               w = 1920;
@@ -17562,14 +17931,14 @@ onmessage = ({ data }) => {
             const pctBase = 15 + Math.round((idxPos / loaded.length) * 72);
             reportProgress(`Packaging Angle ${angIdx} (${idxPos + 1}/${loaded.length})…`, pctBase);
             if (opts.exportId && ang.file.diskPath) {
-              const copied = await copyAngleToProjectServer(opts.exportId, ang.file.diskPath, targetName);
+              const copied = await copyAngleToProjectServer(opts.exportId, ang.file.diskPath, targetName, 'Video');
               diskPath = copied.diskPath;
               fileName = copied.fileName;
             } else if (opts.dirHandle && ang.file.url) {
               const mediaRes = await fetch(ang.file.url);
               if (!mediaRes.ok) throw Error('Could not read ' + ang.file.fileName);
               const mediaBlob = await mediaRes.blob();
-              const written = await writeProjectFileToHandle(opts.dirHandle, targetName, mediaBlob);
+              const written = await writeProjectFileToHandle(opts.dirHandle, targetName, mediaBlob, 'Video');
               diskPath = written.diskPath;
               fileName = written.fileName;
             }
@@ -17663,6 +18032,131 @@ onmessage = ({ data }) => {
       return await exportPremierePackage();
     }
     window._studioSaveProjectPackage = (opts) => exportPremierePackage(opts);
+    window._studioHasLoadedTake = () => !!(mc.ready || mc.loading || mc.tag || loadedAngleIndices().length > 0);
+    window._studioUnloadTake = () => {
+      if (mc.exportBusy) return false;
+      openedPackage = null;
+      pendingPackageRestore = null;
+      setBlankProject(true);
+      clearTimeout(mcSaveRefreshTimer);
+      catalogRequest++;
+      window._mcPendingAutoLoadTag = '';
+      lastSavedGroup = '';
+      takeLoad?.abort();
+      takeLoad = new AbortController();
+      stopPlayback();
+      stopProxyStatusPolling();
+      try { colourStudio.loading(); } catch {}
+      const csBadgeEl = document.getElementById('csBadge');
+      if (csBadgeEl) { csBadgeEl.textContent = ''; csBadgeEl.hidden = true; }
+      mc.ready = false; mc.loading = false; mc.mixing = false; mc.owner = ''; mc.recovered = false;
+      mc.tag = ''; mc.markerTakeId = ''; mc.markerServer = false;
+      mc.cuts = []; mc.selectedCutIdx = mc.curFrame = mc.totalFrames = 0;
+      mc.trimInRefSec = mc.trimOutRefSec = 0;
+      mc.syncRange = null;
+      mc.masterPcmL = mc.masterPcmR = mc.masterAudioBuf = mc.masterAudioPlan = mc.masterWavePeaks = mc.masterFramePeaks = mc.audioStats = null;
+      mc.masterAudioRev = (mc.masterAudioRev || 0) + 1;
+      studioPins = []; pinRevision++; pinIssue = '';
+      for (const i of allAngleIndices()) {
+        mc.angles[i] = createEmptyAngleState(i);
+        if (clipSels[i]) clipSels[i].value = '';
+        if (vidEls[i]) { try { vidEls[i].pause(); vidEls[i].removeAttribute('src'); vidEls[i].load(); } catch {} }
+        if (emptyEls[i]) emptyEls[i].style.display = '';
+        if (syncInfoEls[i]) syncInfoEls[i].textContent = i === 2 ? 'Clock Ref · 0.0 ms' : 'Offset: 0.0 ms · Drift: 0 ppm';
+        if (tileEls[i]) { tileEls[i].classList.remove('active', 'selected', 'active-tally'); tileEls[i].classList.add('disabled-tile'); }
+        if (titleEls[i]) delete titleEls[i].dataset.angleKind;
+      }
+      if (takeGroupSel) takeGroupSel.value = '';
+      segmentsLayer?.replaceChildren();
+      cutsChipsEl?.replaceChildren();
+      if (trimInSecIn) trimInSecIn.value = '0';
+      if (trimOutSecIn) trimOutSecIn.value = '';
+      if (audioReportBadge) audioReportBadge.textContent = 'Audio: Unity';
+      if (syncSummaryBadge) { syncSummaryBadge.textContent = 'Select a take to load'; syncSummaryBadge.classList.remove('amber'); }
+      if (timecodeEl) timecodeEl.textContent = '00:00:00:00 / 00:00:00:00';
+      if (playheadEl) playheadEl.style.left = '0%';
+      if (exportStatusMsg) exportStatusMsg.textContent = '';
+      if (fullTakeBtn) { fullTakeBtn.disabled = true; fullTakeBtn.textContent = 'Full Take'; }
+      progCtx?.clearRect(0, 0, progCanvas.width, progCanvas.height);
+      updateTallyUI();
+      setEditorLocks();
+      return true;
+    };
+    window._studioOpenProjectPackage = async (project) => {
+      if (!project || !Array.isArray(project.clips) || !project.clips.length) {
+        throw new Error('Project package contains no angle videos.');
+      }
+      if (mc.exportBusy) throw new Error('Finish the current export before opening a project.');
+      setBlankProject(false);
+      mc.loadedOnce = true;
+      clearTimeout(mcSaveRefreshTimer);
+      window._mcPendingAutoLoadTag = '';
+      const man = project.manifest || {};
+      const maxSlot = project.clips.reduce((mx, c) => Math.max(mx, Number(c.angleIdx) || 1), 3);
+      ensureAngleSlots(Math.max(mcAngleCount, Math.min(MAX_MC_ANGLES, maxSlot)));
+      const pkgFiles = project.clips.map(c => ({
+        fileName: c.fileName,
+        diskPath: c.diskPath,
+        url: c.url,
+        kind: c.kind || ('angle' + c.angleIdx),
+        tag: project.tag || project.name
+      }));
+      const optionValue = '__pkg__:' + project.projectId;
+      const optionLabel = project.name + ' (' + pkgFiles.length + ' ' + (pkgFiles.length === 1 ? 'angle' : 'angles') + ' · Opened)';
+      openedPackage = { project, files: pkgFiles, optionValue, optionLabel };
+      const existingFiles = (mc.catalog && Array.isArray(mc.catalog.files))
+        ? mc.catalog.files.filter(f => !pkgFiles.some(pf => pf.url === f.url))
+        : [];
+      mc.catalog = {
+        ok: true,
+        files: [...pkgFiles, ...existingFiles],
+        groups: (mc.catalog && Array.isArray(mc.catalog.groups)) ? mc.catalog.groups : []
+      };
+      mc.tag = project.name || project.tag || 'Project';
+      mc.markerTakeId = '';
+      mc.markerServer = false;
+      studioPins = []; pinRevision++; pinIssue = '';
+      if (takeGroupSel) {
+        let opt = Array.from(takeGroupSel.options).find(o => o.value === optionValue);
+        if (!opt) {
+          opt = document.createElement('option');
+          opt.value = optionValue;
+          opt.textContent = optionLabel;
+          takeGroupSel.prepend(opt);
+        }
+        takeGroupSel.value = opt.value;
+      }
+      const clipBySlot = new Map(project.clips.map(c => [Number(c.angleIdx), c]));
+      for (const i of allAngleIndices()) {
+        const sel = clipSels[i];
+        const c = clipBySlot.get(i) || null;
+        if (sel) populateClipSelect(sel, mc.catalog.files, c ? c.url : '');
+        if (c) {
+          const lbl = inferKindLabel(c.kind, i);
+          ANGLE_LABELS[i] = lbl;
+          if (titleEls[i]) titleEls[i].textContent = lbl;
+          if (tileEls[i]) tileEls[i].style.display = '';
+        } else if (i > 4 && tileEls[i]) {
+          tileEls[i].style.display = 'none';
+        }
+      }
+      if (anglesColEl) anglesColEl.classList.toggle('multi-grid', project.clips.length >= 4);
+      syncMasterAudioSelectOptions();
+      pendingPackageRestore = {
+        project,
+        manifest: man,
+        audioUrl: project.audioFile ? project.audioFile.url : ''
+      };
+      await loadAndAnalyzeSelectedAngles();
+      if (!mc.ready) {
+        openedPackage = null;
+        throw (lastLoadError || new Error('Could not load angle media from this project.'));
+      }
+    };
+    const newProjectMcBtn = document.getElementById('mcNewProjectBtn');
+    if (newProjectMcBtn) newProjectMcBtn.addEventListener('click', () => {
+      if (typeof window._studioStartNewProject === 'function') window._studioStartNewProject();
+    });
     async function handleExportDirectMp4() {
       if (!canEdit()) return;
       const loaded = loadedAngleIndices();
@@ -17743,7 +18237,7 @@ onmessage = ({ data }) => {
 
     /* ---------- 8. UI EVENTS & KEYBOARD SHORTCUTS ---------- */
     if (takeGroupSel) takeGroupSel.addEventListener('change', () => selectTakeGroup(takeGroupSel.value));
-    if (refreshTakesBtn) refreshTakesBtn.addEventListener('click', () => refreshDiskCatalog(true));
+    if (refreshTakesBtn) refreshTakesBtn.addEventListener('click', () => refreshDiskCatalog(false));
     if (addAngleBtn) {
       addAngleBtn.addEventListener('click', () => {
         // First reveal any hidden extra slot before allocating a brand new one
@@ -18281,6 +18775,7 @@ onmessage = ({ data }) => {
     let mcSaveRefreshTimer = null;
     window._mcNotifyTakeSaved = (savedTag) => {
       if (!savedTag) return;
+      setBlankProject(false);
       const tagUp = String(savedTag).toUpperCase();
       window._mcPendingAutoLoadTag = tagUp;
       if (!window._mcEditorActive) return;
@@ -18300,15 +18795,16 @@ onmessage = ({ data }) => {
 
     window._mcOnEnter = () => {
       const pendingTag = window._mcPendingAutoLoadTag || '';
-      if (!mc.loadedOnce) {
-        mc.loadedOnce = true;
-        refreshDiskCatalog(true, pendingTag);
-      } else if (pendingTag) {
+      if (pendingTag) {
         // A brand-new take was recorded since last visit — auto-load EVERY camera & screen from that take!
+        mc.loadedOnce = true;
+        setBlankProject(false);
         refreshDiskCatalog(true, pendingTag);
       } else {
+        // Fresh page load or tab revisit: populate the take list without auto-loading any clip.
+        mc.loadedOnce = true;
         refreshDiskCatalog(false);
-        drawProgramFrame(mc.curFrame);
+        if (mc.ready) drawProgramFrame(mc.curFrame);
       }
       pollProxyStatusAndUpgrade().catch(() => {});
     };

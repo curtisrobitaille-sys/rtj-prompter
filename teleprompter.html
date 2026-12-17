@@ -4804,6 +4804,7 @@
 </style></head>
 <body>
 
+  <div id="ivCutWarnings" role="alert" style="position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#a3142b;color:white;font:700 15px system-ui;text-align:center;max-height:36vh;overflow:auto"></div>
 <div id="saveErrorBanner" role="alert" aria-live="assertive">
   <span id="saveErrorBannerText">⚠ Save failed!</span>
   <button type="button" id="saveErrorDismissBtn">Dismiss</button>
@@ -5336,7 +5337,6 @@
 
     <section class="mc-export-bar">
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-        <button class="studio-btn" id="mcExportXmlBtn" type="button">⬇ Export Premiere Pro XML (.xml + Normalized WAV)</button>
         <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:#c8d6cd; cursor:pointer;" title="Pre-renders VFR / drifted sources to exact 30.000fps constant-frame-rate MP4s in ./Recordings/multicam/T0XX/ so Premiere Pro never slips on VFR screen captures or long takes">
           <input type="checkbox" id="mcConformCfrToggle" style="accent-color:#22c55e;">
           Bake 30fps CFR Intermediates for VFR/Drift
@@ -7771,17 +7771,9 @@ queueMicrotask(async function sessionControls(){
  window._studioOnExportProgress=setSidebarProgress;
  function notice(text){showToast(text,6500)}
  function validName(n){return !!(n&&n.length<=72&&!/[\\/:\x00-\x1f]/.test(n)&&!n.startsWith('.')&&!n.endsWith('.'))}
- function resolvePreview(parent,name){
-  const clean=String(name||'').trim();
-  const base=String(parent||'').replace(/\/+$/,'');
-  if(!clean)return base;
-  const leaf=base.split('/').pop()||'';
-  return leaf.toLowerCase()===clean.toLowerCase()?base:base+'/'+clean;
- }
  function previewPending(){
-  const name=nameField.value.trim();
-  if(pendingParent)path(resolvePreview(pendingParent,name||'Untitled project'));
-  else if(pendingHandle)path(resolvePreview(pendingHandle.name,name||'Untitled project'));
+  if(pendingParent)path(pendingParent);
+  else if(pendingHandle)path(pendingHandle.name);
  }
  function sources(){
   const list=[camStream,...getArmedExtraCameras().map(c=>c.stream)];
@@ -7912,9 +7904,10 @@ queueMicrotask(async function sessionControls(){
   setSidebarProgress('Preparing project export…',2);
   try{
    if(desktop){
-    const prepRes=await fetch(endpoint,{method:'POST',headers:{'X-Studio-Picker':'1','X-Project-Mode':'prepare-export','X-Project-Name':encodeURIComponent(name)}});
+    const prepRes=await fetch(endpoint,{method:'POST',headers:{'X-Studio-Picker':'1','X-Project-Mode':'prepare-export','X-Project-Name':encodeURIComponent(name),'X-Project-Expected':encodeURIComponent(pendingParent)}});
     const prep=await prepRes.json();
     if(!prepRes.ok||!prep.exportId||!prep.dest)throw Error(prep.error||'Cannot prepare project destination');
+    pendingParent=prep.dest;
     const saved=await window._studioSaveProjectPackage({
      projectName:prep.name,
      exportId:prep.exportId,
@@ -7924,9 +7917,9 @@ queueMicrotask(async function sessionControls(){
     lastExportId=prep.exportId;
     if(info)info.destination=prep.dest;
     path(prep.dest);
-    notice(`✓ Saved "${prep.name}" (${saved.xmlName} + ${saved.angleCount} angles + master WAV + sync manifest) — ready for Premiere Pro!`);
+    notice(`✓ Saved "${prep.name}" (${saved.xmlName} + ${saved.angleCount} angles + master WAV + sync manifest) — verified ${saved.verifiedCount} XML media paths.`);
    }else{
-    const dir=pendingHandle.name.toLowerCase()===name.toLowerCase()?pendingHandle:await pendingHandle.getDirectoryHandle(name,{create:true});
+    const dir=pendingHandle;
     const saved=await window._studioSaveProjectPackage({
      projectName:name,
      dirHandle:dir,
@@ -7935,11 +7928,11 @@ queueMicrotask(async function sessionControls(){
     });
     folder=dir;
     path(dir.name);
-    notice(`✓ Saved "${name}" (${saved.xmlName} + ${saved.angleCount} angles + master WAV + sync manifest) — ready for Premiere Pro!`);
+    notice(`✓ Saved "${name}" (${saved.xmlName} + ${saved.angleCount} angles + master WAV + sync manifest) — verified ${saved.verifiedCount} XML media paths.`);
    }
   }catch(e){
    if(e&&e.message==='Cancelled')notice('Project save cancelled.');
-   else notice('Save Project failed: '+(e&&e.message?e.message:e));
+   else {const message='Save Project failed: '+(e?.message||e);notice(message);showLoudSaveError(message)}
    previewPending();
   }finally{
    panelSaving=false;
@@ -9244,6 +9237,7 @@ let studioServerAvailable = false;
     });
   }
 
+  const angleLocked=()=>takeStarting||pendingFiles>0||['countdown','recording','stopping'].includes(camState)||window._trRecordingActive;
   async function openTripodPairingModal() {
     openModal(pairModal);
     const missingBox = document.getElementById('pairServerMissing');
@@ -13553,7 +13547,7 @@ let studioServerAvailable = false;
     if (studioBarRecBtn) studioBarRecBtn.addEventListener('click', () => handleRecordButton());
 
     // Keep the existing slot IDs, capture functions and live recording locks.
-    const angleLocked=()=>takeStarting||pendingFiles>0||['countdown','recording','stopping'].includes(camState)||window._trRecordingActive;
+
     let choosing=false;
     const kinds=document.createElement('dialog');
     kinds.id='studioKinds';
@@ -14087,6 +14081,113 @@ let studioServerAvailable = false;
      - Frame-exact 30.000fps integer cut list shared by Preview, Premiere FCP7 XML, and Direct MP4
      - Pure-JS fast-start 64-bit ISO-BMFF MP4 muxer (WebCodecs H.264/AAC + MediaRecorder fallback)
      ========================================================= */
+  // Keep recovery work independent of the selected take and the dismissible save toast.
+  const interviewWrites = new Map();
+  const interviewPrefix = 'studio.pendingInterview.v1:';
+  function withInterviewLock(tag, fn) {
+    return navigator.locks ? navigator.locks.request('studio.interview.'+tag,fn) : fn();
+  }
+  async function readInterviewManifest(tag) {
+    const r=await fetch('/multicam/'+tag+'/'+tag+'_sync_manifest.json',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+    if(r.status===404)return {tag};
+    if(!r.ok)throw Error('Manifest read HTTP '+r.status);
+    const data=await r.json();
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid sync manifest');
+    return data;
+  }
+  async function publishInterviewManifest(tag,takeId,manifest,write) {
+    if(!/^T\d+$/.test(tag)||!takeId)return write();
+    return withInterviewLock(tag,async()=>{
+      const previous=await readInterviewManifest(tag);
+      const audit=interviewWrites.get(takeId)?.audit || previous.interviewCutSave;
+      if(audit?.takeId===takeId)manifest.interviewCutSave=audit;
+      return write();
+    });
+  }
+  function retainInterview(job) {
+    try {
+      localStorage.setItem(interviewPrefix+job.audit.takeId,JSON.stringify({payload:job.payload,audit:job.audit}));
+      job.volatile=false;
+    } catch(e) { job.volatile=true;console.warn('Interview retry retained in memory',e); }
+  }
+  function warnInterview(job,reason) {
+    if(!job.box){
+      const area=document.getElementById('ivCutWarnings');
+      job.box=document.createElement('div');
+      job.message=document.createElement('span');
+      job.button=document.createElement('button');
+      job.button.type='button';
+      job.button.textContent='Retry save';
+      job.button.style.cssText='margin:4px 12px;padding:6px 12px;background:white;color:#661323;border-radius:5px;cursor:pointer';
+      job.button.onclick=()=>retryInterview(job);
+      job.box.append(job.message,job.button);
+      area.append(job.box);
+    }
+    job.message.textContent=job.payload.tag+' · '+(job.audit.saved?'Cuts saved, sync manifest pending':'INTERVIEW CUTS NOT SAVED')+' · '+reason+' · Keep Studio open.'+(job.volatile?' Browser backup unavailable.':'');
+  }
+  async function postInterview(tag,suffix,object){
+    const fileName=tag+suffix;
+    const body=JSON.stringify(object,null,2);
+    const r=await fetch('/api/multicam/save-artifact?'+new URLSearchParams({tag,fileName,copyToTakes:'0'}),{
+      method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(12000)
+    });
+    if(!r.ok)throw Error(fileName+' HTTP '+r.status);
+    const receipt=await r.json();
+    if(!receipt.ok||receipt.fileName!==fileName||receipt.tag!==tag||receipt.sizeBytes!==new Blob([body]).size)
+      throw Error('Unconfirmed write for '+fileName);
+  }
+  async function retryInterview(job){
+    const {audit,payload}=job, {tag}=payload;
+    if(job.busy||interviewWrites.get(audit.takeId)!==job)return;
+    job.busy=true;
+    clearTimeout(job.timer);
+    if(job.button)job.button.disabled=true;
+    let problem='';
+    try{
+      await withInterviewLock(tag,async()=>{
+        if(job.verify){
+          const check=await fetch('/api/multicam/takes',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+          if(!check.ok||!(await check.json()).records?.some(r=>r.tag===tag&&r.takeId===audit.takeId))
+            throw Error('Cannot verify original take identity');
+        }
+        if(!audit.saved){
+          try{
+            await postInterview(tag,'_interview_cuts.json',payload);
+            audit.saved=true;
+            audit.events.push({at:new Date().toISOString(),status:'saved'});
+          }catch(e){
+            problem=e.message;
+            audit.events.push({at:new Date().toISOString(),status:'failed',reason:problem});
+            warnInterview(job,problem);
+            job.button.disabled=true;
+          }
+          retainInterview(job);
+        }
+        const manifest=await readInterviewManifest(tag);
+        if(manifest.interviewCutSave?.takeId && manifest.interviewCutSave.takeId!==audit.takeId)
+          throw Error('Different take in sync manifest');
+        manifest.interviewCutSave=audit;
+        await postInterview(tag,'_sync_manifest.json',manifest);
+      });
+    }catch(e){
+      problem=[problem,e.message].filter(Boolean).join(' · ');
+      console.error('Interview save',tag,e);
+    }finally{job.busy=false}
+    if(problem){
+      job.verify=true;
+      retainInterview(job);
+      warnInterview(job,problem);
+      job.button.disabled=false;
+      job.timer=setTimeout(()=>retryInterview(job),job.retried?30000:3000);
+      job.retried=true;
+      return;
+    }
+    interviewWrites.delete(audit.takeId);
+    try{localStorage.removeItem(interviewPrefix+audit.takeId)}catch(e){console.warn('Interview queue cleanup',e)}
+    job.box?.remove();
+    if(job.box)showToast(tag+' · Interview cuts saved and verified.',5000);
+  }
+
   (function initMultiCamEditor() {
     const pane = document.getElementById('studioMulticamPane');
     if (!pane) return;
@@ -14123,7 +14224,6 @@ let studioServerAvailable = false;
     const scrubToggleBtn = document.getElementById('mcScrubToggleBtn');
     const deleteCutBtn = document.getElementById('mcDeleteCutBtn');
     const resetCutsBtn = document.getElementById('mcResetCutsBtn');
-    const exportXmlBtn = document.getElementById('mcExportXmlBtn');
     const conformCfrToggle = document.getElementById('mcConformCfrToggle');
     const exportMp4Btn = document.getElementById('mcExportMp4Btn');
     const exportProgressWrap = document.getElementById('mcExportProgressWrap');
@@ -14366,7 +14466,7 @@ let studioServerAvailable = false;
         if(el) el.inert=busy||mc.exportBusy;
       }
       for (const el of [takeGroupSel,autoSyncBtn]) if(el) el.inert=mc.exportBusy;
-      for (const el of [exportXmlBtn,exportMp4Btn]) if(el) el.disabled=!canEdit();
+      if(exportMp4Btn)exportMp4Btn.disabled=!canEdit();
     }
 
     function reportLoadFailure(err) {
@@ -18924,6 +19024,7 @@ onmessage = ({ data }) => {
 
     function toPremiereFileUrl(posixPath) {
       const encoded = posixPath.split('/').map(seg => encodeURIComponent(seg)).join('/');
+      if(!posixPath.startsWith('/'))return encoded;
       return `file://localhost${encoded.startsWith('/') ? '' : '/'}${encoded}`;
     }
 
@@ -19479,7 +19580,7 @@ onmessage = ({ data }) => {
       const fh = await targetDir.getFileHandle(fileName, { create: true });
       const out = await fh.createWritable();
       try { await out.write(blob); await out.close(); } catch (e) { await out.abort().catch(() => {}); throw e; }
-      const relPath = subDir ? (dirHandle.name + '/' + subDir + '/' + fileName) : (dirHandle.name + '/' + fileName);
+      const relPath = subDir ? subDir+'/'+fileName : fileName;
       return { ok: true, fileName, diskPath: relPath, bytes: blob.size };
     }
 
@@ -19510,9 +19611,51 @@ onmessage = ({ data }) => {
       }
     }
 
+    async function verifyProjectBundle(opts,xmlName,xmlText,files,media){
+      let xml;
+      if(opts.exportId){
+        const res=await fetch('/api/session-export/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({exportId:opts.exportId,xmlName,files})});
+        const data=await res.json();
+        if(!res.ok||!data.ok)throw Error(data.error||'Cannot verify '+xmlName);
+        xml=data.xml;
+      }else{
+        for(const {name,bytes} of files){
+          try{
+            const parts=name.split('/');
+            const dir=parts.length===2?await opts.dirHandle.getDirectoryHandle(parts[0]):opts.dirHandle;
+            const f=await (await dir.getFileHandle(parts.at(-1))).getFile();
+            if(!bytes||f.size!==bytes)throw Error('Missing or truncated file');
+            if(name===xmlName)xml=await f.text();
+          }catch(e){throw Error(name+' — '+e.message)}
+        }
+      }
+      if(xml!==xmlText)throw Error(xmlName+' changed on disk');
+      const doc=new DOMParser().parseFromString(xml,'application/xml');
+      if(doc.querySelector('parsererror')||doc.documentElement.nodeName!=='xmeml')throw Error('Invalid Premiere XML: '+xmlName);
+      const expected=new Map(media.map(name=>[toPremiereFileUrl(opts.exportId?opts.destFolder+'/'+name:name),name]));
+      const refs=new Set([...doc.querySelectorAll('pathurl')].map(node=>node.textContent));
+      for(const [url,name] of expected)if(!refs.has(url))throw Error('XML does not reference '+name);
+      for(const url of refs)if(!expected.has(url))throw Error('Unexpected XML reference: '+url);
+      return refs.size;
+    }
+
+    async function checkBundleSources(loaded){
+      const names=new Set(loaded.map(i=>mc.angles[i].file.fileName));
+      const requireSource=(f)=>{if(!f?.fileName||!names.has(f.fileName))throw Error('Missing angle: '+(f?.fileName||mc.tag+'_'+f?.kind))};
+      for(const i of allAngleIndices())if(mc.angles[i]?.file&&!loaded.includes(i))throw Error('Unreadable angle: '+mc.angles[i].file.fileName);
+      if(openedPackage)openedPackage.project.clips.forEach(requireSource);
+      else if(mc.markerTakeId){
+        const res=await fetch('/api/multicam/takes',{cache:'no-store'});
+        if(!res.ok)throw Error('Cannot check armed angles for '+mc.tag);
+        const take=(await res.json()).records.find(t=>t.takeId===mc.markerTakeId&&t.tag===mc.tag);
+        if(!take?.angles?.length)throw Error('Missing recording inventory for '+mc.tag);
+        take.angles.forEach(requireSource);
+      }
+    }
+
     async function exportPremierePackage(opts = {}) {
       if(window._ivGuest?.pending)throw Error('Guest recording still transferring or verifying. Wait before saving.');
-      const isNamedSave = !!(opts && (opts.exportId || opts.dirHandle));
+      if(!opts.destFolder||!(opts.exportId||opts.dirHandle))throw Error('Choose a project folder first.');
       const doConform = !!conformCfrToggle?.checked;
       const reportProgress = (label, pct) => {
         setExportProgress(label, pct);
@@ -19521,24 +19664,11 @@ onmessage = ({ data }) => {
         }
       };
 
-      if (isNamedSave) {
-        await waitForLoadedTakeForSave(reportProgress);
-        if(damageNotice())showLoudSaveError(damageNotice()+' · Saving with warning. Inspect original footage.');
-      } else {
-        if (!canEdit()) return null;
-      }
-
-      const loaded = loadedAngleIndices();
-      if (!loaded.length) {
-        if (isNamedSave) throw new Error('No recorded take found to save. Record a take first.');
-        showToast('Load a Multi-Cam take first.');
-        return null;
-      }
-      if (mc.exportBusy) {
-        if (isNamedSave) throw new Error('An export is already in progress.');
-        return null;
-      }
-
+      await waitForLoadedTakeForSave(reportProgress);
+      if(damageNotice())showLoudSaveError(damageNotice()+' · Saving with warning. Inspect original footage.');
+      const loaded=loadedAngleIndices();
+      if(!loaded.length)throw Error('No recorded take found to save.');
+      if(mc.exportBusy)throw Error('An export is already in progress.');
       await persistEdit(true);
       stopPlayback();
       mc.exportBusy = true;
@@ -19546,23 +19676,26 @@ onmessage = ({ data }) => {
       mc.exportCancel = false;
       setEditorLocks();
 
-      const projectName = isNamedSave ? String(opts.projectName || mc.tag).trim() : '';
-      const safeStem = isNamedSave
-        ? (projectName.replace(/[^A-Za-z0-9._ -]+/g, '_').replace(/\s+/g, '_').replace(/^_+|_+$/g, '') || mc.tag)
-        : mc.tag;
-
-      const writeFile = async (fileName, blobOrText, subDir = '') => {
-        if (opts.exportId) return await saveProjectFileToServer(opts.exportId, fileName, blobOrText, subDir);
-        if (opts.dirHandle) return await writeProjectFileToHandle(opts.dirHandle, fileName, blobOrText, subDir);
-        return await saveArtifactToServer(mc.tag, fileName, blobOrText, false);
+      const projectName=String(opts.projectName||mc.tag).trim();
+      const safeStem=projectName.replace(/[^A-Za-z0-9._ -]+/g,'_').replace(/\s+/g,'_').replace(/^_+|_+$/g,'')||mc.tag;
+      const files=[];
+      const writeFile=async(fileName,data,subDir='')=>{
+        const name=subDir?subDir+'/'+fileName:fileName;
+        try{
+          const saved=opts.exportId?await saveProjectFileToServer(opts.exportId,fileName,data,subDir):await writeProjectFileToHandle(opts.dirHandle,fileName,data,subDir);
+          const bytes=data instanceof Blob?data.size:new Blob([data]).size;
+          if(!saved.ok||!bytes||saved.bytes!==bytes)throw Error('Incomplete write');
+          files.push({name,bytes});
+          return saved;
+        }catch(e){throw Error(name+' — '+e.message)}
       };
-
       try {
-        if (isNamedSave && !doConform) {
+        await checkBundleSources(loaded);
+        {
           const names = new Set();
           for (const i of loaded) {
             const f = mc.angles[i].file;
-            if (!(opts.exportId && f.diskPath || opts.dirHandle && f.url))
+            if (!doConform && !(opts.exportId && f.diskPath || opts.dirHandle && f.url))
               throw Error('Cannot package original Angle '+i+' ('+f.fileName+'). Restore the source before saving.');
             const slug = String(f.kind || ('angle'+i)).replace(/[^A-Za-z0-9_-]+/g, '_').toLowerCase();
             const name = slug + (f.fileName.match(/\.[a-z0-9]+$/i)?.[0] || '.mp4').toLowerCase();
@@ -19576,7 +19709,7 @@ onmessage = ({ data }) => {
         reportProgress('Encoding 48kHz normalized Master WAV…', 10);
         const wavName = `${safeStem}_master_norm.wav`;
         const wavBlob = await encodeNormalizedMasterWav16(takeLoad.signal);
-        const wavSaved = await writeFile(wavName, wavBlob, isNamedSave ? 'Audio' : '');
+        const wavSaved = await writeFile(wavName, wavBlob, 'Audio');
 
         const framingMode = framingSel ? framingSel.value : 'fit';
         const angleMediaMap = {};
@@ -19606,7 +19739,7 @@ onmessage = ({ data }) => {
                 label: `CFR Angle ${angIdx} (${idxPos + 1}/${loaded.length})`
               });
               await requireMp4(cfrBlob, fileName);
-              const savedCfr = await writeFile(cfrName, cfrBlob, isNamedSave ? 'Video' : '');
+              const savedCfr = await writeFile(cfrName, cfrBlob, 'Video');
               packageSizes[angIdx]=cfrBlob.size;
               diskPath = savedCfr.diskPath;
               fileName = savedCfr.fileName;
@@ -19618,17 +19751,20 @@ onmessage = ({ data }) => {
               if (mc.exportCancel || error.message === 'Cancelled') throw Error('Cancelled');
               throw Error('Could not conform ' + ang.file.fileName + ' for sync. XML not exported. ' + error.message);
             }
-          } else if (isNamedSave) {
+          } else {
             // Copy original angle media into the named project folder so Premiere can open it self-contained.
             const extMatch = (ang.file.fileName || '').match(/(\.[A-Za-z0-9]+)$/);
             const ext = extMatch ? extMatch[1].toLowerCase() : '.mp4';
             const targetName = `${safeStem}_${kindSlug}${ext}`;
             const pctBase = 15 + Math.round((idxPos / loaded.length) * 72);
             reportProgress(`Packaging Angle ${angIdx} (${idxPos + 1}/${loaded.length})…`, pctBase);
+            try {
             if (opts.exportId && ang.file.diskPath) {
               const copied = await copyAngleToProjectServer(opts.exportId, ang.file.diskPath, targetName, 'Video',
                 fraction => reportProgress(`Packaging Angle ${angIdx} (${idxPos+1}/${loaded.length}) · ${Math.min(99,Math.floor(fraction*100))}%`,
                   15 + Math.round(72 * (idxPos + fraction) / loaded.length)));
+              if(ang.file.sizeBytes && copied.bytes!==ang.file.sizeBytes)throw Error('Source size changed');
+              files.push({name:'Video/'+targetName,bytes:copied.bytes});
               packageSizes[angIdx]=copied.bytes;
               diskPath = copied.diskPath;
               fileName = copied.fileName;
@@ -19637,11 +19773,13 @@ onmessage = ({ data }) => {
               const mediaRes = await fetch(url.startsWith('blob:') ? url : originalUrlFor(url));
               if (!mediaRes.ok) throw Error('Could not read ' + ang.file.fileName);
               const mediaBlob = await mediaRes.blob();
-              const written = await writeProjectFileToHandle(opts.dirHandle, targetName, mediaBlob, 'Video');
+              if(ang.file.sizeBytes && mediaBlob.size!==ang.file.sizeBytes)throw Error('Source size changed');
+              const written = await writeFile(targetName,mediaBlob,'Video');
               packageSizes[angIdx]=written.bytes;
               diskPath = written.diskPath;
               fileName = written.fileName;
-            }
+            }else throw Error('Source unavailable');
+            }catch(e){throw Error('Video/'+targetName+' ('+ang.file.fileName+') — '+e.message)}
           }
 
           angleMediaMap[angIdx] = {
@@ -19661,7 +19799,7 @@ onmessage = ({ data }) => {
         const xmlText = buildPremiereFcp7Xml({
           markers,
           tag: mc.tag,
-          sequenceName: isNamedSave ? projectName : '',
+          sequenceName: projectName,
           totalFrames: mc.totalFrames,
           cuts: mc.cuts,
           angleMediaMap,
@@ -19669,23 +19807,23 @@ onmessage = ({ data }) => {
           wavFileName: wavSaved.fileName,
           framingMode
         });
-        const xmlName = isNamedSave ? `${safeStem}.xml` : `${mc.tag}_premiere_switched.xml`;
+        const xmlName = safeStem+".xml";
         const xmlBlob = new Blob([xmlText], { type: 'application/xml;charset=utf-8' });
         const xmlSaved = await writeFile(xmlName, xmlBlob);
 
         const manifestName = `${safeStem}_sync_manifest.json`;
         const manifest = buildSyncManifest({
           markers,
-          projectName: isNamedSave ? projectName : undefined,
-          projectFolder: isNamedSave ? (opts.destFolder || '') : undefined,
+          projectName,
+          projectFolder: opts.destFolder,
           exportType: 'premiere_fcp7_xml',
           cfrIntermediatesBaked: doConform,
           xmlPath: xmlSaved.diskPath,
           normalizedWavPath: wavSaved.diskPath,
-          packagedAngles: isNamedSave ? packagedAngles : undefined
+          packagedAngles
         });
         let packagedRecovery;
-        if(isNamedSave){
+        {
           manifest.packageId=crypto.randomUUID();
           const files=sourceNames().map((_,idx)=>packagedAngles[idx+1]?.fileName||null);
           const sizes=files.map((f,idx)=>f?packageSizes[idx+1]:null);
@@ -19695,8 +19833,11 @@ onmessage = ({ data }) => {
             revision:crypto.randomUUID(),updated:Date.now(),files,sizes,original:edit,edit};
           await writeFile(safeStem+'_edit_recovery.json',JSON.stringify(packagedRecovery,null,2));
         }
-        await writeFile(manifestName, JSON.stringify(manifest, null, 2));
-        if(isNamedSave&&openedPackage&&openedPackage.project.folder===opts.destFolder){
+        if(openedPackage?.project?.manifest?.interviewCutSave)manifest.interviewCutSave=openedPackage.project.manifest.interviewCutSave;
+        await publishInterviewManifest(mc.tag,mc.markerTakeId,manifest,()=>writeFile(manifestName, JSON.stringify(manifest,null,2)));
+        reportProgress('Checking saved XML and every bundled file…',98);
+        const verifiedCount=await verifyProjectBundle(opts,xmlName,xmlText,files,[...loaded.map(i=>'Video/'+packagedAngles[i].fileName),'Audio/'+wavName]);
+        if(openedPackage&&openedPackage.project.folder===opts.destFolder){
           const same=loaded.every(i=>mc.angles[i].file.fileName===packagedAngles[i].fileName&&
             mc.angles[i].file.sizeBytes===packageSizes[i]);
           if(same){
@@ -19705,19 +19846,11 @@ onmessage = ({ data }) => {
           }else showLoudSaveError('Project media changed during save. Reopen it before further edits.');
         }
 
-        reportProgress('Done', 100);
-        if (!isNamedSave) {
-          triggerBrowserDownload(xmlBlob, xmlName);
-          if (exportStatusMsg) {
-            exportStatusMsg.textContent = `✓ Saved ./Recordings/multicam/${mc.tag}/${xmlName} + ${wavName}${doConform ? ' (+ 30fps CFR angles)' : ''}`;
-          }
-          showToast(`✓ Premiere XML & Normalized WAV saved to ./Recordings/multicam/${mc.tag}/!`, 4800);
-        } else {
-          if (exportStatusMsg) {
-            exportStatusMsg.textContent = `✓ Saved project "${projectName}" → ${opts.destFolder || ''}/${xmlName}`;
-          }
-        }
+        const verified='Verified '+verifiedCount+' XML media paths in '+opts.destFolder;
+        reportProgress(verified,100);
+        if(exportStatusMsg)exportStatusMsg.textContent=verified;
         return {
+          verifiedCount,
           destFolder: opts.destFolder || '',
           xmlName,
           xmlPath: xmlSaved.diskPath,
@@ -19727,17 +19860,6 @@ onmessage = ({ data }) => {
           angleCount: loaded.length,
           cfrBaked: doConform
         };
-      } catch (e) {
-        if (!isNamedSave) {
-          if (e && e.message === 'Cancelled') {
-            showToast('Premiere XML export cancelled.');
-          } else {
-            if (exportStatusMsg) exportStatusMsg.textContent = 'XML export failed · ' + e.message;
-            showToast('Premiere XML export error: ' + (e && e.message ? e.message : e), 4500);
-          }
-          return null;
-        }
-        throw e;
       } finally {
         mc.exportBusy = false;
         window._mcExportBusy = false;
@@ -19747,9 +19869,6 @@ onmessage = ({ data }) => {
       }
     }
 
-    async function handleExportPremiereXml() {
-      return await exportPremierePackage();
-    }
     window._studioSaveProjectPackage = (opts) => exportPremierePackage(opts);
     window._studioHasLoadedTake = () => !!(mc.ready || mc.loading || mc.tag || loadedAngleIndices().length > 0);
     window._studioUnloadTake = () => {
@@ -19930,7 +20049,7 @@ onmessage = ({ data }) => {
           mp4Path: saved.diskPath,
           takesCopyPath: saved.takesDiskPath
         });
-        await saveArtifactToServer(mc.tag, mc.tag+(grade?'_graded_sync_manifest.json':'_sync_manifest.json'), JSON.stringify(manifest, null, 2), false);
+        await publishInterviewManifest(mc.tag,mc.markerTakeId,manifest,()=>saveArtifactToServer(mc.tag,mc.tag+(grade?'_graded_sync_manifest.json':'_sync_manifest.json'),JSON.stringify(manifest,null,2),false));
 
         // Also register in session Takes list so user can play it immediately in Takes Library
         takes.push({
@@ -20327,7 +20446,6 @@ onmessage = ({ data }) => {
       });
     }
 
-    if (exportXmlBtn) exportXmlBtn.addEventListener('click', handleExportPremiereXml);
     if (exportMp4Btn) exportMp4Btn.addEventListener('click', handleExportDirectMp4);
     if (cancelExportBtn) cancelExportBtn.addEventListener('click', () => { mc.exportCancel = true; });
 
@@ -20679,7 +20797,7 @@ function studioGold(api){
   put(transport,`<div class="a-master">${led}</div>`);
   q('.a-master').prepend($('mcAudioReportBadge'));
   put(bar,`<div class="a-trackhead">${icon('pin')}${icon('multicam')}${icon('audio')}</div><div id="a-ruler"></div><canvas width="1800" height="90" id="a-wave"></canvas>`);
-  rename('mcExportXmlBtn','file','Premiere XML');rename('mcExportMp4Btn','share','Export 1080p30 MP4');rename('mcOpenFolderBtn','takes','Open Folder');
+  rename('mcExportMp4Btn','share','Export 1080p30 MP4');rename('mcOpenFolderBtn','takes','Open Folder');
   $('mcExportMp4Btn').parentElement.append($('mcExportMp4Btn'));
   label('mcExportStatusMsg','Select a take to begin editing');
   let lastKey='',prevAudioRev=-1;
@@ -21132,7 +21250,7 @@ function studioGold(api){
       local:()=>camStream,busy:()=>takeStarting||['recording','stopping','countdown'].includes(camState),
       warn:showLoudSaveError,refresh:()=>restoreDiskTakes(),uploader:createLiveChunkUploader,
       stop:()=>{if(camState==='recording')stopRecordingTake()},
-      connected:()=>{if(hostKind!=='guest')guestKind='guest';syncControls()}
+      connected:()=>{if(!angleLocked()&&hostKind!=='guest')guestKind='guest';syncControls()}
     });
     let nextSlideNum = 1;
     const slides = []; // { id: 'slide1', num, label, fileName, url, img }
@@ -21247,6 +21365,7 @@ function studioGold(api){
     }
 
     function ensureRoleDefaults(list) {
+      if(angleLocked())return;
       const cams = list.filter(s => s.isCamera);
       const liveCams = cams.filter(s => s.isLive);
       if (!cams.some(c => c.id === hostKind)) {
@@ -21283,6 +21402,9 @@ function studioGold(api){
     }
 
     function cutToSource(id) {
+      if(/^slide\d+$/.test(id)&&angleLocked()&&!window._ivActiveRecorders?.some(slot=>slot.id===id&&slot.recorder?.state==='recording')){
+        return showToast('Cannot switch to an unrecorded slide.',5000);
+      }
       layout = 'single';
       programKind = id;
       logCutIfRecording();
@@ -21296,6 +21418,7 @@ function studioGold(api){
     }
 
     function setHost(id) {
+      if(angleLocked())return;
       if (guestKind === id) guestKind = hostKind;
       hostKind = id;
       applyLiveTrackMutes();
@@ -21303,13 +21426,19 @@ function studioGold(api){
     }
 
     function setGuest(id) {
+      if(angleLocked())return;
       if (hostKind === id) hostKind = guestKind;
       guestKind = id;
       applyLiveTrackMutes();
       syncControls();
     }
 
+    function requestSlide(){
+      if(angleLocked())return showToast('Add slides before recording so every slide has a recorded angle.',5000);
+      imageInput?.click();
+    }
     function addImageFiles(fileList) {
+      if(angleLocked())return showToast('Slide not added. Add slides before recording so the angle can be saved.',5000);
       const files = Array.from(fileList || []).filter(f => /^image\/(png|jpeg|jpg|webp)$/i.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name));
       if (!files.length) return showToast('Choose PNG or JPG image files.');
       for (const file of files) {
@@ -21332,7 +21461,7 @@ function studioGold(api){
     }
 
     function removeSlide(id) {
-      if (camState === 'recording' || camState === 'stopping' || pendingFiles > 0) {
+      if (angleLocked()) {
         return showToast('Stop recording before removing an image source.');
       }
       const idx = slides.findIndex(s => s.id === id);
@@ -21406,7 +21535,9 @@ function studioGold(api){
         }
       }
 
-      const locked = camState === 'recording' || camState === 'stopping' || pendingFiles > 0;
+      const locked = !!angleLocked();
+      if(swapRolesBtn)swapRolesBtn.disabled=locked;
+      if(addImageBtn)addImageBtn.disabled=locked;
       let liveCount = 0;
       for (const src of list) {
         if (src.isLive) liveCount++;
@@ -21479,6 +21610,7 @@ function studioGold(api){
         if (entry.onAirEl) entry.onAirEl.hidden = !isOnAir;
 
         if (src.isCamera && entry.roleSel) {
+          entry.roleSel.disabled=locked;
           const val = src.id === hostKind ? 'host' : src.id === guestKind ? 'guest' : 'none';
           if (entry.roleSel.value !== val) entry.roleSel.value = val;
           entry.subEl.textContent = src.label;
@@ -21559,11 +21691,14 @@ function studioGold(api){
               entry.rightEl.innerHTML = '<button type="button" class="iv-connect-btn">Connect</button>';
               entry.rightEl.querySelector('.iv-connect-btn').onclick = (e) => {
                 e.stopPropagation();
+                if(angleLocked())return;
                 if (typeof openTripodPairingModal === 'function') openTripodPairingModal();
                 else document.getElementById('studioPairBtn')?.click();
               };
             }
           }
+          const connect=entry.rightEl.querySelector('.iv-connect-btn');
+          if(connect)connect.disabled=locked;
         } else if (src.id === 'screen') {
           const key = src.isLive ? 'live' : 'off';
           if (entry.rightEl.dataset.key !== key) {
@@ -21903,7 +22038,7 @@ function studioGold(api){
             label: firstSlide ? 'Slide' : 'Slide',
             title: firstSlide ? `Cut to ${firstSlide.label}` : 'Add an image slide (PNG/JPG)',
             active: !!(firstSlide && layout === 'single' && programKind === firstSlide.id),
-            fn: () => firstSlide ? cutToSource(firstSlide.id) : imageInput?.click()
+            fn: () => firstSlide ? cutToSource(firstSlide.id) : requestSlide()
           }
         ];
         const sig = primaryItems.map(it => `${it.key}:${it.title}:${it.active ? 1 : 0}`).join('|');
@@ -22444,24 +22579,27 @@ function studioGold(api){
       return out;
     }
 
-    async function persistInterviewCutsToEditor(tag, cutsCopy, totalMs) {
+    try{
+      for(const key of Object.keys(localStorage).filter(k=>k.startsWith(interviewPrefix))){
+        const job=JSON.parse(localStorage.getItem(key));
+        if(!/^T\d+$/.test(job?.payload?.tag)||!job.audit?.takeId||key!==interviewPrefix+job.audit.takeId)continue;
+        job.verify=true;
+        interviewWrites.set(job.audit.takeId,job);
+        warnInterview(job,'Checking retained save');
+        retryInterview(job);
+      }
+    }catch(e){showLoudSaveError('Cannot restore pending interview saves. '+e.message)}
+    window.addEventListener('beforeunload',e=>{
+      if(interviewWrites.size){e.preventDefault();e.returnValue=''}
+    });
+    function persistInterviewCutsToEditor(tag, cutsCopy, totalMs,takeId) {
       if (!tag || !cutsCopy.length) return;
       const FPS = 30;
-      const payload = {
-        version: 1,
-        tag,
-        hostKind,
-        guestKind,
-        totalMs,
-        cuts: cutsCopy
-      };
-      try {
-        await fetch(`/api/multicam/save-artifact?tag=${encodeURIComponent(tag)}&fileName=${encodeURIComponent(tag + '_interview_cuts.json')}&copyToTakes=0`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload, null, 2)
-        });
-      } catch (e) {}
+      const payload = {version:1,tag,hostKind,guestKind,totalMs,cuts:cutsCopy};
+      const job={payload,audit:{takeId,saved:false,events:[]}};
+      interviewWrites.set(takeId,job);
+      retainInterview(job);
+      retryInterview(job);
 
       setTimeout(async () => {
         try {
@@ -22538,7 +22676,7 @@ function studioGold(api){
         liveCuts[liveCuts.length - 1].endMs = finalMs;
         renderCutStrip();
         if (active || liveCuts.length > 1 || slides.length > 0) {
-          persistInterviewCutsToEditor(tag, liveCuts.map(c => ({ ...c })), finalMs);
+          persistInterviewCutsToEditor(tag, liveCuts.map(c => ({ ...c })), finalMs,session?.takeId||recSession?.takeId);
         }
       }
       recSession = null;
@@ -22555,6 +22693,7 @@ function studioGold(api){
     if (layoutSingleBtn) layoutSingleBtn.addEventListener('click', () => setLayout('single'));
     if (layoutTwoBoxBtn) layoutTwoBoxBtn.addEventListener('click', () => setLayout('twobox'));
     if (swapRolesBtn) swapRolesBtn.addEventListener('click', () => {
+      if(angleLocked())return;
       const tmp = hostKind; hostKind = guestKind; guestKind = tmp;
       applyLiveTrackMutes();
       syncControls();
@@ -22592,7 +22731,7 @@ function studioGold(api){
       });
     }
     if (addImageBtn && imageInput) {
-      addImageBtn.addEventListener('click', () => imageInput.click());
+      addImageBtn.addEventListener('click', requestSlide);
       imageInput.addEventListener('change', () => {
         if (imageInput.files && imageInput.files.length) addImageFiles(imageInput.files);
         imageInput.value = '';

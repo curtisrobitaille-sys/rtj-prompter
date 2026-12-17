@@ -3570,6 +3570,1237 @@
 #sessionProgressFill{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#fbbf24);transition:width .12s linear}
 #projectLine{max-width:16em}
 #studioShell .studio-canvas-bar:has(#projectLine),#studioShell .studio-canvas-bar-group:has(#projectLine){flex-wrap:wrap;height:auto}
+</style>
+<style id="interviewPanelStyles">
+/* ============================================================================
+   INTERVIEW PANEL — BROADCAST CONSOLE VISUAL REDESIGN (2026-12-17)
+   Strictly scoped to #studioInterviewPane and Interview-active left rail.
+   Studio Overview, Multi-Cam Editor, Teleprompter, and Colour Studio untouched.
+   ============================================================================ */
+
+/* Scoped Left Sidebar refinement ONLY while Interview Panel is active */
+
+/* Keep the left rail 100% identical to Studio Overview & Multi-Cam Editor.
+   When collapsed, offset the Interview Panel header so #studioRailExpandBtn ("Menu") never overlaps the title. */
+#studioShell.rail-collapsed #studioInterviewPane .iv-banner{
+  padding-left:82px;
+}
+
+/* Main Interview Panel Workspace */
+#studioShell #studioInterviewPane{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:0;
+  overflow:hidden;
+  min-height:0;
+  height:100%;
+  background:#101113;
+  color:#F3F3F3;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;
+}
+
+/* Top Recording Header Bar */
+#studioShell #studioInterviewPane .iv-banner{
+  flex:none;
+  height:56px;
+  padding:0 20px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:#131417;
+  border-bottom:1px solid #26282E;
+}
+#studioShell #studioInterviewPane .iv-banner-left{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  margin-right:auto;
+}
+#studioShell #studioInterviewPane .iv-banner-title{
+  font-size:18px;
+  font-weight:600;
+  letter-spacing:-.01em;
+  text-transform:none;
+  color:#F3F3F3;
+  margin:0;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-take-pill{
+  font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#C4C7CE;
+  background:#1E2026;
+  border:1px solid #32353E;
+  padding:3px 8px;
+  border-radius:5px;
+  letter-spacing:.03em;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane #ivSaveStatus{
+  font:600 12px system-ui,-apple-system,sans-serif;
+  padding:4px 10px;
+  border-radius:6px;
+  background:#1D222B;
+  border:1px solid rgba(232,196,123,.32);
+  color:#E8C47B;
+  max-width:34vw;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-banner-right{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex:none;
+}
+#studioShell #studioInterviewPane .iv-rec-readout{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:0 4px;
+}
+#studioShell #studioInterviewPane .iv-rec-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#5A5E68;
+  flex:none;
+  transition:background .15s,box-shadow .15s;
+}
+#studioShell #studioInterviewPane .iv-rec-readout.is-rec .iv-rec-dot{
+  background:#D92332;
+  box-shadow:0 0 8px rgba(217,35,50,.85);
+}
+#studioShell #studioInterviewPane #ivRecPill::before{display:none!important}
+#studioShell #studioInterviewPane #ivRecPill{
+  background:transparent;
+  border:0;
+  padding:0;
+  min-width:0;
+  font:700 12px system-ui,-apple-system,sans-serif;
+  letter-spacing:.06em;
+  color:#8E929B;
+  text-transform:uppercase;
+}
+#studioShell #studioInterviewPane .iv-rec-readout.is-rec #ivRecPill{
+  color:#F3F3F3;
+}
+#studioShell #studioInterviewPane .iv-rec-sep{
+  width:1px;
+  height:14px;
+  background:#343740;
+}
+#studioShell #studioInterviewPane #ivRecTimer{
+  font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-variant-numeric:tabular-nums;
+  color:#7D818B;
+  letter-spacing:.02em;
+}
+#studioShell #studioInterviewPane .iv-rec-readout.is-rec #ivRecTimer{
+  color:#F3F3F3;
+}
+#studioShell #studioInterviewPane #ivRecBtn{
+  height:36px;
+  padding:0 16px;
+  border-radius:7px;
+  border:1px solid #E33A48;
+  background:#D92332;
+  color:#FFFFFF;
+  font:600 13px system-ui,-apple-system,sans-serif;
+  letter-spacing:.01em;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  transition:background .12s,transform .08s,opacity .12s;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane #ivRecBtn:hover:not(:disabled){
+  background:#E52E3D;
+}
+#studioShell #studioInterviewPane #ivRecBtn:active:not(:disabled){
+  transform:translateY(1px);
+}
+#studioShell #studioInterviewPane #ivRecBtn:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+#studioShell #studioInterviewPane #ivOpenEditorBtn{
+  height:32px;
+  padding:0 11px;
+  border-radius:7px;
+  border:1px solid #32353E;
+  background:#1B1D22;
+  color:#A6A9B0;
+  font:500 12px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane #ivOpenEditorBtn:hover{
+  background:#24262B;
+  color:#F3F3F3;
+  border-color:#4B4F5A;
+}
+
+/* 2-Column Studio Body (Center Program + Right Sources) */
+#studioShell #studioInterviewPane .iv-workspace{
+  flex:1 1 auto;
+  min-height:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(268px,24.5vw,336px);
+  gap:14px;
+  padding:14px 18px 14px 18px;
+  overflow:hidden;
+}
+
+/* Central Program Column */
+#studioShell #studioInterviewPane .iv-center{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+}
+
+/* Program Monitor Card */
+#studioShell #studioInterviewPane .iv-program-card{
+  flex:1 1 auto;
+  min-height:220px;
+  display:flex;
+  flex-direction:column;
+  background:#191B1F;
+  border:1px solid #2A2C32;
+  border-radius:10px;
+  padding:10px 12px 12px;
+  overflow:hidden;
+}
+#studioShell #studioInterviewPane .iv-program-head{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:0 2px 9px;
+  background:transparent;
+  border:0;
+}
+#studioShell #studioInterviewPane .iv-program-head-left{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+#studioShell #studioInterviewPane .iv-pgm-sq{
+  width:9px;
+  height:9px;
+  border-radius:2px;
+  background:#E8C47B;
+  flex:none;
+}
+#studioShell #studioInterviewPane .iv-pgm-word{
+  font:700 12px system-ui,-apple-system,sans-serif;
+  letter-spacing:.07em;
+  color:#E8C47B;
+  text-transform:uppercase;
+}
+#studioShell #studioInterviewPane .iv-pgm-sep{
+  color:#484C56;
+  font-weight:400;
+}
+#studioShell #studioInterviewPane #ivProgramTitle{
+  font:500 12.5px system-ui,-apple-system,sans-serif;
+  color:#E5E7EB;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#studioShell #studioInterviewPane .iv-program-head-right{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex:none;
+}
+#studioShell #studioInterviewPane #ivProgramMeta{
+  font:500 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#A6A9B0;
+  letter-spacing:.02em;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-icon-btn{
+  width:26px;
+  height:26px;
+  border-radius:5px;
+  border:1px solid transparent;
+  background:transparent;
+  color:#A6A9B0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  padding:0;
+}
+#studioShell #studioInterviewPane .iv-icon-btn:hover{
+  background:#24262B;
+  border-color:#393B40;
+  color:#F3F3F3;
+}
+
+/* Program Video Stage with Thin Champagne-Gold Border (CSS-only, never drawn to canvas) */
+#studioShell #studioInterviewPane .iv-program-stage{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  background:#0C0D10;
+  border-radius:6px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  padding:4px;
+  container-type:size;
+}
+#studioShell #studioInterviewPane .iv-canvas-frame{
+  position:relative;
+  width:min(100cqw, calc(100cqh * 16 / 9));
+  height:min(100cqh, calc(100cqw * 9 / 16));
+  max-width:100%;
+  max-height:100%;
+  box-sizing:border-box;
+  border:1.5px solid #E8C47B;
+  border-radius:4px;
+  overflow:hidden;
+  background:#06070A;
+  box-shadow:0 4px 24px rgba(0,0,0,.45);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#studioShell #studioInterviewPane #ivProgramCanvas{
+  width:100%;
+  height:100%;
+  display:block;
+  background:#08090C;
+  border-radius:0;
+  box-shadow:none;
+}
+#studioShell #studioInterviewPane .iv-pgm-hud{
+  position:absolute;
+  top:10px;
+  left:10px;
+  display:none;
+  align-items:center;
+  gap:6px;
+  pointer-events:none;
+}
+#studioShell #studioInterviewPane .iv-program-stage:fullscreen .iv-pgm-hud{
+  display:flex;
+}
+#studioShell #studioInterviewPane .iv-pgm-tag{
+  background:rgba(16,17,19,.84);
+  border:1px solid rgba(232,196,123,.45);
+  color:#E8C47B;
+  font:700 11px system-ui;
+  letter-spacing:.06em;
+  padding:3px 8px;
+  border-radius:5px;
+  text-transform:uppercase;
+}
+#studioShell #studioInterviewPane .iv-pgm-tag.rec{
+  background:rgba(217,35,50,.92);
+  border-color:#FCA5A5;
+  color:#FFF;
+}
+
+/* Live Switching Controls Row (below Program Monitor) */
+#studioShell #studioInterviewPane .iv-switch-wrap{
+  flex:none;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+#studioShell #studioInterviewPane .iv-quick-bar{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  padding:0;
+  background:transparent;
+  border:0;
+}
+#studioShell #studioInterviewPane .iv-quick-btn{
+  height:52px;
+  padding:0 14px;
+  border-radius:8px;
+  border:1px solid #32353E;
+  background:#1D1F24;
+  color:#F3F3F3;
+  font:600 13.5px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  transition:background .12s,border-color .12s,color .12s,transform .08s;
+  min-width:0;
+}
+#studioShell #studioInterviewPane .iv-quick-btn:hover{
+  background:#262930;
+  border-color:#4B4F5A;
+}
+#studioShell #studioInterviewPane .iv-quick-btn:active{
+  transform:translateY(1px);
+}
+#studioShell #studioInterviewPane .iv-quick-btn.active{
+  background:#E8C47B;
+  border-color:#F0D292;
+  color:#121316;
+}
+#studioShell #studioInterviewPane .iv-quick-btn kbd{
+  font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;
+  min-width:22px;
+  height:22px;
+  padding:0 5px;
+  border-radius:4px;
+  border:1px solid #484C56;
+  background:#282B32;
+  color:#D1D4DC;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+}
+#studioShell #studioInterviewPane .iv-quick-btn.active kbd{
+  border-color:rgba(16,17,19,.45);
+  background:rgba(16,17,19,.12);
+  color:#121316;
+}
+#studioShell #studioInterviewPane .iv-quick-btn svg{
+  width:17px;
+  height:17px;
+  flex:none;
+  opacity:.88;
+}
+#studioShell #studioInterviewPane .iv-quick-btn.active svg{
+  opacity:1;
+}
+#studioShell #studioInterviewPane .iv-quick-btn span{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-extra-slides{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+#studioShell #studioInterviewPane .iv-extra-slides:empty{
+  display:none;
+}
+#studioShell #studioInterviewPane .iv-extra-slide-btn{
+  height:28px;
+  padding:0 10px;
+  border-radius:6px;
+  border:1px solid #32353E;
+  background:#1B1D22;
+  color:#C8CBD2;
+  font:600 11.5px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+#studioShell #studioInterviewPane .iv-extra-slide-btn.active{
+  background:#E8C47B;
+  border-color:#F0D292;
+  color:#121316;
+}
+#studioShell #studioInterviewPane .iv-extra-slide-btn kbd{
+  font:600 10px ui-monospace,monospace;
+  opacity:.8;
+}
+
+/* Switched Cuts Timeline Card */
+#studioShell #studioInterviewPane .iv-cuts-panel{
+  flex:none;
+  background:#191B1F;
+  border:1px solid #2A2C32;
+  border-radius:10px;
+  padding:10px 14px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+#studioShell #studioInterviewPane .iv-cuts-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+#studioShell #studioInterviewPane .iv-cut-label{
+  font:600 13px system-ui,-apple-system,sans-serif;
+  color:#F3F3F3;
+  letter-spacing:0;
+  text-transform:none;
+}
+#studioShell #studioInterviewPane #ivCutCount{
+  font:500 12px system-ui,-apple-system,sans-serif;
+  color:#A6A9B0;
+  font-variant-numeric:tabular-nums;
+}
+#studioShell #studioInterviewPane .iv-cut-ruler{
+  position:relative;
+  height:20px;
+  border-bottom:1px solid #343740;
+  user-select:none;
+}
+#studioShell #studioInterviewPane .iv-ruler-tick{
+  position:absolute;
+  bottom:4px;
+  transform:translateX(-50%);
+  font:500 10px ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#7E828C;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-ruler-tick::after{
+  content:'';
+  position:absolute;
+  left:50%;
+  bottom:-5px;
+  width:1px;
+  height:5px;
+  background:#484C56;
+}
+#studioShell #studioInterviewPane .iv-ruler-tick.is-start{transform:none}
+#studioShell #studioInterviewPane .iv-ruler-tick.is-start::after{left:0}
+#studioShell #studioInterviewPane .iv-ruler-tick.is-end{transform:translateX(-100%)}
+#studioShell #studioInterviewPane .iv-ruler-tick.is-end::after{left:auto;right:0}
+#studioShell #studioInterviewPane .iv-cut-strip{
+  position:relative;
+  height:32px;
+  background:#121317;
+  border:1px solid #282A30;
+  border-radius:5px;
+  overflow:hidden;
+}
+#studioShell #studioInterviewPane .iv-cut-empty{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font:500 11.5px system-ui,-apple-system,sans-serif;
+  color:#767A84;
+  padding:0 10px;
+}
+#studioShell #studioInterviewPane .iv-cut-seg{
+  position:absolute;
+  top:0;
+  bottom:0;
+  box-sizing:border-box;
+  border-right:1px solid rgba(16,17,19,.55);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 5px;
+  font:600 11.5px system-ui,-apple-system,sans-serif;
+  color:#F5F7FA;
+  background:#4E5666;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  user-select:none;
+}
+#studioShell #studioInterviewPane .iv-cut-seg.seg-host{background:#46618D}
+#studioShell #studioInterviewPane .iv-cut-seg.seg-guest{background:#34756F}
+#studioShell #studioInterviewPane .iv-cut-seg.seg-twobox{background:#AC8945;color:#FFF9EC}
+#studioShell #studioInterviewPane .iv-cut-seg.seg-slide{background:#6D5482}
+#studioShell #studioInterviewPane .iv-cut-playhead{
+  position:absolute;
+  top:-3px;
+  bottom:-3px;
+  width:2px;
+  background:#D92332;
+  box-shadow:0 0 6px rgba(217,35,50,.8);
+  pointer-events:none;
+  z-index:3;
+}
+
+/* Right Source Column */
+#studioShell #studioInterviewPane .iv-sources-col{
+  background:#191B1F;
+  border:1px solid #2A2C32;
+  border-radius:10px;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+#studioShell #studioInterviewPane .iv-sources-head{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:11px 12px 9px;
+  border-bottom:1px solid #26282E;
+}
+#studioShell #studioInterviewPane .iv-sources-title{
+  font:600 14px system-ui,-apple-system,sans-serif;
+  color:#F3F3F3;
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+#studioShell #studioInterviewPane #ivSourceCount{
+  font:500 11px system-ui,-apple-system,sans-serif;
+  color:#7E828C;
+  white-space:nowrap;
+}
+@media (max-width:1380px){
+  #studioShell #studioInterviewPane #ivSourceCount{display:none}
+}
+#studioShell #studioInterviewPane .iv-sources-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+#studioShell #studioInterviewPane #ivSwapRolesBtn{
+  width:28px;
+  height:28px;
+  padding:0;
+  border-radius:6px;
+  border:1px solid #353840;
+  background:#222429;
+  color:#A6A9B0;
+  font:600 13px system-ui;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+#studioShell #studioInterviewPane #ivSwapRolesBtn:hover{
+  background:#2C2F36;
+  color:#F3F3F3;
+}
+#studioShell #studioInterviewPane #ivInvite{
+  height:28px;
+  padding:0 10px;
+  border-radius:6px;
+  border:1px solid #393B40;
+  background:#24262B;
+  color:#F3F3F3;
+  font:500 12px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane #ivInvite:hover{
+  background:#2D3037;
+  border-color:#50545E;
+}
+#studioShell #studioInterviewPane .iv-guest-strip{
+  flex:none;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  padding:0 12px;
+}
+#studioShell #studioInterviewPane .iv-guest-strip:has(#ivLink:not([hidden])),
+#studioShell #studioInterviewPane .iv-guest-strip:has(#ivRemoteState:not(:empty)){
+  padding:8px 12px;
+  border-bottom:1px solid #26282E;
+  background:#15171B;
+}
+#studioShell #studioInterviewPane #ivLink{
+  width:100%;
+  box-sizing:border-box;
+  height:28px;
+  padding:0 8px;
+  border-radius:5px;
+  border:1px solid #393B40;
+  background:#101113;
+  color:#E8C47B;
+  font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+#studioShell #studioInterviewPane #ivRemoteState{
+  font:500 11.5px system-ui,-apple-system,sans-serif;
+  color:#E8C47B;
+  line-height:1.35;
+}
+#studioShell #studioInterviewPane #ivRemoteState:empty{
+  display:none;
+}
+
+/* Vertical Scrollable Source Cards */
+#studioShell #studioInterviewPane .iv-sources-row{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:11px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+#studioShell #studioInterviewPane .iv-sources-row.drag-over{
+  outline:2px dashed #E8C47B;
+  outline-offset:-4px;
+  background:rgba(232,196,123,.06);
+}
+#studioShell #studioInterviewPane .iv-tile{
+  flex:none;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  background:transparent;
+  border:0;
+  border-radius:8px;
+  overflow:visible;
+  cursor:pointer;
+  position:relative;
+}
+#studioShell #studioInterviewPane .iv-tile-stage{
+  display:flex;
+  align-items:stretch;
+  gap:7px;
+}
+#studioShell #studioInterviewPane .iv-tile-media{
+  flex:1 1 auto;
+  min-width:0;
+  position:relative;
+  aspect-ratio:16/9;
+  background:#0C0D10;
+  border:1.5px solid #2E3138;
+  border-radius:6px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  transition:border-color .14s,box-shadow .14s;
+}
+#studioShell #studioInterviewPane .iv-tile:hover .iv-tile-media{
+  border-color:#535865;
+}
+#studioShell #studioInterviewPane .iv-tile.on-air .iv-tile-media{
+  border-color:#E8C47B;
+  box-shadow:0 0 0 1px rgba(232,196,123,.25);
+}
+#studioShell #studioInterviewPane .iv-tile-media video,
+#studioShell #studioInterviewPane .iv-tile-media img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+#studioShell #studioInterviewPane .iv-tile.is-slide .iv-tile-media img{
+  object-fit:contain;
+  background:#08090C;
+}
+#studioShell #studioInterviewPane .iv-tile-empty{
+  font:500 11.5px system-ui,-apple-system,sans-serif;
+  color:#7A7F8A;
+  text-align:center;
+  padding:8px;
+}
+#studioShell #studioInterviewPane .iv-onair-dot{
+  position:absolute;
+  top:6px;
+  left:6px;
+  font:700 9px system-ui,-apple-system,sans-serif;
+  letter-spacing:.06em;
+  padding:2px 6px;
+  border-radius:4px;
+  background:rgba(16,17,19,.82);
+  border:1px solid rgba(232,196,123,.6);
+  color:#E8C47B;
+  pointer-events:none;
+}
+
+/* Vertical Segmented Audio LED Meter (Right Edge of Camera Preview) */
+#studioShell #studioInterviewPane .iv-vmeter{
+  flex:none;
+  width:12px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:2px;
+  padding:2px 1px;
+  background:#111317;
+  border:1px solid #26282E;
+  border-radius:3px;
+}
+#studioShell #studioInterviewPane .iv-vmeter i{
+  display:block;
+  flex:1 1 0;
+  border-radius:1px;
+  background:#262930;
+  transition:background .07s;
+}
+#studioShell #studioInterviewPane .iv-vmeter i.lit-g{background:#5FD668}
+#studioShell #studioInterviewPane .iv-vmeter i.lit-y{background:#E8C44B}
+#studioShell #studioInterviewPane .iv-vmeter i.lit-r{background:#E24747}
+
+/* Source Card Footer Metadata & Controls */
+#studioShell #studioInterviewPane .iv-tile-meta{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:8px;
+  padding:0 1px;
+}
+#studioShell #studioInterviewPane .iv-tile-left{
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  min-width:0;
+}
+#studioShell #studioInterviewPane .iv-role-select{
+  appearance:none;
+  -webkit-appearance:none;
+  background:transparent;
+  border:0;
+  padding:0 16px 0 0;
+  margin:0;
+  color:#F3F3F3;
+  font:600 13px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23A6A9B0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 2px center;
+  max-width:100%;
+}
+#studioShell #studioInterviewPane .iv-role-select:focus{
+  outline:1px solid rgba(232,196,123,.5);
+  border-radius:3px;
+}
+#studioShell #studioInterviewPane .iv-role-select option{
+  background:#191B1F;
+  color:#F3F3F3;
+}
+#studioShell #studioInterviewPane .iv-slide-title{
+  font:600 13px system-ui,-apple-system,sans-serif;
+  color:#F3F3F3;
+}
+#studioShell #studioInterviewPane .iv-tile-sub-row{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+}
+#studioShell #studioInterviewPane .iv-tile-sub{
+  font:400 11.5px system-ui,-apple-system,sans-serif;
+  color:#8E929B;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-audio-flag{
+  font:600 9.5px system-ui,-apple-system,sans-serif;
+  color:#D97777;
+  letter-spacing:.03em;
+  white-space:nowrap;
+  flex:none;
+}
+#studioShell #studioInterviewPane .iv-tile-right{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:none;
+  padding-top:1px;
+}
+#studioShell #studioInterviewPane .iv-status-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font:500 11.5px system-ui,-apple-system,sans-serif;
+  color:#8E929B;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-status-pill.is-live{
+  color:#83E66C;
+}
+#studioShell #studioInterviewPane .iv-status-pill .dot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:currentColor;
+}
+#studioShell #studioInterviewPane .iv-cam-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  height:24px;
+  padding:0 7px;
+  border-radius:5px;
+  border:1px solid transparent;
+  background:transparent;
+  color:#8E929B;
+  font:600 11.5px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-cam-toggle:hover:not(:disabled){
+  background:#24262B;
+  border-color:#393B40;
+}
+#studioShell #studioInterviewPane .iv-cam-toggle.is-on{
+  color:#83E66C;
+}
+#studioShell #studioInterviewPane .iv-cam-toggle:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+#studioShell #studioInterviewPane .iv-connect-btn{
+  height:24px;
+  padding:0 8px;
+  border-radius:5px;
+  border:1px solid #393B40;
+  background:#24262B;
+  color:#D1D4DC;
+  font:500 11px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+}
+#studioShell #studioInterviewPane .iv-connect-btn:hover{
+  background:#2F323A;
+  color:#F3F3F3;
+}
+#studioShell #studioInterviewPane .iv-remove-btn{
+  height:22px;
+  padding:0 7px;
+  border-radius:5px;
+  border:1px solid rgba(248,113,113,.28);
+  background:rgba(217,35,50,.12);
+  color:#F5A3A3;
+  font:500 10.5px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+}
+#studioShell #studioInterviewPane .iv-remove-btn:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+}
+
+
+/* Prioritized Source Column: Compact unassigned camera rows */
+#studioShell #studioInterviewPane .iv-avail-group{
+  margin-top:2px;
+  border-top:1px solid #26282E;
+  padding-top:8px;
+}
+#studioShell #studioInterviewPane .iv-avail-group summary{
+  list-style:none;
+  cursor:pointer;
+  font:600 11px system-ui,-apple-system,sans-serif;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:#7E828C;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:2px 2px 6px;
+  user-select:none;
+}
+#studioShell #studioInterviewPane .iv-avail-group summary::-webkit-details-marker{display:none}
+#studioShell #studioInterviewPane .iv-avail-list{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+#studioShell #studioInterviewPane .iv-tile.is-compact{
+  background:#14161A;
+  border:1px solid #26282E;
+  border-radius:7px;
+  padding:7px 9px;
+  gap:0;
+}
+#studioShell #studioInterviewPane .iv-tile.is-compact:hover{
+  border-color:#3E424C;
+}
+#studioShell #studioInterviewPane .iv-tile.is-compact .iv-tile-stage{
+  display:none;
+}
+#studioShell #studioInterviewPane .iv-tile.is-compact .iv-tile-meta{
+  align-items:center;
+}
+
+/* Bottom Add Image Action in Right Source Column */
+#studioShell #studioInterviewPane .iv-sources-foot{
+  flex:none;
+  padding:10px 12px 12px;
+  border-top:1px solid #26282E;
+  background:#191B1F;
+}
+#studioShell #studioInterviewPane #ivAddImageBtn{
+  height:30px;
+  padding:0 12px;
+  border-radius:6px;
+  border:1px solid #393B40;
+  background:#24262B;
+  color:#F3F3F3;
+  font:500 12px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+#studioShell #studioInterviewPane #ivAddImageBtn:hover{
+  background:#2D3037;
+  border-color:#50545E;
+}
+
+/* Visually hidden compatibility hooks for preserved DOM IDs */
+#studioShell #studioInterviewPane .iv-compat-hooks{
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  white-space:nowrap;
+  border:0;
+}
+
+
+/* Graphics & Overlay Controls Bar (Two-Box Frame Selector + Live Lower Third) */
+#studioShell #studioInterviewPane .iv-gfx-bar{
+  flex:none;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:7px 12px;
+  background:#17191D;
+  border:1px solid #2A2C32;
+  border-radius:8px;
+}
+#studioShell #studioInterviewPane .iv-gfx-group{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:wrap;
+}
+#studioShell #studioInterviewPane .iv-gfx-lbl{
+  font:600 11px system-ui,-apple-system,sans-serif;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  color:#989CA6;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-seg-group{
+  display:inline-flex;
+  background:#111317;
+  border:1px solid #30333B;
+  border-radius:6px;
+  padding:2px;
+  gap:2px;
+}
+#studioShell #studioInterviewPane .iv-seg-btn{
+  height:25px;
+  padding:0 10px;
+  border:0;
+  border-radius:4px;
+  background:transparent;
+  color:#A6A9B0;
+  font:600 11.5px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .12s,color .12s;
+}
+#studioShell #studioInterviewPane .iv-seg-btn:hover{
+  color:#F3F3F3;
+}
+#studioShell #studioInterviewPane .iv-seg-btn.active{
+  background:#E8C47B;
+  color:#121316;
+}
+#studioShell #studioInterviewPane .iv-lt-input{
+  height:27px;
+  padding:0 9px;
+  border-radius:5px;
+  border:1px solid #343740;
+  background:#111317;
+  color:#F3F3F3;
+  font:500 12px system-ui,-apple-system,sans-serif;
+  min-width:0;
+  width:100%;
+  box-sizing:border-box;
+}
+#studioShell #studioInterviewPane .iv-locator{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr)) auto;
+  flex:1 1 360px;
+  align-items:center;
+  gap:5px;
+  min-width:0;
+}
+#studioShell #studioInterviewPane .iv-lt-pair{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
+  gap:6px 14px;
+  flex:1 1 660px;
+  min-width:0;
+}
+#studioShell #studioInterviewPane .iv-lt-role{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) minmax(0,1.2fr) auto;
+  align-items:center;
+  gap:5px;
+}
+#studioShell #studioInterviewPane .iv-lt-input:focus{
+  outline:none;
+  border-color:#E8C47B;
+}
+#studioShell #studioInterviewPane .iv-lt-input::placeholder{
+  color:#6E727C;
+}
+#studioShell #studioInterviewPane .iv-lt-check{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:27px;
+  padding:0 10px;
+  border-radius:5px;
+  border:1px solid #343740;
+  background:#22242A;
+  color:#E5E7EB;
+  font:600 11.5px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  user-select:none;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-lt-check:has(input:checked){
+  background:rgba(232,196,123,.18);
+  border-color:#E8C47B;
+  color:#F5DCA0;
+}
+#studioShell #studioInterviewPane .iv-lt-check input{
+  accent-color:#E8C47B;
+  width:14px;
+  height:14px;
+  margin:0;
+  cursor:pointer;
+}
+
+/* Per-Source Host & Guest Audio/Video Mute Controls & Visual Muted States */
+#studioShell #studioInterviewPane .iv-mute-row{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin-top:2px;
+}
+#studioShell #studioInterviewPane .iv-mute-btn{
+  flex:1;
+  height:24px;
+  padding:0 7px;
+  border-radius:5px;
+  border:1px solid #343740;
+  background:#202228;
+  color:#C8CBD2;
+  font:600 11px system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  transition:background .12s,border-color .12s,color .12s;
+  white-space:nowrap;
+}
+#studioShell #studioInterviewPane .iv-mute-btn:hover{
+  background:#2A2D35;
+  color:#F3F3F3;
+}
+#studioShell #studioInterviewPane .iv-mute-btn.is-muted{
+  background:rgba(217,35,50,.22);
+  border-color:#E04A56;
+  color:#FFB4BA;
+}
+#studioShell #studioInterviewPane .iv-tile.is-audio-muted .iv-vmeter{
+  opacity:.42;
+}
+#studioShell #studioInterviewPane .iv-tile-mute-badges{
+  position:absolute;
+  bottom:6px;
+  left:6px;
+  right:6px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  pointer-events:none;
+  z-index:2;
+}
+#studioShell #studioInterviewPane .iv-mute-pill{
+  font:700 9.5px system-ui,-apple-system,sans-serif;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  padding:2px 6px;
+  border-radius:4px;
+  background:rgba(185,28,28,.92);
+  border:1px solid #FCA5A5;
+  color:#FFFFFF;
+}
+#studioShell #studioInterviewPane .iv-tile.is-video-muted .iv-tile-media video,
+#studioShell #studioInterviewPane .iv-tile.is-video-muted .iv-tile-media img{
+  opacity:.12;
+  filter:grayscale(1);
+}
+
+/* Item 5: Big On-Box Slide Name Overlay (Panel-side ONLY — never recorded) */
+#studioShell #studioInterviewPane .iv-slide-box-name{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:10px 12px;
+  background:rgba(10,11,14,.56);
+  color:#FFFFFF;
+  font:700 17px/1.2 system-ui,-apple-system,sans-serif;
+  letter-spacing:-.01em;
+  text-shadow:0 2px 8px rgba(0,0,0,.92);
+  word-break:break-word;
+  overflow-wrap:anywhere;
+  pointer-events:none;
+}
+#studioShell #studioInterviewPane .iv-slide-box-name span{
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+/* Responsive Breakpoints (1280x800, 1440x900, 1512x982, 1920x1080, narrow windows) */
+@media (max-width:1320px){
+  #studioShell #studioInterviewPane .iv-workspace{
+    grid-template-columns:minmax(0,1fr) 264px;
+    gap:12px;
+    padding:12px 14px;
+  }
+  #studioShell #studioInterviewPane .iv-quick-btn{
+    height:46px;
+    font-size:12.5px;
+    padding:0 10px;
+    gap:7px;
+  }
+}
+@media (max-height:820px){
+  #studioShell #studioInterviewPane .iv-banner{height:48px}
+  #studioShell #studioInterviewPane .iv-workspace{padding:10px 14px;gap:10px}
+  #studioShell #studioInterviewPane .iv-center{gap:9px}
+  #studioShell #studioInterviewPane .iv-quick-btn{height:44px}
+  #studioShell #studioInterviewPane .iv-cuts-panel{padding:8px 12px 9px}
+  #studioShell #studioInterviewPane .iv-cut-strip{height:28px}
+}
+@media (max-width:980px){
+  #studioShell #studioInterviewPane{overflow-y:auto}
+  #studioShell #studioInterviewPane .iv-workspace{
+    grid-template-columns:1fr;
+    overflow:visible;
+  }
+  #studioShell #studioInterviewPane .iv-program-card{min-height:320px}
+  #studioShell #studioInterviewPane .iv-sources-col{max-height:420px}
+}
 </style></head>
 <body>
 
@@ -3583,6 +4814,7 @@
 
   <nav class="studio-rail" aria-label="Studio navigation" onclick="this.dataset.initialTab=event.target.closest('[data-studio-nav]')?.dataset.studioNav || ''">
     <button class="studio-nav-btn active" data-studio-nav="overview" type="button">Studio Overview</button>
+    <button class="studio-nav-btn" data-studio-nav="interview" type="button">Interview Panel</button>
     <button class="studio-nav-btn" data-studio-nav="multicam" type="button">Multi-Cam Editor</button>
     <button class="studio-nav-btn" data-studio-nav="prompter" type="button">Teleprompter Stage</button>
     <button class="studio-nav-btn" data-studio-nav="takes" type="button">Takes Library</button>
@@ -3736,6 +4968,127 @@
   </main>
 
   <!-- ==================== MULTI-CAM SWITCHER & EDITOR PANE ==================== -->
+  <main class="studio-main" id="studioInterviewPane" style="display:none;" aria-label="Interview Panel">
+    <header class="iv-banner">
+      <div class="iv-banner-left">
+        <h1 class="iv-banner-title">Interview Panel</h1>
+        <span class="iv-take-pill" id="ivTakePill" title="Active take tag">T001</span>
+        <output hidden id="ivSaveStatus" role="status"></output>
+      </div>
+      <div class="iv-banner-right">
+        <div class="iv-rec-readout" id="ivRecReadout" aria-live="polite">
+          <span class="iv-rec-dot" aria-hidden="true"></span>
+          <span class="studio-pill" id="ivRecPill">STANDBY</span>
+          <span class="iv-rec-sep" aria-hidden="true"></span>
+          <span id="ivRecTimer">00:00:00</span>
+        </div>
+        <button class="studio-btn rec" id="ivRecBtn" type="button">● Record Interview</button>
+        <button class="studio-btn ghost" id="ivOpenEditorBtn" type="button" title="Open Multi-Cam Editor">Multi-Cam</button>
+      </div>
+    </header>
+
+    <div class="iv-workspace">
+      <div class="iv-center">
+        <section class="iv-program-card" aria-label="Interview Program View">
+          <div class="iv-program-head">
+            <div class="iv-program-head-left">
+              <span class="iv-pgm-sq" aria-hidden="true"></span>
+              <span class="iv-pgm-word">PROGRAM</span>
+              <span class="iv-pgm-sep" aria-hidden="true">|</span>
+              <span id="ivProgramTitle">Host</span>
+            </div>
+            <div class="iv-program-head-right">
+              <span id="ivProgramMeta">1080p &nbsp; 30 fps &nbsp; RAW</span>
+              <button type="button" class="iv-icon-btn" id="ivFullscreenBtn" title="Toggle Fullscreen Program" aria-label="Toggle Fullscreen Program">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="iv-program-stage" id="ivProgramStage">
+            <div class="iv-canvas-frame">
+              <canvas id="ivProgramCanvas" width="1920" height="1080"></canvas>
+            </div>
+            <div class="iv-pgm-hud">
+              <span class="iv-pgm-tag" id="ivPgmBadge">PGM · STANDBY</span>
+              <span class="iv-pgm-tag rec" id="ivPgmRecBadge" hidden>● REC 00:00:00</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="iv-switch-wrap">
+          <div class="iv-quick-bar" id="ivQuickBar" role="group" aria-label="Live cut controls"></div>
+          <div class="iv-extra-slides" id="ivExtraSlides" aria-label="Additional slides"></div>
+          <div class="iv-gfx-bar" aria-label="Two-Box frame, lower thirds and locator">
+            <div class="iv-gfx-group">
+              <span class="iv-gfx-lbl">Two-Box Frame</span>
+              <div class="iv-seg-group" id="ivOverlayGroup" role="radiogroup" aria-label="Two-Box graphic overlay">
+                <button type="button" class="iv-seg-btn active" data-iv-overlay="off" aria-checked="true">Off</button>
+                <button type="button" class="iv-seg-btn" data-iv-overlay="bold" aria-checked="false">Bold Frame</button>
+                <button type="button" class="iv-seg-btn" data-iv-overlay="elegant" aria-checked="false">Elegant Inset</button>
+              </div>
+            </div>
+            <div class="iv-locator" role="group" aria-label="Location straps">
+              <input type="text" class="iv-lt-input" id="ivHostLocation" placeholder="Host location" autocomplete="off" aria-label="Host location">
+              <input type="text" class="iv-lt-input" id="ivGuestLocation" placeholder="Guest location" autocomplete="off" aria-label="Guest location">
+              <label class="iv-lt-check"><input type="checkbox" id="ivLocationToggle"> Show Locator</label>
+            </div>
+            <div class="iv-lt-pair">
+              <div class="iv-lt-role" role="group" aria-label="Host lower third">
+                <span class="iv-gfx-lbl">Host</span>
+                <input type="text" class="iv-lt-input" id="ivLtHostName" maxlength="48" placeholder="Name" autocomplete="off" aria-label="Host name for lower third">
+                <input type="text" class="iv-lt-input" id="ivLtHostTitle" maxlength="64" placeholder="Title" autocomplete="off" aria-label="Host title for lower third">
+                <label class="iv-lt-check"><input type="checkbox" id="ivLtHostToggle" aria-label="Show host lower third"> Show</label>
+              </div>
+              <div class="iv-lt-role" role="group" aria-label="Guest lower third">
+                <span class="iv-gfx-lbl">Guest</span>
+                <input type="text" class="iv-lt-input" id="ivLtName" maxlength="48" placeholder="Name" autocomplete="off" aria-label="Guest name for lower third">
+                <input type="text" class="iv-lt-input" id="ivLtTitle" maxlength="64" placeholder="Title" autocomplete="off" aria-label="Guest title for lower third">
+                <label class="iv-lt-check"><input type="checkbox" id="ivLtToggle" aria-label="Show guest lower third"> Show</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section class="iv-cuts-panel" aria-label="Switched Cuts Timeline">
+          <div class="iv-cuts-head">
+            <span class="iv-cut-label">Switched cuts</span>
+            <span id="ivCutCount">Standby</span>
+          </div>
+          <div class="iv-cut-ruler" id="ivCutRuler" aria-hidden="true"></div>
+          <div class="iv-cut-strip" id="ivCutStrip"><span class="iv-cut-empty">Live switches during recording appear here and sync to Multi-Cam &amp; Premiere XML.</span></div>
+        </section>
+      </div>
+
+      <aside class="iv-sources-col" aria-label="Interview Sources">
+        <div class="iv-sources-head">
+          <div class="iv-sources-title">Sources <span id="ivSourceCount">0 live</span></div>
+          <div class="iv-sources-actions">
+            <button type="button" id="ivSwapRolesBtn" title="Swap Host and Guest assignments" aria-label="Swap Host and Guest">⇄</button>
+            <button type="button" class="studio-btn" id="ivInvite">+ Invite guest</button>
+          </div>
+        </div>
+        <div class="iv-guest-strip">
+          <input hidden readonly id="ivLink" aria-label="Private guest link">
+          <small id="ivRemoteState" role="status"></small>
+          <audio id="ivRemoteAudio" autoplay></audio>
+          <script src="/guest-link.js"></script>
+        </div>
+        <div class="iv-sources-row" id="ivSourcesRow"></div>
+        <div class="iv-sources-foot">
+          <input type="file" id="ivImageInput" accept="image/png,image/jpeg,image/webp" multiple hidden>
+          <button type="button" class="studio-btn" id="ivAddImageBtn" title="Add PNG or JPG slides as live full-frame sources">+ Add image</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Preserved hidden compatibility hooks for existing DOM IDs -->
+    <div class="iv-compat-hooks" aria-hidden="true">
+      <button type="button" id="ivLayoutSingleBtn" data-iv-layout="single" tabindex="-1">Single</button>
+      <button type="button" id="ivLayoutTwoBoxBtn" data-iv-layout="twobox" tabindex="-1">Two-Box</button>
+      <span id="ivAssignSummary"></span>
+    </div>
+  </main>
+
   <main class="studio-main" id="studioMulticamPane" style="display:none;" aria-label="Multi-Cam Switcher and Editor"><aside id="csPane" hidden aria-label="Colour Studio" role="dialog">
   <header>
     <b tabindex="0" title="Drag to move · Double-click to fill the workspace" aria-label="Colour Studio. Drag or use arrow keys to move. Home restores the full workspace."><i></i> Colour Studio</b>
@@ -3813,10 +5166,8 @@
       <label style="font-size:11px; font-weight:700; color:#9fb3a6; text-transform:uppercase;">Take Group
         <select id="mcTakeGroupSel" class="mc-select" style="margin-left:6px; min-width:170px;"></select>
       </label>
-      <button class="studio-btn ghost" id="mcRefreshTakesBtn" type="button" title="Rescan ./Recordings/takes/ and ./Recordings/multicam/ on disk">↻ Refresh Disk</button>
-      <button class="studio-btn" id="mcNewProjectBtn" type="button" title="Start a fresh project in place without reloading or disconnecting cameras">+ New Project</button>
       <button class="studio-btn ghost" id="mcAddAngleBtn" type="button" title="Add another angle monitor slot (supports up to 9 angles, keys 1–9)">+ Add Angle</button>
-      <button class="studio-btn" id="mcAutoSyncBtn" type="button" title="Re-run 520→3400Hz head & tail chirp sync + speech loudness analysis">⚡ Auto-Sync &amp; Normalize</button>
+                        <button class="studio-btn" id="mcAutoSyncBtn" type="button" title="Re-run 520→3400Hz head & tail chirp sync + speech loudness analysis">⚡ Auto-Sync &amp; Normalize</button>
 
       <label style="font-size:11px; font-weight:700; color:#9fb3a6; text-transform:uppercase; margin-left:6px;">Master Audio
         <select id="mcMasterAudioSel" class="mc-select" style="margin-left:5px;">
@@ -3841,6 +5192,7 @@
           <option value="fill">Fill 16:9 (Center Crop)</option>
         </select>
       </label>
+      <label style="font-size:11px; color:#9fb3a6; font-weight:600; margin-left:8px;" title="Show Premiere-style safe margins on the Program Monitor"><input type="checkbox" id="mcSafeMarginsToggle"> Safe Margins</label>
 
       <span class="studio-badge" id="mcSyncSummaryBadge" style="margin-left:auto;">Select a take to load</span>
       <button class="studio-btn ghost" id="mcResetLayoutBtn" type="button" title="Reset Multi-Cam panel sizes and expand collapsed cards" style="padding:5px 9px; font-size:11px;">↺ Reset Layout</button>
@@ -3935,6 +5287,7 @@
         <div class="mc-collapsible-body" style="display:flex; flex-direction:column; gap:10px;">
         <div class="mc-program-canvas-wrap" id="mcProgramCanvasWrap">
           <span id="csBadge" hidden></span><canvas id="mcProgramCanvas" width="1920" height="1080"></canvas>
+          <div id="mcSafeMargins" hidden style="position:absolute; inset:0; pointer-events:none; z-index:4;"><div title="Action Safe (90%)" style="position:absolute; inset:5%; border:1px solid rgba(255,255,255,.55);"></div><div title="Title Safe (80%)" style="position:absolute; inset:10%; border:1px solid rgba(255,210,63,.7);"></div><div style="position:absolute; left:50%; top:0; bottom:0; border-left:1px dashed rgba(255,255,255,.22);"></div><div style="position:absolute; top:50%; left:0; right:0; border-top:1px dashed rgba(255,255,255,.22);"></div></div>
         </div>
         <div class="mc-h-resizer" id="mcProgramResizer" title="Drag up/down to resize Program Monitor height"></div>
         <div class="mc-transport">
@@ -6399,11 +7752,19 @@ queueMicrotask(async function sessionControls(){
  let pendingParent='',pendingHandle=null,lastExportId='';
  const locked=()=>!!(rec||saving||exporting||takeStarting||pendingFiles||['countdown','recording','stopping'].includes(camState)||window._activeUploadsCount||window._mcExportBusy);
  function path(text){dest.textContent=text;dest.title=text;line.textContent=text.split("/").slice(-2).join("/");line.title=text}
+ const panelStatus=id('ivSaveStatus');
+ let panelSaving=false;
+ function panelMessage(text,color='#ffcf75'){
+  panelStatus.hidden=!text;
+  panelStatus.style.color=color;
+  panelStatus.textContent=text;
+ }
  function setSidebarProgress(lbl,pct){
   if(!lbl){progWrap.hidden=true;progFill.style.width='0%';return;}
   const clamped=Math.max(0,Math.min(100,Number(pct)||0));
   progWrap.hidden=false;
   progLbl.textContent=lbl;
+  if(panelSaving)panelMessage(Math.round(clamped)+'% · '+lbl);
   progFill.style.width=clamped+'%';
   if(exporting)saveBtn.textContent=`Saving… ${Math.round(clamped)}%`;
  }
@@ -6501,7 +7862,7 @@ queueMicrotask(async function sessionControls(){
     for(const k of ['takes','multicam'])await dir.getDirectoryHandle(k);
     folder=dir;nameField.value='';showDestination();
    }
-  }catch(e){if(e.name!=='AbortError')notice(e.message||'Folder unavailable')}
+  }catch(e){if(e.name!=='AbortError')showLoudSaveError(e.message||'Folder unavailable')}
   finally{selecting=false;refresh()}
  }
  nameField.oninput=()=>{refresh();previewPending()};
@@ -6535,6 +7896,12 @@ queueMicrotask(async function sessionControls(){
   finally{selecting=false;refresh()}
  };
  saveBtn.onclick=async()=>{
+  if(exporting)return;
+  panelSaving=!!id('studioInterviewPane').offsetWidth;
+  const notice=text=>{
+   if(panelSaving)panelMessage(text,text.startsWith('✓')?'#83f6af':'#ff9c92');
+   showToast(text,6500);
+  };
   const name=nameField.value.trim();
   if(!validName(name))return notice('Enter a valid project name.');
   if(selecting||locked()||(!pendingParent&&!pendingHandle))return;
@@ -6575,6 +7942,7 @@ queueMicrotask(async function sessionControls(){
    else notice('Save Project failed: '+(e&&e.message?e.message:e));
    previewPending();
   }finally{
+   panelSaving=false;
    exporting=false;
    setSidebarProgress(null,0);
    saveBtn.textContent='Save Project';
@@ -6783,6 +8151,8 @@ let studioServerAvailable = false;
   function takeSummary(r){
     if(!r||r.status==='complete')return '';
     if(r.status==='damaged')return r.tag+' · DAMAGED · '+r.issue;
+    if(r.status==='unverified')return r.tag+' · UNVERIFIED · Recorded before playback checks';
+    if(r.status==='verifying')return r.tag+' · Checking playback…';
     if(r.recording)return r.tag+' · Recording in progress';
     return r.tag+' · '+(r.phase==='aborted'?'ABORTED':'PARTIAL')+' · '+r.angles.map(a=>a.kind+' '+a.status).join(', ');
   }
@@ -6899,6 +8269,7 @@ let studioServerAvailable = false;
     pinImports.set(key,{raw,done});
     try{await done}catch(error){pinImports.delete(key);throw error}
   }
+
   async function restoreDiskTakes(){
     const request=++inventoryRequest;
     try{
@@ -6911,7 +8282,7 @@ let studioServerAvailable = false;
       for(const f of [...data.files].reverse()){
         const existing=takes.find(t=>t.diskFileName===f.fileName);
         const record=diskRecords.find(r=>r.tag===f.tag);
-        const health={saved:f.status==='complete',status:f.status,saveFailed:['partial','recovered'].includes(f.status),summary:takeSummary(record)};
+        const health={saved:f.status==='complete'&&record?.status!=='damaged',status:f.status,saveFailed:['partial','recovered','damaged'].includes(f.status)||record?.status==='damaged',summary:takeSummary(record)};
         if(existing){Object.assign(existing,health);continue}
         takes.push({id:f.fileName,tag:f.tag,name:f.fileName,diskFileName:f.fileName,url:f.url,dlUrl:f.url+'?dl=1',
           kindLabel:({usbcam2:'UVC camera',macbook:'MacBook Camera',camera:'Tripod',screen:'Screen'})[f.kind]||f.kind,ms:0,ext:f.ext,res:f.res,...health,
@@ -6992,7 +8363,12 @@ let studioServerAvailable = false;
   let recHeartbeatStats = { active: false, sent: 0, ok: 0, fail: 0, retries: 0, lastOkAt: 0, lastErr: '' };
   window._recHeartbeatStats = () => ({ ...recHeartbeatStats, failStreak: recHeartbeatFailStreak, notified: serverRecordingNotified, sentActive: serverRecordingSentActive });
 
+  let diskFallback, diskChecking = false;
+  function pollRecordingDisk() {
+    if (camState === 'recording' && !diskChecking) refreshStudioDiskSpace(true);
+  }
   function clearRecordingHeartbeatTimers() {
+    clearInterval(diskFallback);
     if (recHeartbeatRetryTimer) { clearTimeout(recHeartbeatRetryTimer); recHeartbeatRetryTimer = null; }
     if (recHeartbeatWorker) { try { recHeartbeatWorker.terminate(); } catch (e) {} recHeartbeatWorker = null; }
     if (recHeartbeatWorkerUrl) { URL.revokeObjectURL(recHeartbeatWorkerUrl); recHeartbeatWorkerUrl = null; }
@@ -7019,6 +8395,7 @@ let studioServerAvailable = false;
       const blob = new Blob([`
         let retryId = null;
         const iv = setInterval(() => postMessage('tick'), ${Math.round(intervalMs)});
+        const diskIv = setInterval(() => postMessage('disk'), 2000);
         self.onmessage = ({ data }) => {
           if (data && data.cmd === 'retry') {
             if (retryId) clearTimeout(retryId);
@@ -7027,29 +8404,55 @@ let studioServerAvailable = false;
             if (retryId) { clearTimeout(retryId); retryId = null; }
           } else {
             clearInterval(iv);
+            clearInterval(diskIv);
             if (retryId) clearTimeout(retryId);
           }
         };
       `], { type: 'application/javascript' });
       recHeartbeatWorkerUrl = URL.createObjectURL(blob);
       recHeartbeatWorker = new Worker(recHeartbeatWorkerUrl);
-      recHeartbeatWorker.onmessage = (e) => onTick(e.data === 'retry');
+      recHeartbeatWorker.onmessage = e => e.data === 'disk' ? pollRecordingDisk() : onTick(e.data === 'retry');
     } catch (e) {
       recHeartbeatFallbackIv = setInterval(() => onTick(false), intervalMs);
+      diskFallback = setInterval(pollRecordingDisk, 2000);
     }
   }
 
   async function refreshStudioDiskSpace(force = false) {
     if (!studioServerAvailable) return null;
-    if (!force && (camState === 'recording' || camState === 'stopping')) return studioDiskInfo;
-    if (!force && Date.now() - studioDiskLastFetchAt < 25000) return studioDiskInfo;
+    const owner = camState === 'recording' ? activeSession : null;
+    if (diskChecking || (!force && Date.now() - studioDiskLastFetchAt < 25000)) return studioDiskInfo;
+    diskChecking = true;
     studioDiskLastFetchAt = Date.now();
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 3000);
+    const current = () => owner && owner === activeSession && camState === 'recording';
     try {
-      const r = await fetch('/api/disk-space', { cache: 'no-store' });
-      if (!r.ok) return studioDiskInfo;
-      const d = await r.json();
-      if (d && d.ok) studioDiskInfo = d;
-    } catch (e) {}
+      const r = await fetch('/api/disk-space', { cache: 'no-store', signal: abort.signal });
+      const d = r.ok && await r.json();
+      if (!d?.ok || !Number.isFinite(d.freeBytes)) throw Error('Disk information unavailable');
+      studioDiskInfo = d;
+      if (current()) {
+        const MiB = 1024 * 1024;
+        const writers = [recorder, screenRecorder, ...Array.from(extraScreens.values(), s=>s?.recorder),
+                         ...Array.from(extraCameras.values(), c=>c?.recorder)];
+        const backlog = (window._ivGuest?.queuedBytes||0) + writers.reduce((n,w)=>n+(w?._finishMeta?.liveUploader?.queuedBytes || 0),0);
+        // Reserve space for outstanding uploads, the stop chirp, encoder tails and final receipts.
+        const available = d.freeBytes - backlog;
+        const left = (d.freeBytes / (1024*MiB)).toFixed(2)+' GiB free';
+        if (available <= 512*MiB) {
+          showLoudSaveError('Low disk space ('+left+'). Stopping recording automatically to finish saving. Keep Studio open.');
+          stopRecordingTake();
+        } else if (available < 3072*MiB && !owner.spaceWarned) {
+          owner.spaceWarned = true;
+          showLoudSaveError('Low disk space ('+left+'). Recording will stop automatically to leave room for saving.');
+        }
+      }
+    } catch (e) {
+      if (current() && !owner.diskCheckWarned) {
+        owner.diskCheckWarned = true;
+        showLoudSaveError('Cannot check recording disk space. Check the drive now. Studio will retry.');
+      }
+    } finally { clearTimeout(timer); diskChecking = false; }
     return studioDiskInfo;
   }
 
@@ -7130,7 +8533,7 @@ let studioServerAvailable = false;
     } catch (e) { return null; }
   }
 
-  function playSyncChirp() {
+  function playSyncChirp(mix = null) {
     if (!state.syncBeep) return;
     try {
       const ctx = warmSyncChirpContext();
@@ -7150,6 +8553,7 @@ let studioServerAvailable = false;
           gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.082);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          if (mix && mix.context === ctx) gain.connect(mix);
           osc.start(t0);
           osc.stop(t0 + 0.090);
           osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (e) {} };
@@ -7198,7 +8602,16 @@ let studioServerAvailable = false;
   if (saveErrorDismissBtn && saveErrorBannerEl) {
     saveErrorDismissBtn.addEventListener('click', () => saveErrorBannerEl.classList.remove('show'));
   }
+  function clearTakeWarning(){
+    if(saveErrorBannerEl?.dataset.integrity){
+      saveErrorBannerEl.classList.remove('show');
+      delete saveErrorBannerEl.dataset.integrity;
+      saveErrorBannerText.textContent='';
+    }
+    if(toastEl.textContent.includes('DAMAGED'))toastEl.classList.remove('show');
+  }
   function showLoudSaveError(msg) {
+    if(saveErrorBannerEl)saveErrorBannerEl.dataset.integrity=String(msg).includes('DAMAGED')?'yes':'';
     console.error('[Architect Save Error]', msg);
     if (saveErrorBannerEl && saveErrorBannerText) {
       saveErrorBannerText.textContent = '⚠ ' + msg;
@@ -7208,7 +8621,7 @@ let studioServerAvailable = false;
   }
 
   window.addEventListener('beforeunload', (e) => {
-    if(camState==='recording'||camState==='stopping'||window._trRecordingActive||window._activeUploadsCount>0||retryingAngles.size>0){
+    if(window._ivGuest?.pending||camState==='recording'||camState==='stopping'||window._trRecordingActive||window._activeUploadsCount>0||retryingAngles.size>0){
       e.preventDefault();
       e.returnValue = '';
     }
@@ -7276,7 +8689,7 @@ let studioServerAvailable = false;
         const take=result.take;
         if(!take)return;
         const complete=take.integrity?.status==='complete';
-        phoneRecoveryNotice((complete?'✓ Saved ':'Partial recording · ')+take.fileName+' on Mac');
+        phoneRecoveryNotice((complete?'✓ Saved ':take.integrity?.status==='damaged'?'DAMAGED · ':'Partial recording · ')+take.fileName+' on Mac');
         document.getElementById('trUploadPct').textContent=complete?'100%':'Check';
         document.getElementById('trUploadFill').style.width=complete?'100%':'0%';
         const link=document.getElementById('trLocalSaveBtn');
@@ -7329,11 +8742,31 @@ let studioServerAvailable = false;
 
   const activeUploadGroups=new Set();
   let retainedUploadBytes=0;
+  // Keep the first fragments separate. MP4 can emit only ftyp and moov
+  // before the first video samples. Preserve the normal upload cadence later.
+  function startSafetyRecorder(rec,interval){
+    const deliver=rec.ondataavailable, start=performance.now();
+    let parts=[],timer;
+    const flush=()=>{
+      clearTimeout(timer);timer=0;
+      if(!parts.length)return;
+      const data=new Blob(parts,{type:parts[0].type});parts=[];deliver({data});
+    };
+    rec.ondataavailable=e=>{
+      if(!e.data?.size)return;
+      if(performance.now()-start<1000||rec.state!=='recording'){flush();deliver(e);return}
+      parts.push(e.data);
+      if(!timer)timer=setTimeout(flush,interval);
+    };
+    rec.addEventListener('stop',flush,{once:true,capture:true});
+    rec._flushSafety=flush;
+    rec.start(50);
+  }
   function createLiveChunkUploader(meta) {
     const recId=meta.recId||('rec_'+Date.now()+'_'+Math.random().toString(36).slice(2));
     const kind=meta.kind||'camera', prefix=recId+':'+kind+':', endKey=prefix+'end';
     const params={recId,takeId:recId,kind,takeNum:meta.takeNum,res:meta.res,ext:meta.ext,
-      role:meta.role||'host',room:meta.role==='cam'?meta.room:''};
+      audio:Number(meta.audio)||0,role:meta.role||'host',room:meta.role==='cam'?meta.room:''};
     const query=values=>new URLSearchParams({...params,...values,...(params.room?{token:meta.token}:{})});
     const lock=typeof takeLocks==='undefined' ? null : takeLocks.get(params.role+':'+recId);
     const headers=lock ? ownerHeaders() : {};
@@ -7375,8 +8808,7 @@ let studioServerAvailable = false;
       if(retryTimer||done||!end)return;
       retryTimer=setTimeout(()=>{
         retryTimer=0;
-        if(end)finish();
-        else if(pendingQueue.length)pump().catch(schedule);
+        finish();
       },6000);
     }
     function finish(){
@@ -7388,9 +8820,10 @@ let studioServerAvailable = false;
           await pump();
           if(!end.count)throw Error('Recorder produced no data');
           const data=await studioRequest('/api/stream-finalize?'+query({ms:end.ms,finalCount:end.count,
-            finalBytes:end.bytes,partial:end.partial?1:0}),{method:'POST',headers});
+            finalBytes:end.bytes,partial:end.partial?1:0}),{method:'POST',headers},31*60*1000);
           if(!data.ok||data.take?.takeId!==recId||data.take.kind!==kind||!data.take.integrity)throw Error('Invalid save receipt');
           done={ok:true,take:data.take,integrity:data.take.integrity};
+          if(done.integrity.status==='damaged')showLoudSaveError('DAMAGED · '+done.take.fileName+' · '+done.integrity.reason+' · Preserve the original.');
           await remember('delete',endKey);
           await remember('delete',prefix+'meta');
           activeUploadGroups.delete(prefix);
@@ -7453,6 +8886,7 @@ let studioServerAvailable = false;
         await outbox('put',endKey,recovered);
         return api.finalize(0,true,recovered);
       },
+      get queuedBytes(){return queued},
       push(blob){
         if(!blob?.size||done)return;
         const seq=count++;
@@ -7500,7 +8934,7 @@ let studioServerAvailable = false;
           lock?.writers.add(kind);
           if(!restored)await remember('put',endKey,end);
         }
-        try{return await bounded(finish(),12500)}
+      try{return await bounded(finish(),31*60*1000+15000)}
         catch(e){warning=true;return {ok:false,retrying:true,error:'Still transferring queued footage'}}
       }
     };
@@ -7843,7 +9277,8 @@ let studioServerAvailable = false;
         applyPairingQrPayload(data);
         connectHostSse();
       } catch (e) {
-        showToast('Could not start phone pairing. '+e.message,6500);
+        document.getElementById('pairQrBox').textContent='Could not start phone pairing. '+e.message;
+        showToast('Could not start phone pairing. '+e.message,10000);
       }
     } else {
       // Re-scan active interfaces & hot-reload TLS cert in case Wi-Fi / Internet Sharing changed
@@ -8000,7 +9435,7 @@ let studioServerAvailable = false;
           const fmtFlag = (v) => v === false ? 'Off' : (v === true ? 'On' : 'Unknown');
           const audioNote = as ? ` [Audio EC:${fmtFlag(as.echoCancellation)} NS:${fmtFlag(as.noiseSuppression)} AGC:${fmtFlag(as.autoGainControl)}]` : '';
           if(take.saved)showToast('✓ '+info.fileName+' received & saved'+audioNote);
-          else showLoudSaveError(info.fileName+' partial. Check footage.');
+          else showLoudSaveError(info.fileName+' · '+(info.integrity?.status==='damaged'?'DAMAGED · '+info.integrity.reason:'Partial. Check footage.'));
           restoreDiskTakes();
           if (info.tag && typeof window._mcNotifyTakeSaved === 'function') {
             window._mcNotifyTakeSaved(info.tag);
@@ -8756,10 +10191,21 @@ let studioServerAvailable = false;
     if(takeStarting||camState==='recording'||camState==='stopping'||pendingFiles)return;
     takeStarting=true;updateLocalInputs();
     activeSession=null;
-    try{await startSourceRecorders()}
+    const ivSlots=[];
+    try{await startSourceRecorders(ivSlots)}
     catch(e){
       const failed=activeSession;
+      failed?.remoteGuest?.stop(true);
       clearTimeout(syncBeepTimer);clearInterval(recTimer);
+      for(const slot of ivSlots){
+        const rec=slot.recorder;
+        if(rec?.state==='recording'){
+          rec._incomplete=true;
+          try{rec.stop()}catch{}
+        }else if(rec?._finishMeta && !rec._settled)failed?.lock?.finish(slot.id);
+        slot.cleanup?.();
+      }
+      window._ivActiveRecorders=[];
       if(failed?.lock){
         for(const rec of [recorder,screenRecorder,...[...extraCameras.values(),...extraScreens.values()].map(x=>x.recorder)]){
           if(rec?._finishMeta && rec.state==='inactive' && !rec._settled)
@@ -8805,25 +10251,40 @@ let studioServerAvailable = false;
       onLocalTakeFinished(kind, kindLabel, chunksArr, recRef, resTag, takeNum, takeTag, liveUploader);
     };
   }
-  async function startSourceRecorders() {
+  async function startSourceRecorders(armedIvExtras) {
     const useRemoteCam = remoteTripod.armed;
     const useLocalCam = !!camStream;
     const useScreen = screenArmed && !!screenCompositeStream;
     const armedExtras = getArmedExtraScreens();
     const armedExtraCams = getArmedExtraCameras();
+    if(window._ivGuest?.pending)throw Error('Wait for guest verification before recording again.');
+    armedIvExtras.push(...(window._studioInterview?.prepareRecordingStreams?.() || []));
+    const composite = armedIvExtras.find(slot => slot.id === 'twobox');
+    // Arm only once the new source nodes have processed audio on a running clock.
+    if (composite) await composite.waitForAudio();
 
-    if (!useRemoteCam && !useLocalCam && !useScreen && !armedExtras.length && !armedExtraCams.length) {
+    if (!useRemoteCam && !useLocalCam && !useScreen && !armedExtras.length && !armedExtraCams.length && !armedIvExtras.length) {
       closeCamera();
       return;
     }
 
     const armed=[...(useRemoteCam?['camera']:[]),...(useLocalCam?[useRemoteCam||layoutMode==='desktop'?'macbook':'camera']:[]),
-      ...(useScreen?['screen']:[]),...[...armedExtras,...armedExtraCams].map(x=>x.id)];
+      ...(useScreen?['screen']:[]),...[...armedExtras,...armedExtraCams,...armedIvExtras].map(x=>x.id)];
+
+    const guest=window._ivGuest?.stream?window._ivGuest:null;
+    if(guest){
+      if(!studioServerAvailable||armed.filter(k=>!['screen','macbook','camera'].includes(k)).length>=6){
+        throw Error('Guest requires desktop Studio and a free extra angle.');
+      }
+      armed.push('guest');
+    }
     const takeAlloc=await allocateTakeNumber(armed,useRemoteCam);
     const session=activeSession=takeAlloc;
     session.lock=await holdTake(session,'host');
+    if(guest){session.remoteGuest=guest;await guest.start(session)}
     const curTakeNum = takeAlloc.takeNum;
     const curTakeTag = takeAlloc.tag;
+      clearTakeWarning();
     window._mcPendingAutoLoadTag = curTakeTag;
     // Engage macOS sleep guard (caffeinate) & immediately pause background ffmpeg proxy generation!
     notifyServerRecordingState(true);
@@ -8845,6 +10306,7 @@ let studioServerAvailable = false;
       const isHD1080 = !is4K && (Math.min(actualW, actualH) >= 900 || Math.max(actualW, actualH) >= 1900);
       const mime = pickVideoMime(is4K);
       const recOpts = {
+        videoKeyFrameIntervalDuration: 50,
         videoBitsPerSecond: is4K ? 12000000 : (isHD1080 ? 6000000 : 3200000),
         audioBitsPerSecond: 128000
       };
@@ -8869,6 +10331,7 @@ let studioServerAvailable = false;
         kind: localKind,
         res: negotiatedTag,
         ext: localExt,
+        audio:recRef.stream.getAudioTracks().length?1:0,
         room: remoteTripod.room || '',
         role: 'host',
         token: remoteTripod.hostToken || ''
@@ -8883,8 +10346,7 @@ let studioServerAvailable = false;
         showLoudSaveError(`Camera recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
       };
       attachRecorderFinishGuard(recRef, localKind, localLabel, localChunks, negotiatedTag, capturedTakeNum, capturedTag, localLiveUploader);
-      // 2.5s timeslice streams chunks to disk continuously during recording (RAM stays flat; take survives crash/refresh!)
-      recRef.start(2500);
+      startSafetyRecorder(recRef,2500);
       session.pinClock ||= {source:localKind,start:performance.now()};
     }
 
@@ -8898,6 +10360,7 @@ let studioServerAvailable = false;
       const sResTag = sIs4K ? '4K' : `${sH}p`;
       const sMime = pickVideoMime(sIs4K);
       const sOpts = {
+        videoKeyFrameIntervalDuration: 50,
         videoBitsPerSecond: sIs4K ? 16000000 : 10000000,
         audioBitsPerSecond: 128000
       };
@@ -8920,6 +10383,7 @@ let studioServerAvailable = false;
         kind: 'screen',
         res: sResTag,
         ext: scrExt,
+        audio:scrRef.stream.getAudioTracks().length?1:0,
         room: remoteTripod.room || '',
         role: 'host',
         token: remoteTripod.hostToken || ''
@@ -8934,8 +10398,7 @@ let studioServerAvailable = false;
         showLoudSaveError(`Screen recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
       };
       attachRecorderFinishGuard(scrRef, 'screen', 'Screen', scrChunks, sResTag, capturedTakeNum, capturedTag, scrLiveUploader);
-      // 2.5s timeslice streams screen chunks directly to disk during recording
-      scrRef.start(2500);
+      startSafetyRecorder(scrRef,2500);
       session.pinClock ||= {source:'screen',start:performance.now()};
     }
 
@@ -8949,6 +10412,7 @@ let studioServerAvailable = false;
       const sResTag = sIs4K ? '4K' : `${sH}p`;
       const sMime = pickVideoMime(sIs4K);
       const sOpts = {
+        videoKeyFrameIntervalDuration: 50,
         videoBitsPerSecond: sIs4K ? 16000000 : 10000000,
         audioBitsPerSecond: 128000
       };
@@ -8971,6 +10435,7 @@ let studioServerAvailable = false;
         kind: slot.id,
         res: sResTag,
         ext: xExt,
+        audio:xRef.stream.getAudioTracks().length?1:0,
         room: remoteTripod.room || '',
         role: 'host',
         token: remoteTripod.hostToken || ''
@@ -8985,7 +10450,7 @@ let studioServerAvailable = false;
         showLoudSaveError(`${slot.label} recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
       };
       attachRecorderFinishGuard(xRef, slot.id, slot.label, xChunks, sResTag, capturedTakeNum, capturedTag, xLiveUploader);
-      xRef.start(2500);
+      startSafetyRecorder(xRef,2500);
       session.pinClock ||= {source:slot.id,start:performance.now()};
     }
 
@@ -9000,6 +10465,7 @@ let studioServerAvailable = false;
       const cIsHD1080 = !cIs4K && (Math.min(cW, cH) >= 900 || Math.max(cW, cH) >= 1900);
       const cMime = pickVideoMime(cIs4K);
       const cOpts = {
+        videoKeyFrameIntervalDuration: 50,
         videoBitsPerSecond: cIs4K ? 12000000 : (cIsHD1080 ? 6000000 : 3500000),
         audioBitsPerSecond: 128000
       };
@@ -9022,6 +10488,7 @@ let studioServerAvailable = false;
         kind: slot.id,
         res: cResTag,
         ext: cExt,
+        audio:cRef.stream.getAudioTracks().length?1:0,
         room: remoteTripod.room || '',
         role: 'host',
         token: remoteTripod.hostToken || ''
@@ -9036,22 +10503,74 @@ let studioServerAvailable = false;
         showLoudSaveError(`${slot.label} recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
       };
       attachRecorderFinishGuard(cRef, slot.id, slot.label, cChunks, cResTag, capturedTakeNum, capturedTag, cLiveUploader);
-      cRef.start(2500);
+      startSafetyRecorder(cRef,2500);
       session.pinClock ||= {source:slot.id,start:performance.now()};
     }
 
-    if(useRemoteCam)syncBeepTimer=setTimeout(()=>{if(!session.ended)playSyncChirp()},120);
+    // 6) Start Interview Panel extra streams (loaded image slides + Two-Box composite) through the exact same pipeline
+    window._ivActiveRecorders = [];
+    for (const ivSlot of armedIvExtras) {
+      const ivMime = pickVideoMime(false);
+      const ivOpts = {
+        videoKeyFrameIntervalDuration: 50,
+        videoBitsPerSecond: ivSlot.isSlide ? 1200000 : 6000000,
+        audioBitsPerSecond: 128000
+      };
+      if (ivMime) ivOpts.mimeType = ivMime;
+      const ivChunks = [];
+      let ivRec;
+      try { ivRec = new MediaRecorder(ivSlot.stream, ivOpts); }
+      catch (e) {
+        try { ivRec = new MediaRecorder(ivSlot.stream, ivMime ? { mimeType: ivMime } : undefined); }
+        catch (e2) { ivRec = new MediaRecorder(ivSlot.stream); }
+      }
+      ivSlot.recorder = ivRec;
+      window._ivActiveRecorders.push(ivSlot);
+      const ivExt = ((ivRec.mimeType || ivMime || '').includes('mp4')) ? 'mp4' : 'webm';
+      const ivLiveUploader = studioServerAvailable ? createLiveChunkUploader({
+        recId: session.takeId,
+        takeNum: curTakeNum,
+        kind: ivSlot.id,
+        res: ivSlot.resTag || '1080p',
+        ext: ivExt,
+        audio: ivRec.stream.getAudioTracks().length ? 1 : 0,
+        room: remoteTripod.room || '',
+        role: 'host',
+        token: remoteTripod.hostToken || ''
+      }) : null;
+      ivRec.ondataavailable = (e) => {
+        if (e.data && e.data.size) {
+          if (ivLiveUploader) ivLiveUploader.push(e.data, ivChunks);
+          else ivChunks.push(e.data);
+        }
+      };
+      ivRec.onerror = (ev) => {
+        showLoudSaveError(`${ivSlot.label} recorder error: ${(ev && ev.error && ev.error.message) || 'encoding failed'}`);
+      };
+      attachRecorderFinishGuard(ivRec, ivSlot.id, ivSlot.label, ivChunks, ivSlot.resTag || '1080p', curTakeNum, curTakeTag, ivLiveUploader);
+      startSafetyRecorder(ivRec, 2500);
+      session.pinClock ||= { source: ivSlot.id, start: performance.now() };
+    }
+
+    // The guest and composite are real recording sources even with just one local camera.
+    // Schedule once, after all local recorders start, independent of disk receipt latency.
+    if (useRemoteCam || composite || guest || Number(useLocalCam)+Number(useScreen)+armedExtras.length+armedExtraCams.length>=2) {
+      syncBeepTimer=setTimeout(()=>{
+        if(activeSession===session && !session.ended && !session.failed && !session.stopped)
+          playSyncChirp(composite?.cueDestination);
+      },120);
+    }
     await persistPhase(session,'recording');
     if(session.failed)throw Error(session.failed);
     if(session.stopped)throw Error('Phone stopped during startup.');
-    if (!useRemoteCam && ((useLocalCam ? 1 : 0) + (useScreen ? 1 : 0) + armedExtras.length + armedExtraCams.length >= 2)) {
-      setTimeout(() => playSyncChirp(), 120);
-    }
-
     camState = 'recording';
     bodyEl.classList.add('recording');
     if (window._studioLowLoad) window._studioLowLoad.applyAllPreviews();
     recStart = Date.now();
+    if (window._studioInterview && typeof window._studioInterview.onRecordingStart === 'function') {
+      window._studioInterview.onRecordingStart(session, recStart);
+    }
+    pollRecordingDisk();
     let lastSecStr = '0:00';
     setRecButtonState('recording', lastSecStr);
     hdrRecTime.textContent = lastSecStr;
@@ -9079,13 +10598,14 @@ let studioServerAvailable = false;
     clearTimeout(stopTailTimer);
     camState = 'stopping';
     pause();
-    playSyncChirp();
+    playSyncChirp(window._ivActiveRecorders?.find(s=>s.id==='twobox')?.cueDestination);
     const finalizeStop = () => {
       const activeRecs = [
         recorder,
         screenRecorder,
         ...Array.from(extraScreens.values()).map(s => s && s.recorder),
-        ...Array.from(extraCameras.values()).map(s => s && s.recorder)
+        ...Array.from(extraCameras.values()).map(s => s && s.recorder),
+        ...((window._ivActiveRecorders || []).map(s => s && s.recorder))
       ].filter(r => r && r.state === 'recording');
 
       pendingFiles = activeRecs.length;
@@ -9134,6 +10654,17 @@ let studioServerAvailable = false;
         }
       }
 
+      activeSession?.remoteGuest?.stop();
+      window._studioFlushEdit?.();
+      if (window._studioInterview && typeof window._studioInterview.onRecordingStop === 'function') {
+        window._studioInterview.onRecordingStop(activeSession, lastTakeMs);
+      }
+      if (Array.isArray(window._ivActiveRecorders)) {
+        for (const s of window._ivActiveRecorders) {
+          try { if (typeof s.cleanup === 'function') s.cleanup(); } catch (e) {}
+        }
+        window._ivActiveRecorders = [];
+      }
       endSession(activeSession,'stopped');
       remoteTripod.recording = false;
       bodyEl.classList.remove('recording');
@@ -9213,6 +10744,7 @@ let studioServerAvailable = false;
     // 1) If chunks were streamed live to disk during recording, flush & finalize immediately!
     let fullFallbackChunks = chunksArr;
     if (liveUploader) {
+      recInstance?._flushSafety?.();
       const fin=await liveUploader.finalize(takeMs,!!(recInstance?._watchdogRescued||recInstance?._incomplete));
       if(fin?.retrying){showLoudSaveError(fileName+' incomplete. '+fin.error+'. Keep Studio open for retry.');return}
       if (fin && fin.ok && fin.take) {
@@ -9220,9 +10752,9 @@ let studioServerAvailable = false;
         const integ = fin.integrity || savedInfo.integrity || null;
         const isWatchdogRescued = !!(recInstance && recInstance._watchdogRescued);
         const isByteMismatch = !!(integ && integ.byteMismatch);
-        const isPartial = !!(integ && (integ.status === 'partial' || integ.missingChunks > 0 || isByteMismatch));
+        const isPartial = integ?.status!=='complete'||integ?.missingChunks>0||isByteMismatch;
         const hasIntegrityIssue = isPartial || isWatchdogRescued;
-        const issueReason = isWatchdogRescued
+        const issueReason = integ?.status==='damaged'?'DAMAGED · '+integ.reason:isWatchdogRescued
           ? 'Rescued by 15s stop watchdog — final buffer may be truncated'
           : (isByteMismatch
             ? `Byte count mismatch (${integ.totalBytes}/${integ.expectedBytes} B on disk)`
@@ -9330,7 +10862,8 @@ let studioServerAvailable = false;
     });
     if (upRes && upRes.ok && upRes.take) {
       const savedInfo = upRes.take;
-      take.saved = true;
+        if(savedInfo.integrity?.status!=='complete'){take.saveFailed=true;showLoudSaveError('Check '+fileName+' · '+(savedInfo.integrity?.reason||'Playback not verified'));return}
+        take.saved = true;
       take.diskFileName = savedInfo.fileName;
       take.url = savedInfo.url;
       take.dlUrl = savedInfo.url + '?dl=1';
@@ -9525,7 +11058,7 @@ let studioServerAvailable = false;
     if (modal === takeModal) {
       takeVideo.pause();
       if (camStream && camState !== 'off') {
-        camEl.play().catch(() => {});
+        if(!['recording','stopping'].includes(camState)) camEl.play().catch(() => {});
       }
     }
   }
@@ -10950,11 +12483,13 @@ let studioServerAvailable = false;
         const onMute = () => {
           if (!trRecording || trStallWarned) return;
           trStallWarned = true;
+          if(trRecorder)trRecorder._incomplete=true;
           showToast('Camera video feed interrupted (track muted).', 4500);
           sendCamSignal('cam_rec_warning', { message: 'iPhone video track muted mid-take' });
         };
         const onEnded = () => {
           if (!trRecording) return;
+          if(trRecorder)trRecorder._incomplete=true;
           showToast('Camera video track ended unexpectedly.', 4500);
           sendCamSignal('cam_rec_error', { message: 'iPhone video track ended mid-take' });
           stopTripodRecording(true);
@@ -10971,6 +12506,7 @@ let studioServerAvailable = false;
         if (!trRecording || trStallWarned) return;
         const now = Date.now();
         if (typeof trVideo.requestVideoFrameCallback === 'function' && now - trLastFrameAt > 2500) {
+          if(trRecorder)trRecorder._incomplete=true;
           trStallWarned = true;
           showToast('Warning: iPhone video frames stalled — check lens/thermal state.', 5000);
           sendCamSignal('cam_rec_warning', { message: 'iPhone video frames stalled mid-take' });
@@ -10981,6 +12517,7 @@ let studioServerAvailable = false;
         if (now - trRecStart > 5500) {
           const recentTotal = trRecentBytes.reduce((sum, entry) => sum + entry.bytes, 0);
           if (recentTotal < 90000) {
+            if(trRecorder)trRecorder._incomplete=true;
             trStallWarned = true;
             showToast('Warning: iPhone video bitrate dropped (possible video stall).', 5000);
             sendCamSignal('cam_rec_warning', { message: 'iPhone video encoder bitrate stalled (audio-only trickle)' });
@@ -10996,6 +12533,7 @@ let studioServerAvailable = false;
       const is1080 = trResTag === '1080p';
       const mime = pickVideoMime(is4K);
       const opts = {
+        videoKeyFrameIntervalDuration: 50,
         videoBitsPerSecond: is4K ? 14000000 : (is1080 ? 6000000 : 3200000),
         audioBitsPerSecond: 128000
       };
@@ -11021,6 +12559,7 @@ let studioServerAvailable = false;
         kind: 'camera',
         res: capturedResTag,
         ext: trExt,
+        audio:recRef.stream.getAudioTracks().length?1:0,
         room: pairRoom,
         role: 'cam',
         token: pairToken
@@ -11054,8 +12593,7 @@ let studioServerAvailable = false;
         onTripodRecordingComplete(localChunks,recRef,capturedTakeNum,capturedResTag,trLiveUploader);
       };
       try {
-        // 1s timeslice flushes moof fragments continuously to Safari AND streams them to Mac disk
-        recRef.start(1000);
+      startSafetyRecorder(recRef,1000);
         pinClock=performance.now();pinCounts={};pinLast='';pinFeedback();
       } catch (startErr) {
         const errMsg = (startErr && startErr.message) || 'Could not start recording';
@@ -11129,7 +12667,7 @@ let studioServerAvailable = false;
       trRetryUploadBtn.style.display='none';
       const complete=fin.integrity?.status==='complete';
       trUploadStatus.textContent=complete?'✓ Saved '+fin.take.fileName+' on Mac (./Recordings/takes/)':
-        'Partial recording on Mac. Save a copy on your phone.';
+        fin.integrity?.status==='damaged'?'DAMAGED · '+fin.integrity.reason:'Partial recording on Mac. Save a copy on your phone.';
       trUploadPct.textContent=complete?'100%':'Check';
       trUploadFill.style.width=complete?'100%':'0%';
     }
@@ -11166,6 +12704,7 @@ let studioServerAvailable = false;
 
     async function onTripodRecordingComplete(chunksArr, recInstance, takeNum, resTag, liveUploader = null) {
       const usedRec = recInstance || trRecorder;
+      recInstance?._flushSafety?.();
       const lock=takeLocks.get('cam:'+liveUploader.recId);
       if(lock)lock.ended=true;
       const usedChunks = chunksArr || trChunks;
@@ -11532,7 +13071,7 @@ let studioServerAvailable = false;
           }
         }
         if (camEl && camEl.srcObject) {
-          const macPaused = isRec && !!cardStates.get('macbook') && !htmlEl.classList.contains('prompter-focus');
+          const macPaused = isRec;
           if (macPaused) {
             if (!camEl.paused) { try { camEl.pause(); } catch (e) {} }
           } else if (camEl.paused) {
@@ -12220,17 +13759,23 @@ let studioServerAvailable = false;
 
     requestAnimationFrame(() => initStudioLayout(false));
 
+    const interviewPane = document.getElementById('studioInterviewPane');
     const switchStudioTab = (tabName) => {
       const isMc = tabName === 'multicam';
+      const isIv = tabName === 'interview';
       window._mcEditorActive = isMc;
-      if (overviewPane) overviewPane.style.display = isMc ? 'none' : '';
+      window._ivPanelActive = isIv;
+      if (overviewPane) overviewPane.style.display = (!isMc && !isIv) ? '' : 'none';
+      if (interviewPane) interviewPane.style.display = isIv ? 'flex' : 'none';
       if (multicamPane) multicamPane.style.display = isMc ? '' : 'none';
-      studioShell.querySelectorAll('[data-studio-nav="overview"], [data-studio-nav="multicam"]').forEach((b) => {
+      studioShell.querySelectorAll('[data-studio-nav="overview"], [data-studio-nav="interview"], [data-studio-nav="multicam"]').forEach((b) => {
         b.classList.toggle('active', b.getAttribute('data-studio-nav') === tabName);
       });
-      if (!isMc && !studioLayoutReady) requestAnimationFrame(() => initStudioLayout(false));
+      if (!isMc && !isIv && !studioLayoutReady) requestAnimationFrame(() => initStudioLayout(false));
       if (isMc && typeof window._mcOnEnter === 'function') window._mcOnEnter();
       if (!isMc && typeof window._mcOnLeave === 'function') window._mcOnLeave();
+      if (isIv && window._studioInterview && typeof window._studioInterview.onEnter === 'function') window._studioInterview.onEnter();
+      if (!isIv && window._studioInterview && typeof window._studioInterview.onLeave === 'function') window._studioInterview.onLeave();
     };
     window._studioSwitchTab = switchStudioTab;
 
@@ -12269,7 +13814,7 @@ let studioServerAvailable = false;
     studioShell.querySelectorAll('[data-studio-nav]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nav = btn.getAttribute('data-studio-nav');
-        if (nav === 'overview' || nav === 'multicam') { closeAllModals(); switchStudioTab(nav); return; }
+        if (nav === 'overview' || nav === 'interview' || nav === 'multicam') { closeAllModals(); switchStudioTab(nav); return; }
         if (nav === 'prompter') { closeAllModals(); togglePrompterFocus(true); return; }
         if (nav === 'pair') { closeAllModals(); if (!angleLocked()) openTripodPairingModal(); return; }
         if (nav === 'takes') { closeAllModals(); if (takesBtn) takesBtn.click(); return; }
@@ -12551,7 +14096,6 @@ let studioServerAvailable = false;
     const SAMPLES_PER_FRAME = SR / FPS; // 1600 exact
 
     const takeGroupSel = document.getElementById('mcTakeGroupSel');
-    const refreshTakesBtn = document.getElementById('mcRefreshTakesBtn');
     const autoSyncBtn = document.getElementById('mcAutoSyncBtn');
     const masterAudioSel = document.getElementById('mcMasterAudioSel');
     const normToggle = document.getElementById('mcNormToggle');
@@ -12695,6 +14239,7 @@ let studioServerAvailable = false;
             if (!canEdit() || !ang || !ang.file) return;
             ang.nudgeMs += parseFloat(msStr) || 0;
             const resume=mc.playing;
+            persistEdit();
             if(resume) stopPlayback();
             updateAngleSyncLabels();
             seekToProgramFrame(mc.curFrame);
@@ -12820,7 +14365,7 @@ let studioServerAvailable = false;
                         liveCutToggle,conformCfrToggle,mcProxy.boxEl]) {
         if(el) el.inert=busy||mc.exportBusy;
       }
-      for (const el of [takeGroupSel,refreshTakesBtn,autoSyncBtn]) if(el) el.inert=mc.exportBusy;
+      for (const el of [takeGroupSel,autoSyncBtn]) if(el) el.inert=mc.exportBusy;
       for (const el of [exportXmlBtn,exportMp4Btn]) if(el) el.disabled=!canEdit();
     }
 
@@ -12934,7 +14479,8 @@ let studioServerAvailable = false;
       for (const c of mc.cuts) {
         const s = clamp(Math.round(c.startFrame), 0, tot);
         const e = clamp(Math.round(c.endFrame), 0, tot);
-        const ang = avail.includes(c.angle) ? c.angle : fallbackAng;
+        if(!avail.includes(c.angle))throw Error('Missing angle '+c.angle+'. Edit preserved.');
+        const ang=c.angle;
         if (e <= cursor) continue;
         const start = clean.length === 0 ? 0 : cursor;
         if (start < e) {
@@ -15099,9 +16645,10 @@ onmessage = ({ data }) => {
       return files;
     }
     function cutKey(){
-      return 'directCuts1:'+JSON.stringify(sourceNames());
+      return 'directCuts1:'+JSON.stringify(sourceNames())+(openedPackage?':'+(openedPackage.project.manifest.packageId||openedPackage.project.folder):'');
     }
     function savedEditEntry() {
+      if(openedPackage)return {key:cutKey(),raw:storeGet(cutKey())};
       const files=sourceNames();
       for(; files.length<=MAX_MC_ANGLES; files.push(null)) {
         const key='directCuts1:'+JSON.stringify(files);
@@ -15118,10 +16665,87 @@ onmessage = ({ data }) => {
       try { return { ok: true, value: JSON.parse(raw) }; }
       catch (e) { return { ok: false, value: null, error: e }; }
     }
-    function persistEdit(){
-      if(!canEdit()||!mc.tag||!loadedAngleIndices().length||!mc.cuts.length||mc.skipPersistUntilUserEdit)return;
-      storeSet(cutKey(),JSON.stringify({version:2,tag:mc.tag,trimIn:mc.trimInRefSec,
-        trimOut:mc.trimOutRefSec,cuts:mc.cuts}));
+    // Serialize snapshots in edit order. Capture plain data before switching takes.
+    let diskQueue=Promise.resolve(),recoveryState=null,revisionClock=0;
+    const unsavedEdits=new Map();
+    window.addEventListener('beforeunload',e=>{
+      if(unsavedEdits.size){e.preventDefault();e.returnValue=''}
+    });
+    function snapshotEdit(){
+      return {tag:mc.tag,trimIn:mc.trimInRefSec,trimOut:mc.trimOutRefSec,cuts:mc.cuts.map(c=>({...c})),
+        masterAudioAngle:mc.masterAudioAngle,framingMode:framingSel?.value,normalize:normToggle?.checked,
+        gain:manualGainIn?.value,nudges:sourceNames().map((_,i)=>mc.angles[i+1]?.nudgeMs||0)};
+    }
+    function persistEdit(force=false){
+      if(!canEdit()||!mc.tag||!loadedAngleIndices().length||!mc.cuts.length||mc.skipPersistUntilUserEdit||!recoveryState)return diskQueue;
+      const state=recoveryState,edit=snapshotEdit(),key=cutKey(),signature=JSON.stringify(edit);
+      if(!force&&state.last===signature)return diskQueue;
+      state.last=signature;
+      const updated=revisionClock=Math.max(Date.now(),revisionClock+1);
+      const record={version:1,automatic:true,revision:crypto.randomUUID(),updated,tag:mc.tag,
+        takeId:mc.markerTakeId||'',packageId:state.packageId,files:sourceNames(),
+        sizes:sourceNames().map((name,i)=>name?mc.angles[i+1].file.sizeBytes:null),
+        original:state.original,edit};
+      const raw=JSON.stringify({...edit,version:2,updated,revision:record.revision,takeId:record.takeId,packageId:record.packageId});
+      let browserOK=false;
+      try{localStorage.setItem(key,raw);browserOK=localStorage.getItem(key)===raw}catch{}
+      if(!browserOK)showLoudSaveError(mc.tag+' · Browser storage full or unavailable. Writing edit recovery to disk now.');
+      unsavedEdits.set(state,record);
+      diskQueue=diskQueue.then(async()=>{
+        try{
+          if(!studioServerAvailable)throw Error('Studio recording server unavailable');
+          await studioRequest('/api/multicam/edit-recovery',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({record,projectId:state.projectId,previous:state.revision})},15000);
+          state.revision=record.revision;
+          if(state.project)state.project.recovery=record;
+          if(unsavedEdits.get(state)===record)unsavedEdits.delete(state);
+          if(!browserOK)showLoudSaveError(record.tag+' · Browser storage unavailable. Edit recovery saved on disk.');
+        }catch(e){
+          state.last='';
+          showLoudSaveError(record.tag+' · Edit recovery failed. '+e.message+' Keep Studio open and save a separate project.');
+          if(!browserOK)triggerBrowserDownload(new Blob([JSON.stringify(record)],{type:'application/json'}),record.tag+'_edit_recovery.json');
+        }
+      });
+      return diskQueue;
+    }
+    window._studioFlushEdit=()=>persistEdit(true);
+    function applySnapshot(edit){
+      mc.trimInRefSec=edit.trimIn;mc.trimOutRefSec=edit.trimOut;
+      mc.totalFrames=Math.round((edit.trimOut-edit.trimIn)*FPS);mc.cuts=edit.cuts.map(c=>({...c}));
+      if(loadedAngleIndices().includes(edit.masterAudioAngle)&&mc.angles[edit.masterAudioAngle].audioBuf){
+        mc.masterAudioAngle=edit.masterAudioAngle;
+        if(masterAudioSel)masterAudioSel.value=String(mc.masterAudioAngle);
+      }
+      if(Array.isArray(edit.nudges))for(const i of loadedAngleIndices()){
+        const value=edit.nudges[i-1];
+        if(Number.isFinite(value))mc.angles[i].nudgeMs=value;
+      }
+      if(framingSel&&edit.framingMode)framingSel.value=edit.framingMode;
+      if(normToggle&&typeof edit.normalize==='boolean')normToggle.checked=edit.normalize;
+      if(manualGainIn&&edit.gain!=null)manualGainIn.value=edit.gain;
+    }
+    function restoreSnapshot(raw,recovery,project){
+      const parsed=safeParseJson(raw),d=parsed.value;
+      const matches=!!recovery&&recovery.version===1&&recovery.tag===mc.tag&&
+        (!recovery.takeId||recovery.takeId===mc.markerTakeId)&&
+        (!recovery.packageId||recovery.packageId===project?.manifest?.packageId)&&
+        JSON.stringify(recovery.files)===JSON.stringify(sourceNames())&&
+        loadedAngleIndices().every(i=>recovery.sizes?.[i-1]===mc.angles[i].file.sizeBytes);
+      const state=recoveryState={revision:recovery?.revision||'',projectId:project?.projectId,
+        packageId:project?.manifest?.packageId,project,original:snapshotEdit(),last:''};
+      if(recovery?.automatic){
+        if(!matches||!validEdit(recovery.edit)||!validEdit(recovery.original))
+          throw Error('Cannot safely match the edit recovery for '+mc.tag+'. Preserved the saved edit.');
+        if(Number.isSafeInteger(recovery.updated))revisionClock=Math.max(revisionClock,recovery.updated);
+        state.original=recovery.original;
+        if(d?.updated>recovery.updated&&validEdit(d)&&(!d.takeId||d.takeId===mc.markerTakeId)&&d.packageId===state.packageId){
+          applySnapshot(d);
+        }else{
+          applySnapshot(recovery.edit);mc.recovered=true;
+        }
+      }else if(project&&d?.packageId&&d.packageId===state.packageId&&validEdit(d)){
+        applySnapshot(d);
+      }
     }
     function validEdit(d) {
       const refDur = getRefAngleState()?.vidDur ?? 0;
@@ -15135,17 +16759,39 @@ onmessage = ({ data }) => {
         c.startFrame===(i ? d.cuts[i-1].endFrame : 0) && c.endFrame>c.startFrame && loaded.includes(c.angle));
     }
 
-    // Optional, local recovery sidecar. Apply once to the exact legacy edit or
-    // a fresh profile only. A newer save, different media or different clock wins.
-    async function readRecovery(signal) {
-      if (!/^T[0-9]+$/.test(mc.tag) || !/^https?:$/.test(location.protocol)) return null;
-      try {
-        const tag=mc.tag;
-        const response=await fetch('/multicam/'+tag+'/'+tag+'_edit_recovery.json',
-          {signal,cache:'no-store'});
-        if(response.ok) return await response.json();
-      } catch(e) { signal.throwIfAborted(); }
-      return null;
+    async function readRecovery(signal){
+      await diskQueue;
+      if(openedPackage)return openedPackage.project.recovery||null;
+      if(!/^T[0-9]+$/.test(mc.tag)||!studioServerAvailable)return null;
+      const tag=mc.tag;
+      const response=await fetch('/multicam/'+tag+'/'+tag+'_edit_recovery.json',{signal,cache:'no-store'});
+      if(response.status===404)return null;
+      if(!response.ok)throw Error('Cannot read edit recovery for '+tag);
+      return await response.json();
+    }
+    // Older Interview takes can have a live switch log but no editor snapshot.
+    async function restoreInterviewLog(signal,loaded){
+      if(!/^T[0-9]+$/.test(mc.tag)||!studioServerAvailable)return;
+      const tag=mc.tag;
+      const response=await fetch('/multicam/'+tag+'/'+tag+'_interview_cuts.json',{signal,cache:'no-store'});
+      if(response.status===404)return;
+      if(!response.ok)throw Error('Cannot read Interview cuts for '+tag);
+      const log=await response.json();
+      signal.throwIfAborted();
+      if(log.tag!==tag||log.version!==1||!Array.isArray(log.cuts)||!log.cuts.length)throw Error('Invalid Interview log for '+tag);
+      const end=Math.min(Math.round(log.totalMs*FPS/1000),Math.round(getRefAngleState().vidDur*FPS));
+      const cuts=[];
+      for(const c of log.cuts){
+        const matches=loaded.filter(i=>mc.angles[i].file.kind===c.kind);
+        if(matches.length!==1)throw Error('Cannot identify Interview source '+c.kind+' for '+tag);
+        const first=cuts.at(-1)?.endFrame||0;
+        const last=Math.min(end,Math.round(c.endMs*FPS/1000));
+        if(last<=first)continue;
+        cuts.push({startFrame:first,endFrame:last,angle:matches[0]});
+      }
+      const edit={tag,trimIn:0,trimOut:end/FPS,cuts};
+      if(!validEdit(edit))throw Error('Cannot safely restore Interview cuts for '+tag);
+      applySnapshot(edit);mc.recovered=true;
     }
     function restoreEdit(raw,recovery,sourceKey){
       mc.invalidEditNotice='';
@@ -15153,6 +16799,7 @@ onmessage = ({ data }) => {
       const parsed=safeParseJson(raw);
       const d=parsed.ok ? parsed.value : null;
       let edit=d;
+      if(d?.takeId&&d.takeId!==mc.markerTakeId)throw Error('Browser edit belongs to another take. Edit preserved.');
       if(parsed.ok && recovery && recovery.version===1 && recovery.tag===mc.tag && !d?.version &&
          JSON.stringify(recovery.files)===JSON.stringify(sourceNames()) &&
          loadedAngleIndices().every(i=>recovery.sizes?.[i-1]===mc.angles[i].file.sizeBytes) &&
@@ -15182,8 +16829,7 @@ onmessage = ({ data }) => {
         return;
       }
       if(!edit) return;
-      mc.trimInRefSec=edit.trimIn;mc.trimOutRefSec=edit.trimOut;
-      mc.totalFrames=Math.round((edit.trimOut-edit.trimIn)*FPS);mc.cuts=edit.cuts;
+      applySnapshot(edit);
     }
 
     function showTrimRange() {
@@ -16151,10 +17797,7 @@ onmessage = ({ data }) => {
       }
 
       const owner=ownerId();
-      const saved=savedEdit();
-      const parsedSaved=safeParseJson(saved);
-      const recoveryPromise=(!saved || (parsedSaved.ok && !parsedSaved.value?.version))
-        ? readRecovery(signal).catch(()=>null) : Promise.resolve(null);
+      const recoveryPromise=readRecovery(signal).catch(error=>({error}));
       // Hydrate proxy state first so preview <video>s NEVER leak full-res when Proxies is ON
       await ensureProxyStateHydrated();
       signal.throwIfAborted();
@@ -16276,7 +17919,6 @@ onmessage = ({ data }) => {
       ref.driftPpm = 0;
       ref.syncMode = ref.headFound ? (ref.tailFound ? 'Chirp H+T' : 'Chirp Head') : 'Ref Clock';
 
-      let anyDriftOrVfr = false;
       for (const i of loaded) {
         if (i === mc.refAngle) continue;
         const ang = mc.angles[i];
@@ -16314,13 +17956,7 @@ onmessage = ({ data }) => {
           ang.b = 1.0;
           ang.syncMode = sp.found ? 'Speech Sync' : 'Start Aligned';
         }
-        if (Math.abs(ang.driftPpm) > 200 || ang.file.kind === 'screen' || ang.file.ext === 'webm' || (ang.vfrHealth && ang.vfrHealth.hasSag)) {
-          anyDriftOrVfr = true;
-        }
       }
-      if (ref.vfrHealth && ref.vfrHealth.hasSag) anyDriftOrVfr = true;
-
-      if (conformCfrToggle) conformCfrToggle.checked = anyDriftOrVfr;
 
       // Compute automatic inward-snapped Program In/Out excluding head & tail sync sweeps!
       const autoInRef = ref.headFound ? (ref.headTime + 0.34) : 0;
@@ -16350,13 +17986,16 @@ onmessage = ({ data }) => {
       mc.curFrame = 0;
       mc.selectedCutIdx = 0;
       const recovery=await recoveryPromise;
+      if(recovery?.error){showLoudSaveError('Recovery unavailable. '+recovery.error.message);throw recovery.error}
       signal.throwIfAborted();
       const savedEntry=savedEditEntry();
       const raw=savedEntry.raw;
-      restoreEdit(raw,recovery,savedEntry.key);
+      if(!pkgRestore&&!recovery?.automatic)restoreEdit(raw,recovery?.baseline?null:recovery,savedEntry.key);
+      else {mc.invalidEditNotice='';mc.skipPersistUntilUserEdit=false}
       if (pkgRestore) {
         pendingPackageRestore = null;
         const man = pkgRestore.manifest || {};
+        if(man.footageWarning)showLoudSaveError(man.footageWarning+' · Check the original footage.');
         if (man.cfrIntermediatesBaked) {
           for (const i of loaded) {
             const a = mc.angles[i];
@@ -16379,7 +18018,7 @@ onmessage = ({ data }) => {
             .map(c => ({
               startFrame: clamp(Math.round(c.startFrame), 0, mc.totalFrames - 1),
               endFrame: clamp(Math.round(c.endFrame), 1, mc.totalFrames),
-              angle: loaded.includes(Number(c.angle)) ? Number(c.angle) : defaultAng
+              angle: requireAngle(loaded,c.angle)
             }))
             .filter(c => c.endFrame > c.startFrame);
           if (validCuts.length) mc.cuts = validCuts;
@@ -16394,6 +18033,10 @@ onmessage = ({ data }) => {
         }
         if (framingSel && man.framingMode) framingSel.value = man.framingMode;
       }
+      if(!pkgRestore&&raw===null&&(!recovery||recovery.baseline)&&
+         loaded.some(i=>/^(guest|twobox|slide\d+)$/.test(mc.angles[i].file.kind)))
+        await restoreInterviewLog(signal,loaded);
+      restoreSnapshot(raw,recovery,openedPackage?.project);
       if(audioReportBadge) audioReportBadge.textContent='Preparing master audio…';
       await rebuildNormalizedMasterAudio(signal);
       await cueColourFrames(signal);
@@ -16516,7 +18159,7 @@ onmessage = ({ data }) => {
             if (takeGroupSel) takeGroupSel.value = chosenTag;
             if (wantForced) {
               selectTakeGroup(wantForced);
-              if (window._mcPendingAutoLoadTag === wantForced && window._activeUploadsCount === 0) {
+              if (!openedPackage && mc.tag===wantForced && (mc.ready||mc.loading) && window._mcPendingAutoLoadTag === wantForced && window._activeUploadsCount === 0) {
                 window._mcPendingAutoLoadTag = '';
               }
             }
@@ -16525,11 +18168,24 @@ onmessage = ({ data }) => {
       } catch (e) {}
     }
 
-    function selectTakeGroup(tag) {
+    function selectTakeGroup(tag, manual=false) {
       if (!tag) { if (typeof window._studioUnloadTake === 'function') window._studioUnloadTake(); return; }
       if (openedPackage && tag === openedPackage.optionValue) return;
       const g = (mc.catalog.groups || []).find(x => x.tag === tag);
       if (!g || mc.exportBusy) return;
+      if(g.record?.status==='verifying'||(g.record?.phase==='stopped'&&
+        g.record.angles.some(a=>a.status==='missing'||a.status==='recovered')&&
+        g.record.angles.some(a=>a.status==='complete')&&window._mcPendingAutoLoadTag===g.tag&&
+        (pendingFiles||window._activeUploadsCount))){
+        showToast(g.tag+' · Waiting for the remaining cameras before opening the edit.');
+        return;
+      }
+      const absent=g.record?.angles?.filter(a=>a.fileName&&!g.clips.some(c=>c.fileName===a.fileName))||[];
+      if(absent.length){
+        showLoudSaveError('Missing media: '+absent.map(a=>a.fileName).join(', ')+'. Edit unchanged.');
+        if(takeGroupSel)takeGroupSel.value=openedPackage?.optionValue||mc.tag||'';
+        return;
+      }
       openedPackage = null;
       setBlankProject(false);
       if (g.record && g.record.recording) {
@@ -16538,6 +18194,9 @@ onmessage = ({ data }) => {
         return;
       }
       mc.ready=false;
+      clearTakeWarning();
+      if(g.record?.status==='damaged')showLoudSaveError(takeSummary(g.record)+' · Inspect the originals. Save Project remains available.');
+      if(manual)window._mcPendingAutoLoadTag='';
       mc.tag = g.tag;
       mc.markerTakeId=g.record?.takeId||'';
       mc.markerServer=true; // g came from the Studio takes endpoint
@@ -17721,6 +19380,11 @@ onmessage = ({ data }) => {
     window.addEventListener('focus',refreshPins);
     setInterval(()=>{if(!document.hidden&&mc.ready&&!mc.exportBusy&&!mc.playing&&camState!=='recording')refreshPins()},7000);
 
+    function damageNotice(){
+      if(openedPackage)return openedPackage.project.manifest.footageWarning;
+      const record=mc.catalog.groups?.find(g=>g.tag===mc.tag)?.record;
+      return record?.status==='damaged'?takeSummary(record):undefined;
+    }
     function buildSyncManifest(extra = {}) {
       const anglesSummary = {};
       for (const i of allAngleIndices()) {
@@ -17751,6 +19415,7 @@ onmessage = ({ data }) => {
       return {
         tag: mc.tag,
         exportedAt: new Date().toISOString(),
+        footageWarning: damageNotice(),
         programFps: FPS,
         programWidth: 1920,
         programHeight: 1080,
@@ -17780,15 +19445,31 @@ onmessage = ({ data }) => {
       return data;
     }
 
-    async function copyAngleToProjectServer(exportId, sourcePath, targetName, subDir = 'Video') {
+    async function copyAngleToProjectServer(exportId, sourcePath, targetName, subDir = 'Video', onProgress) {
       const qs = new URLSearchParams({ exportId });
       const res = await fetch('/api/session-export/copy-angle?' + qs.toString(), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
         body: JSON.stringify({ sourcePath, targetName, subDir })
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Copy failed (${res.status}) for ${targetName}`);
+      let data;
+      if (res.headers.get('content-type')?.includes('application/x-ndjson')) {
+        const reader = res.body.getReader(), decoder = new TextDecoder();
+        let pending = '';
+        for (;;) {
+          const {value,done} = await reader.read();
+          pending += decoder.decode(value,{stream:!done});
+          const lines = pending.split('\n');
+          pending = lines.pop();
+          for (const line of lines) {
+            const msg = JSON.parse(line);
+            if (msg.total) onProgress?.(msg.copied / msg.total);
+            else data = msg;
+          }
+          if (done) break;
+        }
+      } else data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok || !data.bytes) throw Error(data?.error || 'Incomplete copy of '+targetName);
       return data;
     }
 
@@ -17810,25 +19491,29 @@ onmessage = ({ data }) => {
     window._studioHasSavableTake = hasSavableTake;
 
     async function waitForLoadedTakeForSave(onProgress) {
-      if (mc.ready && loadedAngleIndices().length) return;
-      const pendingTag = !isBlankProject() ? (window._mcPendingAutoLoadTag || '') : '';
-      if (!pendingTag) {
-        throw new Error('Nothing to save yet — record a take or select one in Multi-Cam first.');
-      }
-      if (typeof onProgress === 'function') onProgress('Loading recorded take…', 3);
-      await refreshDiskCatalog(true, pendingTag);
-      const deadline = Date.now() + 25000;
-      while (Date.now() < deadline) {
-        if (mc.ready && loadedAngleIndices().length) return;
-        await new Promise(r => setTimeout(r, 150));
-      }
-      if (!mc.ready || !loadedAngleIndices().length) {
-        throw new Error('Nothing to save yet — record a take or select one in Multi-Cam first.');
+      const pendingTag = !isBlankProject() ? window._mcPendingAutoLoadTag : '';
+      if(window._mcEditorActive && mc.ready && loadedAngleIndices().length)return;
+      const matches = () => mc.ready && loadedAngleIndices().length &&
+        (!pendingTag || (!openedPackage && mc.tag===pendingTag));
+      if(matches())return;
+      if(!pendingTag)throw Error('Select a recorded take first.');
+      onProgress('Loading '+pendingTag+'…',3);
+      if(!mc.loading || mc.tag!==pendingTag)await refreshDiskCatalog(true,pendingTag);
+      const start=Date.now();
+      while(!matches()){
+        if(!mc.loading || mc.tag!==pendingTag || Date.now()-start>25000){
+          if(!openedPackage && (!mc.tag || mc.tag===pendingTag))window._mcPendingAutoLoadTag=pendingTag;
+          throw Error(pendingTag+' is not ready. '+(lastLoadError?.message || 'Check camera verification and retry Save Project.'));
+        }
+        onProgress('Preparing '+pendingTag+' · '+loadedAngleIndices().length+' angles ready · '+Math.floor((Date.now()-start)/1000)+'s',3);
+        await new Promise(r=>setTimeout(r,250));
       }
     }
 
     async function exportPremierePackage(opts = {}) {
+      if(window._ivGuest?.pending)throw Error('Guest recording still transferring or verifying. Wait before saving.');
       const isNamedSave = !!(opts && (opts.exportId || opts.dirHandle));
+      const doConform = !!conformCfrToggle?.checked;
       const reportProgress = (label, pct) => {
         setExportProgress(label, pct);
         if (typeof opts.onProgress === 'function') {
@@ -17838,6 +19523,7 @@ onmessage = ({ data }) => {
 
       if (isNamedSave) {
         await waitForLoadedTakeForSave(reportProgress);
+        if(damageNotice())showLoudSaveError(damageNotice()+' · Saving with warning. Inspect original footage.');
       } else {
         if (!canEdit()) return null;
       }
@@ -17853,6 +19539,7 @@ onmessage = ({ data }) => {
         return null;
       }
 
+      await persistEdit(true);
       stopPlayback();
       mc.exportBusy = true;
       window._mcExportBusy = true;
@@ -17871,6 +19558,18 @@ onmessage = ({ data }) => {
       };
 
       try {
+        if (isNamedSave && !doConform) {
+          const names = new Set();
+          for (const i of loaded) {
+            const f = mc.angles[i].file;
+            if (!(opts.exportId && f.diskPath || opts.dirHandle && f.url))
+              throw Error('Cannot package original Angle '+i+' ('+f.fileName+'). Restore the source before saving.');
+            const slug = String(f.kind || ('angle'+i)).replace(/[^A-Za-z0-9_-]+/g, '_').toLowerCase();
+            const name = slug + (f.fileName.match(/\.[a-z0-9]+$/i)?.[0] || '.mp4').toLowerCase();
+            if (names.has(name)) throw Error('Cannot save Angle '+i+' without overwriting another angle: '+name);
+            names.add(name);
+          }
+        }
         const markers = await exportPins();
         await rebuildNormalizedMasterAudio(takeLoad.signal);
         if (mc.exportCancel) throw Error('Cancelled');
@@ -17879,13 +19578,10 @@ onmessage = ({ data }) => {
         const wavBlob = await encodeNormalizedMasterWav16(takeLoad.signal);
         const wavSaved = await writeFile(wavName, wavBlob, isNamedSave ? 'Audio' : '');
 
-        const anyDrift = loaded.some(i => Math.abs((mc.angles[i]?.b ?? 1) - 1) > 1e-8);
-        const doConform = isNamedSave
-          ? (!!(conformCfrToggle && conformCfrToggle.checked) || anyDrift)
-          : !!(conformCfrToggle && conformCfrToggle.checked);
         const framingMode = framingSel ? framingSel.value : 'fit';
         const angleMediaMap = {};
         const packagedAngles = {};
+        const packageSizes={};
 
         for (let idxPos = 0; idxPos < loaded.length; idxPos++) {
           const angIdx = loaded[idxPos];
@@ -17898,8 +19594,6 @@ onmessage = ({ data }) => {
           let isCfrConformed = false;
           const kindSlug = String(ang.file.kind || ('angle' + angIdx)).replace(/[^A-Za-z0-9_-]+/g, '_');
 
-          if (!doConform && Math.abs((ang.b ?? 1) - 1) > 1e-8)
-            throw Error(fileName + ' needs drift correction. Enable CFR conform before exporting Premiere XML.');
 
           if (doConform) {
             try {
@@ -17913,6 +19607,7 @@ onmessage = ({ data }) => {
               });
               await requireMp4(cfrBlob, fileName);
               const savedCfr = await writeFile(cfrName, cfrBlob, isNamedSave ? 'Video' : '');
+              packageSizes[angIdx]=cfrBlob.size;
               diskPath = savedCfr.diskPath;
               fileName = savedCfr.fileName;
               w = 1920;
@@ -17931,14 +19626,19 @@ onmessage = ({ data }) => {
             const pctBase = 15 + Math.round((idxPos / loaded.length) * 72);
             reportProgress(`Packaging Angle ${angIdx} (${idxPos + 1}/${loaded.length})…`, pctBase);
             if (opts.exportId && ang.file.diskPath) {
-              const copied = await copyAngleToProjectServer(opts.exportId, ang.file.diskPath, targetName, 'Video');
+              const copied = await copyAngleToProjectServer(opts.exportId, ang.file.diskPath, targetName, 'Video',
+                fraction => reportProgress(`Packaging Angle ${angIdx} (${idxPos+1}/${loaded.length}) · ${Math.min(99,Math.floor(fraction*100))}%`,
+                  15 + Math.round(72 * (idxPos + fraction) / loaded.length)));
+              packageSizes[angIdx]=copied.bytes;
               diskPath = copied.diskPath;
               fileName = copied.fileName;
             } else if (opts.dirHandle && ang.file.url) {
-              const mediaRes = await fetch(ang.file.url);
+              const url = ang.file.url;
+              const mediaRes = await fetch(url.startsWith('blob:') ? url : originalUrlFor(url));
               if (!mediaRes.ok) throw Error('Could not read ' + ang.file.fileName);
               const mediaBlob = await mediaRes.blob();
               const written = await writeProjectFileToHandle(opts.dirHandle, targetName, mediaBlob, 'Video');
+              packageSizes[angIdx]=written.bytes;
               diskPath = written.diskPath;
               fileName = written.fileName;
             }
@@ -17984,7 +19684,26 @@ onmessage = ({ data }) => {
           normalizedWavPath: wavSaved.diskPath,
           packagedAngles: isNamedSave ? packagedAngles : undefined
         });
+        let packagedRecovery;
+        if(isNamedSave){
+          manifest.packageId=crypto.randomUUID();
+          const files=sourceNames().map((_,idx)=>packagedAngles[idx+1]?.fileName||null);
+          const sizes=files.map((f,idx)=>f?packageSizes[idx+1]:null);
+          const edit={...snapshotEdit(),tag:projectName};
+          if(doConform){edit.nudges=files.map(()=>0);edit.trimIn=0;edit.trimOut=mc.totalFrames/FPS}
+          packagedRecovery={version:1,automatic:true,tag:projectName,packageId:manifest.packageId,
+            revision:crypto.randomUUID(),updated:Date.now(),files,sizes,original:edit,edit};
+          await writeFile(safeStem+'_edit_recovery.json',JSON.stringify(packagedRecovery,null,2));
+        }
         await writeFile(manifestName, JSON.stringify(manifest, null, 2));
+        if(isNamedSave&&openedPackage&&openedPackage.project.folder===opts.destFolder){
+          const same=loaded.every(i=>mc.angles[i].file.fileName===packagedAngles[i].fileName&&
+            mc.angles[i].file.sizeBytes===packageSizes[i]);
+          if(same){
+            Object.assign(openedPackage.project,{manifest,recovery:packagedRecovery});
+            Object.assign(recoveryState,{revision:packagedRecovery.revision,packageId:manifest.packageId,original:packagedRecovery.edit});
+          }else showLoudSaveError('Project media changed during save. Reopen it before further edits.');
+        }
 
         reportProgress('Done', 100);
         if (!isNamedSave) {
@@ -18050,6 +19769,7 @@ onmessage = ({ data }) => {
       const csBadgeEl = document.getElementById('csBadge');
       if (csBadgeEl) { csBadgeEl.textContent = ''; csBadgeEl.hidden = true; }
       mc.ready = false; mc.loading = false; mc.mixing = false; mc.owner = ''; mc.recovered = false;
+      clearTakeWarning();
       mc.tag = ''; mc.markerTakeId = ''; mc.markerServer = false;
       mc.cuts = []; mc.selectedCutIdx = mc.curFrame = mc.totalFrames = 0;
       mc.trimInRefSec = mc.trimOutRefSec = 0;
@@ -18082,11 +19802,26 @@ onmessage = ({ data }) => {
       setEditorLocks();
       return true;
     };
+    function requireAngle(loaded,angle){
+      const index=Number(angle);
+      if(!loaded.includes(index))throw Error('Project stopped. Missing angle '+index+'. Edit preserved.');
+      return index;
+    }
     window._studioOpenProjectPackage = async (project) => {
       if (!project || !Array.isArray(project.clips) || !project.clips.length) {
         throw new Error('Project package contains no angle videos.');
       }
       if (mc.exportBusy) throw new Error('Finish the current export before opening a project.');
+      await diskQueue;
+      const mapped=project.manifest?.packagedAngles||project.manifest?.angles||{};
+      const required=new Set([...Object.keys(mapped),...(project.manifest?.cuts||[]).map(c=>String(c.angle))]);
+      for(const key of required){
+        const expected=mapped[key]?.fileName;
+        const clip=project.clips.find(c=>Number(c.angleIdx)===Number(key));
+        if(!clip||!expected||clip.fileName.toLowerCase()!==expected.toLowerCase()||
+          !(await fetch(clip.url,{method:'HEAD',cache:'no-store'})).ok)
+          throw Error('Project stopped. Missing Angle '+key+' · '+(expected||'unknown file')+'. Current edit unchanged.');
+      }
       setBlankProject(false);
       mc.loadedOnce = true;
       clearTimeout(mcSaveRefreshTimer);
@@ -18096,6 +19831,7 @@ onmessage = ({ data }) => {
       ensureAngleSlots(Math.max(mcAngleCount, Math.min(MAX_MC_ANGLES, maxSlot)));
       const pkgFiles = project.clips.map(c => ({
         fileName: c.fileName,
+        sizeBytes:c.sizeBytes,
         diskPath: c.diskPath,
         url: c.url,
         kind: c.kind || ('angle' + c.angleIdx),
@@ -18103,6 +19839,7 @@ onmessage = ({ data }) => {
       }));
       const optionValue = '__pkg__:' + project.projectId;
       const optionLabel = project.name + ' (' + pkgFiles.length + ' ' + (pkgFiles.length === 1 ? 'angle' : 'angles') + ' · Opened)';
+      clearTakeWarning();
       openedPackage = { project, files: pkgFiles, optionValue, optionLabel };
       const existingFiles = (mc.catalog && Array.isArray(mc.catalog.files))
         ? mc.catalog.files.filter(f => !pkgFiles.some(pf => pf.url === f.url))
@@ -18153,14 +19890,11 @@ onmessage = ({ data }) => {
         throw (lastLoadError || new Error('Could not load angle media from this project.'));
       }
     };
-    const newProjectMcBtn = document.getElementById('mcNewProjectBtn');
-    if (newProjectMcBtn) newProjectMcBtn.addEventListener('click', () => {
-      if (typeof window._studioStartNewProject === 'function') window._studioStartNewProject();
-    });
     async function handleExportDirectMp4() {
       if (!canEdit()) return;
       const loaded = loadedAngleIndices();
       if (!loaded.length) { showToast('Load a Multi-Cam take first.'); return; }
+      await persistEdit(true);
       stopPlayback();
       mc.exportBusy = true;
       mc.exportCancel = false;
@@ -18236,8 +19970,7 @@ onmessage = ({ data }) => {
     }
 
     /* ---------- 8. UI EVENTS & KEYBOARD SHORTCUTS ---------- */
-    if (takeGroupSel) takeGroupSel.addEventListener('change', () => selectTakeGroup(takeGroupSel.value));
-    if (refreshTakesBtn) refreshTakesBtn.addEventListener('click', () => refreshDiskCatalog(false));
+    if (takeGroupSel) takeGroupSel.addEventListener('change', () => selectTakeGroup(takeGroupSel.value,true));
     if (addAngleBtn) {
       addAngleBtn.addEventListener('click', () => {
         // First reveal any hidden extra slot before allocating a brand new one
@@ -18258,6 +19991,7 @@ onmessage = ({ data }) => {
       });
     }
     if (autoSyncBtn) autoSyncBtn.addEventListener('click', () => loadAndAnalyzeSelectedAngles());
+    if (document.getElementById('mcSafeMarginsToggle')) document.getElementById('mcSafeMarginsToggle').addEventListener('change', function(){ var el=document.getElementById('mcSafeMargins'); if(el) el.hidden=!this.checked; });
 
     for (const i of [1, 2, 3]) {
       wireAngleSlotEvents(i);
@@ -18269,6 +20003,7 @@ onmessage = ({ data }) => {
         const next = parseInt(masterAudioSel.value, 10);
         if (mc.angles[next] && mc.angles[next].file) {
           mc.masterAudioAngle = next;
+          persistEdit();
           const wasPlaying = mc.playing;
           if (wasPlaying) stopPlayback();
           remixEditor(wasPlaying);
@@ -18278,6 +20013,7 @@ onmessage = ({ data }) => {
     if (normToggle) {
       normToggle.addEventListener('change', () => {
         if(!canEdit()) return;
+        persistEdit();
         const wasPlaying = mc.playing;
         if (wasPlaying) stopPlayback();
         remixEditor(wasPlaying);
@@ -18286,13 +20022,14 @@ onmessage = ({ data }) => {
     if (manualGainIn) {
       manualGainIn.addEventListener('change', () => {
         if(!canEdit()) return;
+        persistEdit();
         const wasPlaying = mc.playing;
         if (wasPlaying) stopPlayback();
         remixEditor(wasPlaying);
       });
     }
     if (framingSel) {
-      framingSel.addEventListener('change', () => drawProgramFrame(mc.curFrame));
+      framingSel.addEventListener('change', () => {persistEdit();drawProgramFrame(mc.curFrame)});
     }
 
     if (playBtn) playBtn.addEventListener('click', () => mc.playing ? stopPlayback() : startPlayback());
@@ -18839,6 +20576,7 @@ function studioGold(api){
   const put=(el,html)=>el.insertAdjacentHTML("beforeend",html), label=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
   const paths={
     overview:'M3 10l9-7 9 7v11H3V10z M9 21V12h6v9',
+    interview:'M8 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1m3-5a4 4 0 0 1 4 4v1',
     multicam:'M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2z M16 10l6-4v12l-6-4',
     prompter:'M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2 M12 17v4m-5 0h10',
     pair:'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM12 3v3m0 3v4h4v4h-4v4m7-9h2v4m0 3v2h-5M3 12h5',
@@ -19055,28 +20793,7 @@ function studioGold(api){
     lamp.style.setProperty('--rest',value==null?'100%':Math.min(100,Math.max(0,-value*2.06))+'%');
     if(out)out.textContent=(value==null?'—':value<=-99?'−∞':value.toFixed(1))+' dB';
   };
-  let ac;const sources=[];
-  let metersSuspendedForRec = false;
-  function suspendMetersForRecording() {
-    if (metersSuspendedForRec) return;
-    metersSuspendedForRec = true;
-    for (let i = 0; i < sources.length; i++) {
-      try { sources[i]?.node?.disconnect(); } catch (e) {}
-      sources[i] = null;
-    }
-    if (ac && ac.state === 'running') {
-      ac.suspend().catch(() => {});
-    }
-    levels.forEach(el => {if(el!==phoneMeter)setMeter(el, null)});
-    if (output) setMeter(output, null);
-  }
-  function resumeMetersAfterRecording() {
-    if (!metersSuspendedForRec) return;
-    metersSuspendedForRec = false;
-    if (ac && ac.state === 'suspended') {
-      ac.resume().catch(() => {});
-    }
-  }
+  let ac;const sources=Object.create(null);
   function monitor(i,stream){
     const track=stream?.getAudioTracks().find(t=>t.readyState==='live');
     if(sources[i]?.track!==track){
@@ -19088,17 +20805,17 @@ function studioGold(api){
         an.fftSize=1024;node.connect(an);sources[i]={track,node,an,samples:new Float32Array(1024)};
       }catch(e){sources[i]={track,node:{disconnect(){}}}}
     }
-    const s=sources[i];if(!s?.an||ac.state!=='running')return null;
+    const s=sources[i];if(!s?.an||!track.enabled||track.muted||ac.state!=='running')return null;
     s.an.getFloatTimeDomainData(s.samples);return db(s.samples);
   }
-  shell.addEventListener('click',()=>{if(!api.recording()&&ac?.state==='suspended')ac.resume().catch(()=>{})});
-  const levels=all('.a-meter-row'),output=q('.a-output-meter');
+  shell.addEventListener('click',()=>{if(ac?.state==='suspended')ac.resume().catch(()=>{})});
+  const output=q('.a-output-meter');
   const phoneMeter=q('[data-card-id="tripod"] .a-meter-row');
   function paintPhoneMeter(){
     if(!phoneMeter)return;
     const level=api.phoneLevel();
     const fresh=level && Number.isFinite(level.db) && Date.now()-level.at<2000;
-    const silent=fresh && level.noSignal;
+    const silent=!fresh || level.noSignal || level.db<=-99;
     const out=q('output',phoneMeter);
     setMeter(phoneMeter,fresh && !silent ? level.db : null);
     if(silent)out.textContent='NO SIGNAL';
@@ -19109,19 +20826,31 @@ function studioGold(api){
     if (window._studioLowLoad) {
       window._studioLowLoad.applyAllPreviews();
     }
-    if (isRec) {
-      // Zero-overhead recording mode: suspend Web Audio AnalyserNodes & skip LED/Overview DOM repaints!
-      suspendMetersForRecording();
-      paintPhoneMeter(); // Reuse phone telemetry without local audio processing.
-      return;
-    }
-    resumeMetersAfterRecording();
     const streams=api.streams();
     paintPhoneMeter();
-    setMeter(q('[data-card-id="macbook"] .a-meter-row'),monitor(1,streams[1]));
-    const screenLevel=monitor(2,streams[2]);
-    setMeter(q('[data-card-id="screen"] .a-meter-row'),screenLevel);
-    setMeter(output,screenLevel);
+    const seen=new Set();
+    for(const card of all('.studio-card[data-card-kind="monitor"]')){
+      const id=card.dataset.cardId;
+      if(id==='tripod')continue;
+      seen.add(id);
+      let row=q('.a-meter-row',card);
+      if(!row){
+        const preview=q('.studio-cam-preview',card);
+        if(!preview)continue;
+        preview.insertAdjacentHTML('afterend','<div class="a-meter-row"><small>'+(id.startsWith('screen')?'AUX':'MIC')+'</small>'+led+'<output></output></div>');
+        row=preview.nextElementSibling;
+      }
+      const stream=id==='macbook'?streams[1]:id==='screen'?streams[2]:
+        extraCameras.get(id)?.stream||extraScreens.get(id)?.compositeStream;
+      const value=monitor(id,stream),silent=value==null||value<=-99;
+      setMeter(row,silent?null:value);
+      const out=q('output',row);
+      if(silent)out.textContent='NO SIGNAL';
+      out.style.color=silent?'#f87171':'';
+      if(id==='screen')setMeter(output,value);
+    }
+    for(const id of Object.keys(sources))if(!seen.has(id)){sources[id]?.node.disconnect();delete sources[id]}
+    if(isRec)return;
     
     const paired=$('studioPfTripod').textContent==='PASS',server=api.server(),chirp=$('studioSweepVal').textContent==='ON',capture=!!(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia);
     label('a-state','SYNC · '+(chirp?'CHIRP':'OFF'));label('a-spec',server?'[ FP108 · ONLINE ]':'[ LOCAL STUDIO ]');
@@ -19145,7 +20874,6 @@ function studioGold(api){
     for(const id of ['studioMacBadge','studioScreenBadge'])$(id).classList.toggle('a-idle',$(id).textContent==='Standby');
   }
   function showEditor(){
-    if (api.recording()) suspendMetersForRecording();
     const active=api.active(),n=active.length,angle=api.angle(),total=cols.querySelectorAll(".mc-angle-tile:not([style*='display: none'])").length;
     {
       const m=$('mcExportStatusMsg');
@@ -19282,6 +21010,1649 @@ function studioGold(api){
     initTripodUnitMode(pairParam, tokenParam);
     reopenSaves(pairParam,tokenParam);
   } else {
+  /* =========================================================
+     INTERVIEW PANEL — Live Switcher, Two-Box & Image Sources
+     ========================================================= */
+  (() => {
+    const pane = document.getElementById('studioInterviewPane');
+    if (!pane) return;
+    const sourcesRow = document.getElementById('ivSourcesRow');
+    const sourceCountEl = document.getElementById('ivSourceCount');
+    const canvas = document.getElementById('ivProgramCanvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    const recPill = document.getElementById('ivRecPill');
+    const recReadout = document.getElementById('ivRecReadout');
+    const recTimerEl = document.getElementById('ivRecTimer');
+    const takePillEl = document.getElementById('ivTakePill');
+    const recBtnEl = document.getElementById('ivRecBtn');
+    const openEditorBtn = document.getElementById('ivOpenEditorBtn');
+    const layoutSingleBtn = document.getElementById('ivLayoutSingleBtn');
+    const layoutTwoBoxBtn = document.getElementById('ivLayoutTwoBoxBtn');
+    const assignSummaryEl = document.getElementById('ivAssignSummary');
+    const programTitleEl = document.getElementById('ivProgramTitle');
+    const programStageEl = document.getElementById('ivProgramStage');
+    const fullscreenBtn = document.getElementById('ivFullscreenBtn');
+    const pgmBadge = document.getElementById('ivPgmBadge');
+    const pgmRecBadge = document.getElementById('ivPgmRecBadge');
+    const addImageBtn = document.getElementById('ivAddImageBtn');
+    const imageInput = document.getElementById('ivImageInput');
+    const swapRolesBtn = document.getElementById('ivSwapRolesBtn');
+    const quickBar = document.getElementById('ivQuickBar');
+    const extraSlidesBar = document.getElementById('ivExtraSlides');
+    const cutStrip = document.getElementById('ivCutStrip');
+    const cutRuler = document.getElementById('ivCutRuler');
+    const cutCountEl = document.getElementById('ivCutCount');
+    const overlayGroup = document.getElementById('ivOverlayGroup');
+    function lowerThird(prefix) {
+      return { name: document.getElementById(prefix+'Name'),
+        title: document.getElementById(prefix+'Title'),
+        toggle: document.getElementById(prefix+'Toggle'), from:0, since:0 };
+    }
+    const thirds = {host:lowerThird('ivLtHost'), guest:lowerThird('ivLt')};
+    const locator = {
+      host:document.getElementById('ivHostLocation'), guest:document.getElementById('ivGuestLocation'),
+      toggle:document.getElementById('ivLocationToggle'), from:0, since:0
+    };
+
+    // Item 2: Independent per-role audio & video mutes (Host and Guest)
+    const roleMute = {
+      host: { audio: false, video: false },
+      guest: { audio: false, video: false }
+    };
+    const activeMixGains = { host: null, guest: null };
+
+    // Item 3: Two-Box graphic overlay preset ('off' | 'bold' | 'elegant')
+    let overlayPreset = 'off';
+
+    function roleForSourceId(id) {
+      if (id === hostKind) return 'host';
+      if (id === guestKind) return 'guest';
+      return null;
+    }
+
+    function applyLiveTrackMutes() {
+      const list = getLiveSources();
+      for (const src of list) {
+        if (!src.isCamera) continue;
+        const role = roleForSourceId(src.id);
+        const aMuted = role ? roleMute[role].audio : false;
+        const vMuted = role ? roleMute[role].video : false;
+        const aStream = src.audioStream || src.stream;
+        if (aStream && aStream.getAudioTracks) {
+          for (const t of aStream.getAudioTracks()) {
+            if (t.readyState === 'live') t.enabled = !aMuted;
+          }
+        }
+        if (src.stream && src.stream.getVideoTracks) {
+          for (const t of src.stream.getVideoTracks()) {
+            if (t.readyState === 'live') t.enabled = !vMuted;
+          }
+        }
+        if (src.id === 'guest') {
+          const ra = document.getElementById('ivRemoteAudio');
+          if (ra) ra.muted = aMuted;
+        }
+      }
+      if (activeMixGains.host) {
+        try { activeMixGains.host.gain.value = roleMute.host.audio ? 0 : 1; } catch (e) {}
+      }
+      if (activeMixGains.guest) {
+        try { activeMixGains.guest.gain.value = roleMute.guest.audio ? 0 : 1; } catch (e) {}
+      }
+    }
+
+    function toggleRoleMute(role, channel) {
+      if (!roleMute[role]) return;
+      roleMute[role][channel] = !roleMute[role][channel];
+      applyLiveTrackMutes();
+      renderSources();
+    }
+
+
+    const ICON_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+    const ICON_TWOBOX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>';
+    const ICON_SLIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>';
+    const ICON_CAM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>';
+
+    function fmtHMS(ms) {
+      const s = Math.max(0, Math.floor((ms || 0) / 1000));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    }
+
+    let active = false;
+    let rafId = 0;
+    let layout = 'single'; // 'single' | 'twobox'
+    let programKind = 'macbook';
+    let hostKind = 'macbook';
+    let guestKind = 'camera';
+    if(window.interviewGuest)window._ivGuest=window.interviewGuest({
+      local:()=>camStream,busy:()=>takeStarting||['recording','stopping','countdown'].includes(camState),
+      warn:showLoudSaveError,refresh:()=>restoreDiskTakes(),uploader:createLiveChunkUploader,
+      stop:()=>{if(camState==='recording')stopRecordingTake()},
+      connected:()=>{if(hostKind!=='guest')guestKind='guest';syncControls()}
+    });
+    let nextSlideNum = 1;
+    const slides = []; // { id: 'slide1', num, label, fileName, url, img }
+    const tileEls = new Map(); // id -> { el, vidEl, imgEl, emptyEl, vmeterEl, roleSel, subEl, audioFlag, rightEl, onAirEl }
+    let audioCtx = null;
+    const audioNodes = Object.create(null); // id -> { track, node, an, buf }
+
+    // Live recording cut timeline state
+    let recSession = null;
+    let recStartMs = 0;
+    let liveCuts = []; // [{ startMs, endMs, kind, layout, label }]
+    let twoBoxRecCanvas = null;
+    let twoBoxRecCtx = null;
+    let twoBoxRecRaf = 0;
+
+    function getLiveSources() {
+      const list = [];
+      // 1) Tripod Phone (Wi-Fi)
+      const tripodImgEl = document.getElementById('studioTripodImg') || document.getElementById('remoteCamImg');
+      list.push({
+        id: 'camera',
+        label: 'Tripod Phone',
+        isCamera: true,
+        isLive: !!(remoteTripod && remoteTripod.armed),
+        mediaType: 'img',
+        imgEl: tripodImgEl,
+        stream: null,
+        meterLabel: 'MIC'
+      });
+      // 2) MacBook Camera
+      list.push({
+        id: 'macbook',
+        label: (camStream && camStream.getVideoTracks()[0]?.label) || 'MacBook Camera',
+        isCamera: true,
+        isLive: !!camStream,
+        mediaType: 'video',
+        stream: camStream || null,
+        meterLabel: 'MIC'
+      });
+      // 3) Screen Capture
+      list.push({
+        id: 'screen',
+        label: 'Screen Capture',
+        isCamera: true,
+        isLive: !!(screenArmed && screenCompositeStream),
+        mediaType: 'video',
+        stream: (screenArmed && (screenRawStream || screenCompositeStream)) || null,
+        audioStream: (screenArmed && screenCompositeStream) || null,
+        meterLabel: 'AUX'
+      });
+      // 4) Remote Guest (Stage 2)
+      if(window._ivGuest?.stream)list.push({id:'guest',label:'Remote Guest',isCamera:true,isLive:true,
+        mediaType:'video',stream:window._ivGuest.stream,meterLabel:'MIC'});
+      // 5) Extra USB / UVC Cameras
+      for (const [id, slot] of extraCameras.entries()) {
+        list.push({
+          id,
+          label: slot.label || id,
+          isCamera: true,
+          isLive: !!(slot.armed && slot.stream),
+          mediaType: 'video',
+          stream: (slot.armed && slot.stream) || null,
+          meterLabel: 'MIC'
+        });
+      }
+      // 6) Extra Screens
+      for (const [id, slot] of extraScreens.entries()) {
+        list.push({
+          id,
+          label: slot.label || id,
+          isCamera: true,
+          isLive: !!(slot.armed && slot.compositeStream),
+          mediaType: 'video',
+          stream: (slot.armed && (slot.rawStream || slot.compositeStream)) || null,
+          audioStream: (slot.armed && slot.compositeStream) || null,
+          meterLabel: 'AUX'
+        });
+      }
+      // 7) Session Image Sources (PNG/JPG)
+      for (const s of slides) {
+        list.push({
+          id: s.id,
+          num: s.num,
+          label: s.label,
+          fileName: s.fileName,
+          isCamera: false,
+          isSlide: true,
+          isLive: true,
+          mediaType: 'slide',
+          imgEl: s.img,
+          url: s.url,
+          stream: null,
+          meterLabel: 'IMG'
+        });
+      }
+      return list;
+    }
+
+    function labelFor(id, list) {
+      if (id === 'twobox') return 'Two-Box';
+      const found = (list || getLiveSources()).find(s => s.id === id);
+      return found ? found.label : id;
+    }
+
+    function shortRoleLabel(kind) {
+      if (kind === 'twobox') return 'Two-Box';
+      if (kind === hostKind) return 'Host';
+      if (kind === guestKind) return 'Guest';
+      const sIdx = slides.findIndex(x => x.id === kind);
+      if (sIdx !== -1) return `Slide ${sIdx + 1}`;
+      return labelFor(kind);
+    }
+
+    function ensureRoleDefaults(list) {
+      const cams = list.filter(s => s.isCamera);
+      const liveCams = cams.filter(s => s.isLive);
+      if (!cams.some(c => c.id === hostKind)) {
+        hostKind = (liveCams[0] || cams[0])?.id || 'macbook';
+      }
+      if (!cams.some(c => c.id === guestKind) || guestKind === hostKind) {
+        const alt = liveCams.find(c => c.id !== hostKind) || cams.find(c => c.id !== hostKind);
+        if (alt) guestKind = alt.id;
+      }
+      if (!list.some(s => s.id === programKind)) {
+        programKind = hostKind || (list[0] && list[0].id) || 'macbook';
+      }
+    }
+
+    function currentProgramKind() {
+      return layout === 'twobox' ? 'twobox' : programKind;
+    }
+
+    function logCutIfRecording() {
+      if (!recSession || camState !== 'recording') return;
+      const nowMs = Math.max(0, Date.now() - recStartMs);
+      const kind = currentProgramKind();
+      const prev = liveCuts[liveCuts.length - 1];
+      if (prev && prev.kind === kind) return;
+      if (prev) prev.endMs = nowMs;
+      liveCuts.push({
+        startMs: nowMs,
+        endMs: nowMs,
+        kind,
+        layout,
+        label: shortRoleLabel(kind)
+      });
+      renderCutStrip();
+    }
+
+    function cutToSource(id) {
+      layout = 'single';
+      programKind = id;
+      logCutIfRecording();
+      syncControls();
+    }
+
+    function setLayout(nextLayout) {
+      layout = nextLayout === 'twobox' ? 'twobox' : 'single';
+      logCutIfRecording();
+      syncControls();
+    }
+
+    function setHost(id) {
+      if (guestKind === id) guestKind = hostKind;
+      hostKind = id;
+      applyLiveTrackMutes();
+      syncControls();
+    }
+
+    function setGuest(id) {
+      if (hostKind === id) hostKind = guestKind;
+      guestKind = id;
+      applyLiveTrackMutes();
+      syncControls();
+    }
+
+    function addImageFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => /^image\/(png|jpeg|jpg|webp)$/i.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name));
+      if (!files.length) return showToast('Choose PNG or JPG image files.');
+      for (const file of files) {
+        if (slides.length >= 6) {
+          showToast('Maximum of 6 image sources per session reached.');
+          break;
+        }
+        const num = nextSlideNum++;
+        const id = 'slide' + num;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 26) || ('Slide ' + num);
+        slides.push({ id, num, label: cleanName, fileName: file.name, url, img });
+      }
+      renderSources();
+      syncControls();
+      showToast(`Added ${files.length} image source${files.length > 1 ? 's' : ''} to Interview Panel.`);
+    }
+
+    function removeSlide(id) {
+      if (camState === 'recording' || camState === 'stopping' || pendingFiles > 0) {
+        return showToast('Stop recording before removing an image source.');
+      }
+      const idx = slides.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      const [removed] = slides.splice(idx, 1);
+      try { URL.revokeObjectURL(removed.url); } catch (e) {}
+      const cached = tileEls.get(id);
+      if (cached) { cached.el.remove(); tileEls.delete(id); }
+      if (programKind === id) programKind = hostKind;
+      renderSources();
+      syncControls();
+    }
+
+    function sampleAudioDb(id, stream) {
+      const track = stream && stream.getAudioTracks ? stream.getAudioTracks().find(t => t.readyState === 'live') : null;
+      if (!audioNodes[id] || audioNodes[id].track !== track) {
+        try { audioNodes[id]?.node?.disconnect(); } catch (e) {}
+        audioNodes[id] = null;
+        if (!track) return null;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const node = audioCtx.createMediaStreamSource(new MediaStream([track]));
+          const an = audioCtx.createAnalyser();
+          an.fftSize = 1024;
+          node.connect(an);
+          audioNodes[id] = { track, node, an, buf: new Float32Array(1024) };
+        } catch (e) {
+          audioNodes[id] = { track, node: null, an: null, buf: null };
+        }
+      }
+      const entry = audioNodes[id];
+      if (!entry?.an || !track.enabled || track.muted || audioCtx.state !== 'running') return null;
+      entry.an.getFloatTimeDomainData(entry.buf);
+      let peak = 0;
+      for (let i = 0; i < entry.buf.length; i += 2) peak = Math.max(peak, Math.abs(entry.buf[i]));
+      return 20 * Math.log10(Math.max(1e-5, peak));
+    }
+
+    function paintVerticalMeter(vmeterEl, audioFlagEl, dbVal, isSlide) {
+      if (isSlide || !vmeterEl) return;
+      const silent = dbVal == null || dbVal <= -99;
+      const segs = vmeterEl.children;
+      const total = segs.length; // 14 segments top (0) -> bottom (13)
+      const litCount = silent ? 0 : Math.max(1, Math.min(total, Math.round(((dbVal + 54) / 54) * total)));
+      for (let idx = 0; idx < total; idx++) {
+        const fromBottom = total - 1 - idx;
+        const seg = segs[idx];
+        if (fromBottom < litCount) {
+          seg.className = fromBottom >= 12 ? 'lit-r' : fromBottom >= 9 ? 'lit-y' : 'lit-g';
+        } else {
+          seg.className = '';
+        }
+      }
+      if (audioFlagEl) {
+        audioFlagEl.hidden = !silent;
+        if (silent) audioFlagEl.textContent = 'No signal';
+      }
+    }
+
+    function renderSources() {
+      if (!sourcesRow) return;
+      const list = getLiveSources();
+      ensureRoleDefaults(list);
+      const present = new Set(list.map(s => s.id));
+      for (const [id, entry] of tileEls.entries()) {
+        if (!present.has(id)) {
+          entry.el.remove();
+          tileEls.delete(id);
+          try { audioNodes[id]?.node?.disconnect(); } catch (e) {}
+          delete audioNodes[id];
+        }
+      }
+
+      const locked = camState === 'recording' || camState === 'stopping' || pendingFiles > 0;
+      let liveCount = 0;
+      for (const src of list) {
+        if (src.isLive) liveCount++;
+        let entry = tileEls.get(src.id);
+        if (!entry) {
+          const el = document.createElement('div');
+          el.className = 'iv-tile' + (src.isSlide ? ' is-slide' : '');
+          el.dataset.ivSource = src.id;
+          const vmeterHtml = src.isSlide ? '' : `<div class="iv-vmeter" aria-label="Audio level meter">${'<i></i>'.repeat(14)}</div>`;
+          el.innerHTML = `
+            <div class="iv-tile-stage">
+              <div class="iv-tile-media">
+                ${src.mediaType === 'video' ? '<video autoplay muted playsinline></video>' : '<img alt="">'}
+                ${src.isSlide ? '<div class="iv-slide-box-name"><span></span></div>' : ''}
+                <span class="iv-tile-empty" hidden>Standby</span>
+                <span class="iv-onair-dot" hidden>ON AIR</span>
+                <div class="iv-tile-mute-badges"></div>
+              </div>
+              ${vmeterHtml}
+            </div>
+            <div class="iv-tile-meta">
+              <div class="iv-tile-left">
+                ${src.isCamera
+                  ? '<select class="iv-role-select" aria-label="Source role"><option value="host">Host</option><option value="guest">Guest</option><option value="none">Camera</option></select>'
+                  : '<span class="iv-slide-title"></span>'}
+                <div class="iv-tile-sub-row">
+                  <span class="iv-tile-sub"></span>
+                  <span class="iv-audio-flag" hidden>No signal</span>
+                </div>
+              </div>
+              <div class="iv-tile-right"></div>
+            </div>
+            ${src.isCamera ? '<div class="iv-mute-row" hidden></div>' : ''}
+          `;
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('button,select')) return;
+            cutToSource(src.id);
+          });
+          const roleSel = el.querySelector('.iv-role-select');
+          if (roleSel) {
+            roleSel.addEventListener('change', (e) => {
+              e.stopPropagation();
+              if (roleSel.value === 'host') setHost(src.id);
+              else if (roleSel.value === 'guest') setGuest(src.id);
+            });
+          }
+          sourcesRow.appendChild(el);
+          entry = {
+            el,
+            vidEl: el.querySelector('video'),
+            imgEl: el.querySelector('img'),
+            emptyEl: el.querySelector('.iv-tile-empty'),
+            onAirEl: el.querySelector('.iv-onair-dot'),
+            vmeterEl: el.querySelector('.iv-vmeter'),
+            roleSel,
+            slideTitleEl: el.querySelector('.iv-slide-title'),
+            subEl: el.querySelector('.iv-tile-sub'),
+            audioFlagEl: el.querySelector('.iv-audio-flag'),
+            rightEl: el.querySelector('.iv-tile-right'),
+            slideBoxNameEl: el.querySelector('.iv-slide-box-name span'),
+            muteBadgesEl: el.querySelector('.iv-tile-mute-badges'),
+            muteRowEl: el.querySelector('.iv-mute-row')
+          };
+          tileEls.set(src.id, entry);
+        }
+
+        const isOnAir = (layout === 'single' && programKind === src.id) ||
+                        (layout === 'twobox' && (src.id === hostKind || src.id === guestKind));
+        entry.el.classList.toggle('on-air', isOnAir);
+        if (entry.onAirEl) entry.onAirEl.hidden = !isOnAir;
+
+        if (src.isCamera && entry.roleSel) {
+          const val = src.id === hostKind ? 'host' : src.id === guestKind ? 'guest' : 'none';
+          if (entry.roleSel.value !== val) entry.roleSel.value = val;
+          entry.subEl.textContent = src.label;
+          entry.subEl.title = src.label;
+        } else if (src.isSlide) {
+          const idx = slides.findIndex(x => x.id === src.id);
+          if (entry.slideTitleEl) entry.slideTitleEl.textContent = `Slide ${idx + 1}`;
+          if (entry.slideBoxNameEl) entry.slideBoxNameEl.textContent = src.label;
+          entry.subEl.textContent = src.label;
+          entry.subEl.title = src.fileName || src.label;
+        }
+
+        if (src.mediaType === 'video' && entry.vidEl) {
+          if (src.stream) {
+            if (entry.vidEl.srcObject !== src.stream) {
+              entry.vidEl.srcObject = src.stream;
+              entry.vidEl.play().catch(() => {});
+            } else if (entry.vidEl.paused) {
+              entry.vidEl.play().catch(() => {});
+            }
+            entry.vidEl.style.display = 'block';
+            entry.emptyEl.hidden = true;
+          } else {
+            if (entry.vidEl.srcObject) entry.vidEl.srcObject = null;
+            entry.vidEl.style.display = 'none';
+            entry.emptyEl.hidden = false;
+            entry.emptyEl.textContent = src.id === 'macbook' ? 'Camera off' : 'Standby';
+          }
+        } else if (src.mediaType === 'img' && entry.imgEl) {
+          if (src.isLive && src.imgEl && src.imgEl.src) {
+            if (entry.imgEl.src !== src.imgEl.src) entry.imgEl.src = src.imgEl.src;
+            entry.imgEl.style.display = 'block';
+            entry.emptyEl.hidden = true;
+          } else {
+            entry.imgEl.style.display = 'none';
+            entry.emptyEl.hidden = false;
+            entry.emptyEl.textContent = 'Tripod Phone standby';
+          }
+        } else if (src.mediaType === 'slide' && entry.imgEl) {
+          if (entry.imgEl.src !== src.url) entry.imgEl.src = src.url;
+          entry.imgEl.style.display = 'block';
+          entry.emptyEl.hidden = true;
+        }
+
+        // Right-side status / power control
+        if (src.id === 'macbook') {
+          let power = entry.rightEl.querySelector('#ivMacPower');
+          if (!power) {
+            entry.rightEl.innerHTML = '';
+            power = document.createElement('button');
+            power.id = 'ivMacPower';
+            power.type = 'button';
+            power.className = 'iv-cam-toggle';
+            power.onclick = (e) => {
+              e.stopPropagation();
+              document.getElementById('studioMacToggleBtn')?.click();
+            };
+            entry.rightEl.appendChild(power);
+          }
+          const opening = document.getElementById('studioMacToggleBtn')?.disabled && !locked && !takeStarting && camState !== 'countdown';
+          power.setAttribute('aria-pressed', String(src.isLive));
+          power.title = src.isLive ? 'Turn off MacBook camera' : 'Turn on MacBook camera';
+          power.classList.toggle('is-on', src.isLive);
+          const lbl = opening ? 'Opening…' : src.isLive ? 'On' : 'Off';
+          if (power.dataset.lbl !== lbl) {
+            power.dataset.lbl = lbl;
+            power.innerHTML = ICON_CAM + '<span></span>';
+            power.querySelector('span').textContent = lbl;
+          }
+          power.disabled = locked || takeStarting || camState === 'countdown' || opening;
+        } else if (src.id === 'camera') {
+          const key = src.isLive ? 'live' : 'off';
+          if (entry.rightEl.dataset.key !== key) {
+            entry.rightEl.dataset.key = key;
+            if (src.isLive) {
+              entry.rightEl.innerHTML = '<span class="iv-status-pill is-live"><span class="dot"></span>Connected</span>';
+            } else {
+              entry.rightEl.innerHTML = '<button type="button" class="iv-connect-btn">Connect</button>';
+              entry.rightEl.querySelector('.iv-connect-btn').onclick = (e) => {
+                e.stopPropagation();
+                if (typeof openTripodPairingModal === 'function') openTripodPairingModal();
+                else document.getElementById('studioPairBtn')?.click();
+              };
+            }
+          }
+        } else if (src.id === 'screen') {
+          const key = src.isLive ? 'live' : 'off';
+          if (entry.rightEl.dataset.key !== key) {
+            entry.rightEl.dataset.key = key;
+            if (src.isLive) {
+              entry.rightEl.innerHTML = '<span class="iv-status-pill is-live"><span class="dot"></span>Live</span>';
+            } else {
+              entry.rightEl.innerHTML = '<button type="button" class="iv-connect-btn">Share</button>';
+              entry.rightEl.querySelector('.iv-connect-btn').onclick = (e) => {
+                e.stopPropagation();
+                document.getElementById('screenBtn')?.click();
+              };
+            }
+          }
+        } else if (src.isCamera) {
+          const key = src.isLive ? 'live' : 'off';
+          if (entry.rightEl.dataset.key !== key) {
+            entry.rightEl.dataset.key = key;
+            entry.rightEl.innerHTML = src.isLive
+              ? '<span class="iv-status-pill is-live"><span class="dot"></span>Connected</span>'
+              : '<span class="iv-status-pill"><span class="dot"></span>Standby</span>';
+          }
+        } else if (src.isSlide) {
+          const key = `slide:${locked ? 1 : 0}`;
+          if (entry.rightEl.dataset.key !== key) {
+            entry.rightEl.dataset.key = key;
+            entry.rightEl.innerHTML = `<button type="button" class="iv-remove-btn" ${locked ? 'disabled' : ''}>Remove</button>`;
+            entry.rightEl.querySelector('.iv-remove-btn').onclick = (e) => {
+              e.stopPropagation();
+              removeSlide(src.id);
+            };
+          }
+        }
+
+        // Per-source Host/Guest Audio & Video Mute controls + visual tile badges
+        const role = src.isCamera ? roleForSourceId(src.id) : null;
+        const aMuted = role ? roleMute[role].audio : false;
+        const vMuted = role ? roleMute[role].video : false;
+        entry.el.classList.toggle('is-audio-muted', aMuted);
+        entry.el.classList.toggle('is-video-muted', vMuted);
+        if (entry.muteBadgesEl) {
+          const bKey = `${aMuted ? 1 : 0}:${vMuted ? 1 : 0}`;
+          if (entry.muteBadgesEl.dataset.key !== bKey) {
+            entry.muteBadgesEl.dataset.key = bKey;
+            const pills = [];
+            if (aMuted) pills.push('<span class="iv-mute-pill">Audio Muted</span>');
+            if (vMuted) pills.push('<span class="iv-mute-pill">Video Muted</span>');
+            entry.muteBadgesEl.innerHTML = pills.join('');
+          }
+        }
+        if (entry.muteRowEl) {
+          if (role) {
+            entry.muteRowEl.hidden = false;
+            const mKey = `${role}:${aMuted ? 1 : 0}:${vMuted ? 1 : 0}`;
+            if (entry.muteRowEl.dataset.key !== mKey) {
+              entry.muteRowEl.dataset.key = mKey;
+              entry.muteRowEl.innerHTML = `
+                <button type="button" class="iv-mute-btn ${aMuted ? 'is-muted' : ''}" data-iv-mute-role="${role}" data-iv-mute-ch="audio" aria-pressed="${aMuted}">${aMuted ? 'Audio Muted' : 'Mute Audio'}</button>
+                <button type="button" class="iv-mute-btn ${vMuted ? 'is-muted' : ''}" data-iv-mute-role="${role}" data-iv-mute-ch="video" aria-pressed="${vMuted}">${vMuted ? 'Video Muted' : 'Mute Video'}</button>
+              `;
+              entry.muteRowEl.querySelectorAll('.iv-mute-btn').forEach(btn => {
+                btn.onclick = (e) => {
+                  e.stopPropagation();
+                  toggleRoleMute(btn.dataset.ivMuteRole, btn.dataset.ivMuteCh);
+                };
+              });
+            }
+          } else {
+            entry.muteRowEl.hidden = true;
+            if (entry.muteRowEl.innerHTML) {
+              entry.muteRowEl.innerHTML = '';
+              entry.muteRowEl.dataset.sig = '';
+            }
+          }
+        }
+
+        // Per-source audio metering (including No signal and Muted state)
+        if (aMuted) {
+          paintVerticalMeter(entry.vmeterEl, entry.audioFlagEl, null, false);
+          if (entry.audioFlagEl) {
+            entry.audioFlagEl.hidden = false;
+            entry.audioFlagEl.textContent = 'Muted';
+          }
+        } else if (src.id === 'camera') {
+          const lvl = remoteTripod && remoteTripod.micLevel;
+          const fresh = lvl && Number.isFinite(lvl.db) && (Date.now() - lvl.at < 2000) && !lvl.noSignal;
+          paintVerticalMeter(entry.vmeterEl, entry.audioFlagEl, fresh ? lvl.db : null, false);
+        } else if (src.isSlide) {
+          paintVerticalMeter(null, null, null, true);
+        } else {
+          const dbVal = sampleAudioDb(src.id, src.audioStream || src.stream);
+          paintVerticalMeter(entry.vmeterEl, entry.audioFlagEl, dbVal, false);
+        }
+      }
+
+      // Prioritize assigned Host, assigned Guest, and Slides at top of Interview Source Column;
+      // place unassigned cameras in a compact collapsible "Other sources" section below so both
+      // active participants remain visible above the fold without losing access to any source.
+      let availGroup = sourcesRow.querySelector('.iv-avail-group');
+      let availList = availGroup ? availGroup.querySelector('.iv-avail-list') : null;
+      if (!availGroup) {
+        availGroup = document.createElement('details');
+        availGroup.className = 'iv-avail-group';
+        availGroup.open = true;
+        availGroup.innerHTML = '<summary><span>Other sources</span><span class="iv-avail-count"></span></summary><div class="iv-avail-list"></div>';
+        availList = availGroup.querySelector('.iv-avail-list');
+      }
+      const primaryIds = [];
+      if (tileEls.has(hostKind)) primaryIds.push(hostKind);
+      if (guestKind !== hostKind && tileEls.has(guestKind)) primaryIds.push(guestKind);
+      for (const s of slides) if (tileEls.has(s.id)) primaryIds.push(s.id);
+      const primarySet = new Set(primaryIds);
+      const otherIds = list.filter(s => s.isCamera && !primarySet.has(s.id)).map(s => s.id);
+
+      const layoutSig = primaryIds.join(',') + '|' + otherIds.join(',');
+      if (sourcesRow.dataset.orderSig !== layoutSig) {
+        sourcesRow.dataset.orderSig = layoutSig;
+        for (const id of primaryIds) {
+          const e = tileEls.get(id);
+          if (e) {
+            e.el.classList.remove('is-compact');
+            sourcesRow.appendChild(e.el);
+          }
+        }
+        if (otherIds.length) {
+          for (const id of otherIds) {
+            const e = tileEls.get(id);
+            if (e) {
+              e.el.classList.add('is-compact');
+              availList.appendChild(e.el);
+            }
+          }
+          const cnt = availGroup.querySelector('.iv-avail-count');
+          if (cnt) cnt.textContent = String(otherIds.length);
+          sourcesRow.appendChild(availGroup);
+        } else if (availGroup.parentNode) {
+          availGroup.remove();
+        }
+      }
+
+      if (sourceCountEl) sourceCountEl.textContent = `${liveCount} live` + (slides.length ? ` · ${slides.length} slide${slides.length === 1 ? '' : 's'}` : '');
+      if (assignSummaryEl) assignSummaryEl.textContent = `Host: ${labelFor(hostKind, list)} · Guest: ${labelFor(guestKind, list)}`;
+    }
+
+    let cutSegEls = [];
+    let cutPlayheadEl = null;
+    let cutEmptyEl = null;
+    let lastCutScaleMs = 0;
+
+    function computeTimelineScale(elapsedMs) {
+      const sec = Math.max(1, elapsedMs / 1000);
+      if (sec <= 15) return { scaleMs: 15000, stepSec: 5 };
+      if (sec <= 30) return { scaleMs: 30000, stepSec: 10 };
+      if (sec <= 60) return { scaleMs: 60000, stepSec: 15 };
+      if (sec <= 120) return { scaleMs: 120000, stepSec: 30 };
+      if (sec <= 180) return { scaleMs: 180000, stepSec: 30 };
+      if (sec <= 360) return { scaleMs: 360000, stepSec: 60 };
+      if (sec <= 900) return { scaleMs: 900000, stepSec: 180 };
+      if (sec <= 1800) return { scaleMs: 1800000, stepSec: 300 };
+      const scaleMin = Math.ceil(sec / 300) * 5;
+      return { scaleMs: scaleMin * 60000, stepSec: Math.round((scaleMin * 60) / 6) };
+    }
+
+    function segClassForKind(kind) {
+      let cls = 'iv-cut-seg';
+      if (kind === 'twobox') cls += ' seg-twobox';
+      else if (kind === hostKind) cls += ' seg-host';
+      else if (kind === guestKind) cls += ' seg-guest';
+      else if (kind.startsWith('slide')) cls += ' seg-slide';
+      return cls;
+    }
+
+    function positionCutSeg(seg, c, endMs, scaleMs) {
+      const leftPct = Math.max(0, Math.min(100, (c.startMs / scaleMs) * 100));
+      const widthPct = Math.max(0, Math.min(100 - leftPct, ((Math.max(c.startMs, endMs) - c.startMs) / scaleMs) * 100));
+      seg.style.left = leftPct.toFixed(4) + '%';
+      seg.style.width = widthPct.toFixed(4) + '%';
+      seg.title = `${fmtMs(c.startMs)} – ${fmtMs(endMs)} · ${c.label}`;
+    }
+
+    function renderCutStrip(forceReset = false) {
+      if (!cutStrip) return;
+      const isRec = camState === 'recording' && recSession;
+      if (cutCountEl) {
+        const countText = liveCuts.length
+          ? `${liveCuts.length} cut${liveCuts.length === 1 ? '' : 's'}`
+          : (isRec ? 'Recording…' : 'Standby');
+        if (cutCountEl.textContent !== countText) cutCountEl.textContent = countText;
+      }
+
+      const elapsedMs = isRec
+        ? Math.max(0, Date.now() - recStartMs)
+        : (liveCuts.length ? Math.max(0, liveCuts[liveCuts.length - 1].endMs || 0) : 0);
+
+      const { scaleMs, stepSec } = computeTimelineScale(Math.max(1000, elapsedMs));
+
+      // Update ruler ONLY when scale changes (positioned mathematically by t / scaleMs)
+      if (cutRuler) {
+        const rulerSig = `${scaleMs}:${stepSec}`;
+        if (cutRuler.dataset.sig !== rulerSig) {
+          cutRuler.dataset.sig = rulerSig;
+          const totalSec = Math.round(scaleMs / 1000);
+          const parts = [];
+          for (let t = 0; t <= totalSec; t += stepSec) {
+            const pct = (t / totalSec) * 100;
+            const edgeCls = t === 0 ? ' is-start' : (t === totalSec ? ' is-end' : '');
+            const lbl = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+            parts.push(`<span class="iv-ruler-tick${edgeCls}" style="left:${pct.toFixed(4)}%">${lbl}</span>`);
+          }
+          cutRuler.innerHTML = parts.join('');
+        }
+      }
+
+      if (!liveCuts.length) {
+        if (cutSegEls.length || !cutEmptyEl || !cutStrip.contains(cutEmptyEl)) {
+          cutSegEls = [];
+          cutPlayheadEl = null;
+          lastCutScaleMs = 0;
+          cutStrip.innerHTML = '<span class="iv-cut-empty">Live switches during recording appear here and sync to Multi-Cam &amp; Premiere XML.</span>';
+          cutEmptyEl = cutStrip.querySelector('.iv-cut-empty');
+        }
+        return;
+      }
+
+      // Full reset only when starting a new take or cut array shrank
+      if (forceReset || liveCuts.length < cutSegEls.length || cutEmptyEl) {
+        cutStrip.innerHTML = '';
+        cutSegEls = [];
+        cutPlayheadEl = null;
+        cutEmptyEl = null;
+        lastCutScaleMs = 0;
+      }
+
+      const scaleChanged = lastCutScaleMs !== scaleMs;
+      const prevCount = cutSegEls.length;
+
+      // Append only newly added cut segments (preserving all existing DOM nodes)
+      for (let i = prevCount; i < liveCuts.length; i++) {
+        const c = liveCuts[i];
+        const seg = document.createElement('div');
+        seg.className = segClassForKind(c.kind);
+        seg.textContent = c.label;
+        const end = (i === liveCuts.length - 1 && isRec) ? Math.max(c.startMs, elapsedMs) : Math.max(c.startMs, c.endMs || elapsedMs);
+        positionCutSeg(seg, c, end, scaleMs);
+        cutStrip.appendChild(seg);
+        cutSegEls.push(seg);
+      }
+
+      // If scale changed, reposition existing elements in-place without recreating nodes
+      if (scaleChanged) {
+        for (let i = 0; i < prevCount; i++) {
+          const c = liveCuts[i];
+          const end = (i === liveCuts.length - 1 && isRec) ? Math.max(c.startMs, elapsedMs) : Math.max(c.startMs, c.endMs || elapsedMs);
+          positionCutSeg(cutSegEls[i], c, end, scaleMs);
+        }
+        lastCutScaleMs = scaleMs;
+      } else {
+        // Finalize the cut immediately preceding a newly added cut
+        if (liveCuts.length > prevCount && prevCount > 0) {
+          const pi = prevCount - 1;
+          positionCutSeg(cutSegEls[pi], liveCuts[pi], Math.max(liveCuts[pi].startMs, liveCuts[pi].endMs || elapsedMs), scaleMs);
+        }
+        // Update ONLY the active (last) segment on regular ticks
+        if (cutSegEls.length > 0) {
+          const li = cutSegEls.length - 1;
+          const lc = liveCuts[li];
+          const end = isRec ? Math.max(lc.startMs, elapsedMs) : Math.max(lc.startMs, lc.endMs || elapsedMs);
+          positionCutSeg(cutSegEls[li], lc, end, scaleMs);
+        }
+      }
+
+      // Incremental playhead positioned at exact elapsedMs / scaleMs
+      if (isRec) {
+        if (!cutPlayheadEl) {
+          cutPlayheadEl = document.createElement('div');
+          cutPlayheadEl.className = 'iv-cut-playhead';
+          cutStrip.appendChild(cutPlayheadEl);
+        }
+        const phPct = Math.max(0, Math.min(100, (elapsedMs / scaleMs) * 100));
+        cutPlayheadEl.style.left = `calc(${phPct.toFixed(4)}% - 1px)`;
+      } else if (cutPlayheadEl) {
+        cutPlayheadEl.remove();
+        cutPlayheadEl = null;
+      }
+    }
+
+    function syncControls() {
+      const list = getLiveSources();
+      ensureRoleDefaults(list);
+      if (layoutSingleBtn) layoutSingleBtn.classList.toggle('active', layout === 'single');
+      if (layoutTwoBoxBtn) layoutTwoBoxBtn.classList.toggle('active', layout === 'twobox');
+
+      const isRec = camState === 'recording';
+      const isStopping = camState === 'stopping' || pendingFiles > 0 || (!isRec && window._ivGuest?.pending);
+      const elapsed = isRec ? Math.max(0, Date.now() - recStart) : 0;
+
+      if (takePillEl) {
+        const tag = recSession?.tag || (typeof activeTakeTag === 'string' && activeTakeTag) || 'T001';
+        if (takePillEl.textContent !== tag) takePillEl.textContent = tag;
+      }
+      if (recReadout) recReadout.classList.toggle('is-rec', isRec || isStopping);
+      if (recPill) {
+        recPill.textContent = isRec ? 'REC' : isStopping ? 'SAVING' : 'STANDBY';
+        recPill.classList.toggle('rec', isRec || isStopping);
+      }
+      if (recTimerEl) {
+        recTimerEl.textContent = isRec ? fmtHMS(elapsed) : (liveCuts.length && liveCuts[liveCuts.length - 1].endMs ? fmtHMS(liveCuts[liveCuts.length - 1].endMs) : '00:00:00');
+      }
+      if (recBtnEl) {
+        recBtnEl.textContent = isRec ? '■ Stop Recording' : isStopping ? 'Saving…' : '● Record Interview';
+        recBtnEl.disabled = takeStarting || isStopping || (camState === 'preview' && document.getElementById('studioMacToggleBtn')?.disabled) || !['preview', 'recording', 'countdown'].includes(camState);
+      }
+      if (programTitleEl) {
+        programTitleEl.textContent = layout === 'twobox'
+          ? 'Two-Box'
+          : `${shortRoleLabel(programKind)} · ${labelFor(programKind, list)}`;
+      }
+      if (pgmBadge) {
+        pgmBadge.textContent = layout === 'twobox'
+          ? `PGM · TWO-BOX`
+          : `PGM · ${labelFor(programKind, list)}`;
+      }
+      if (pgmRecBadge) {
+        pgmRecBadge.hidden = !isRec;
+        if (isRec) pgmRecBadge.textContent = '● REC ' + fmtHMS(elapsed);
+      }
+
+      if (quickBar) {
+        const firstSlide = slides[0] || null;
+        const primaryItems = [
+          { key: '1', icon: ICON_USER, label: 'Host', title: `Cut to Host (${labelFor(hostKind, list)})`, active: layout === 'single' && programKind === hostKind, fn: () => cutToSource(hostKind) },
+          { key: '2', icon: ICON_USER, label: 'Guest', title: `Cut to Guest (${labelFor(guestKind, list)})`, active: layout === 'single' && programKind === guestKind, fn: () => cutToSource(guestKind) },
+          { key: 'T', icon: ICON_TWOBOX, label: 'Two-Box', title: 'Two-Box (Host + Guest)', active: layout === 'twobox', fn: () => setLayout('twobox') },
+          {
+            key: '3',
+            icon: ICON_SLIDE,
+            label: firstSlide ? 'Slide' : 'Slide',
+            title: firstSlide ? `Cut to ${firstSlide.label}` : 'Add an image slide (PNG/JPG)',
+            active: !!(firstSlide && layout === 'single' && programKind === firstSlide.id),
+            fn: () => firstSlide ? cutToSource(firstSlide.id) : imageInput?.click()
+          }
+        ];
+        const sig = primaryItems.map(it => `${it.key}:${it.title}:${it.active ? 1 : 0}`).join('|');
+        if (quickBar.dataset.sig !== sig) {
+          quickBar.dataset.sig = sig;
+          quickBar.innerHTML = '';
+          for (const it of primaryItems) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'iv-quick-btn' + (it.active ? ' active' : '');
+            b.title = it.title;
+            b.innerHTML = `<kbd>${it.key}</kbd>${it.icon}<span></span>`;
+            b.querySelector('span').textContent = it.label;
+            b.onclick = it.fn;
+            quickBar.appendChild(b);
+          }
+        }
+        if (extraSlidesBar) {
+          const extras = slides.slice(1);
+          const esig = extras.map((s, i) => `${s.id}:${layout === 'single' && programKind === s.id ? 1 : 0}`).join('|');
+          if (extraSlidesBar.dataset.sig !== esig) {
+            extraSlidesBar.dataset.sig = esig;
+            extraSlidesBar.innerHTML = '';
+            extras.forEach((s, idx) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'iv-extra-slide-btn' + (layout === 'single' && programKind === s.id ? ' active' : '');
+              b.innerHTML = `<kbd>${idx + 4}</kbd><span></span>`;
+              b.querySelector('span').textContent = `Slide ${idx + 2} · ${s.label}`;
+              b.onclick = () => cutToSource(s.id);
+              extraSlidesBar.appendChild(b);
+            });
+          }
+        }
+      }
+      if (isRec) renderCutStrip();
+      renderSources();
+    }
+
+    function getDrawableForKind(kind) {
+      if ((kind === hostKind && roleMute.host.video) || (kind === guestKind && roleMute.guest.video)) {
+        return null;
+      }
+      const entry = tileEls.get(kind);
+      if (entry && entry.vidEl && entry.vidEl.srcObject && entry.vidEl.readyState >= 2) {
+        return { el: entry.vidEl, w: entry.vidEl.videoWidth || 1920, h: entry.vidEl.videoHeight || 1080, isSlide: false };
+      }
+      if (kind === 'camera') {
+        const img = document.getElementById('studioTripodImg') || document.getElementById('remoteCamImg');
+        if (img && img.complete && img.naturalWidth > 0) {
+          return { el: img, w: img.naturalWidth, h: img.naturalHeight, isSlide: false };
+        }
+      }
+      const s = slides.find(x => x.id === kind);
+      if (s && s.img && s.img.complete && s.img.naturalWidth > 0) {
+        return { el: s.img, w: s.img.naturalWidth, h: s.img.naturalHeight, isSlide: true };
+      }
+      if (kind === 'macbook') {
+        const v = document.getElementById('studioMacVid') || document.getElementById('camEl');
+        if (v && v.srcObject && v.readyState >= 2) return { el: v, w: v.videoWidth || 1920, h: v.videoHeight || 1080, isSlide: false };
+      }
+      if (kind === 'screen') {
+        const v = document.getElementById('studioScreenVid');
+        if (v && v.srcObject && v.readyState >= 2) return { el: v, w: v.videoWidth || 1920, h: v.videoHeight || 1080, isSlide: false };
+      }
+      const exC = extraCameras.get(kind);
+      if (exC && exC.vidEl && exC.vidEl.srcObject && exC.vidEl.readyState >= 2) {
+        return { el: exC.vidEl, w: exC.vidEl.videoWidth || 1920, h: exC.vidEl.videoHeight || 1080, isSlide: false };
+      }
+      const exS = extraScreens.get(kind);
+      if (exS && exS.vidEl && exS.vidEl.srcObject && exS.vidEl.readyState >= 2) {
+        return { el: exS.vidEl, w: exS.vidEl.videoWidth || 1920, h: exS.vidEl.videoHeight || 1080, isSlide: false };
+      }
+      return null;
+    }
+
+    function drawBoxFitted(targetCtx, drawable, dx, dy, dw, dh, mode, emptyLabel) {
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.rect(dx, dy, dw, dh);
+      targetCtx.clip();
+      targetCtx.fillStyle = '#090b10';
+      targetCtx.fillRect(dx, dy, dw, dh);
+      if (drawable) {
+        const srcAR = drawable.w / Math.max(1, drawable.h);
+        const dstAR = dw / Math.max(1, dh);
+        let rw = dw, rh = dh, rx = dx, ry = dy;
+        if (mode === 'cover') {
+          if (srcAR > dstAR) { rh = dh; rw = dh * srcAR; rx = dx + (dw - rw) / 2; }
+          else { rw = dw; rh = dw / srcAR; ry = dy + (dh - rh) / 2; }
+        } else {
+          if (srcAR > dstAR) { rw = dw; rh = dw / srcAR; ry = dy + (dh - rh) / 2; }
+          else { rh = dh; rw = dh * srcAR; rx = dx + (dw - rw) / 2; }
+        }
+        try { targetCtx.drawImage(drawable.el, rx, ry, rw, rh); } catch (e) {}
+      } else {
+        targetCtx.fillStyle = '#5c6270';
+        targetCtx.font = '600 28px system-ui';
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'middle';
+        targetCtx.fillText(emptyLabel || 'No Signal', dx + dw / 2, dy + dh / 2);
+      }
+      targetCtx.restore();
+    }
+
+    function drawTwoBoxFrame(targetCtx, W, H) {
+      targetCtx.fillStyle = '#06070a';
+      targetCtx.fillRect(0, 0, W, H);
+      const pad = 20, gap = 16;
+      const boxW = Math.floor((W - pad * 2 - gap) / 2);
+      const boxH = H - pad * 2;
+      drawBoxFitted(targetCtx, getDrawableForKind(hostKind), pad, pad, boxW, boxH, 'cover', `Host (${labelFor(hostKind)})`);
+      drawBoxFitted(targetCtx, getDrawableForKind(guestKind), pad + boxW + gap, pad, boxW, boxH, 'cover', `Guest (${labelFor(guestKind)})`);
+      targetCtx.strokeStyle = 'rgba(235,206,142,0.32)';
+      targetCtx.lineWidth = 2;
+      targetCtx.strokeRect(pad, pad, boxW, boxH);
+      targetCtx.strokeRect(pad + boxW + gap, pad, boxW, boxH);
+    }
+
+    // Item 3: Two-Box Graphic Overlay Layer (drawn strictly ON TOP of unmodified drawTwoBoxFrame geometry)
+    function drawTwoBoxOverlay(targetCtx, W, H) {
+      if (overlayPreset === 'off') return;
+      const cx = W / 2;
+      targetCtx.save();
+
+      if (overlayPreset === 'bold') {
+        // Mock 1 — Bold Frame: full shimmering champagne-gold outer frame, sculpted vertical centre divider,
+        // and notched dark-charcoal + gold ARCHITECT STUDIO nameplate at top centre.
+        const gOuter = targetCtx.createLinearGradient(0, 0, W, H);
+        gOuter.addColorStop(0.0, '#C59A4B');
+        gOuter.addColorStop(0.25, '#F5DDA0');
+        gOuter.addColorStop(0.5, '#D8AD5C');
+        gOuter.addColorStop(0.75, '#FAE5AD');
+        gOuter.addColorStop(1.0, '#B98C3E');
+
+        // Outer metallic frame
+        const fw = 16;
+        targetCtx.strokeStyle = gOuter;
+        targetCtx.lineWidth = fw;
+        targetCtx.strokeRect(fw / 2 + 4, fw / 2 + 4, W - fw - 8, H - fw - 8);
+
+        // Inner bevel hairline
+        targetCtx.strokeStyle = 'rgba(255,244,210,0.48)';
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeRect(20, 20, W - 40, H - 40);
+
+        // Sculpted vertical shimmering gold centre divider (over existing 16px seam)
+        const gDiv = targetCtx.createLinearGradient(cx - 8, 20, cx + 8, H - 20);
+        gDiv.addColorStop(0.0, '#B88B3D');
+        gDiv.addColorStop(0.35, '#F8E3A8');
+        gDiv.addColorStop(0.5, '#D5AA57');
+        gDiv.addColorStop(0.65, '#FFF0C2');
+        gDiv.addColorStop(1.0, '#A97E32');
+        targetCtx.fillStyle = gDiv;
+        targetCtx.fillRect(cx - 8, 20, 16, H - 40);
+        targetCtx.fillStyle = 'rgba(255,250,230,0.55)';
+        targetCtx.fillRect(cx - 1.5, 20, 3, H - 40);
+
+        // Top-centre notched ARCHITECT STUDIO nameplate
+        const plateW = 540, plateH = 74, notch = 36;
+        const px = cx - plateW / 2, py = 8;
+        targetCtx.beginPath();
+        targetCtx.moveTo(px, py);
+        targetCtx.lineTo(px + plateW, py);
+        targetCtx.lineTo(px + plateW - notch, py + plateH);
+        targetCtx.lineTo(px + notch, py + plateH);
+        targetCtx.closePath();
+        const gPlate = targetCtx.createLinearGradient(px, py, px, py + plateH);
+        gPlate.addColorStop(0, '#1C1D22');
+        gPlate.addColorStop(1, '#101114');
+        targetCtx.fillStyle = gPlate;
+        targetCtx.fill();
+        targetCtx.strokeStyle = gOuter;
+        targetCtx.lineWidth = 3.5;
+        targetCtx.stroke();
+
+        // Geometric gold A monogram inside nameplate
+        const ax = cx - 188, ay = py + 15;
+        targetCtx.fillStyle = '#E8C47B';
+        targetCtx.beginPath();
+        targetCtx.moveTo(ax + 20, ay);
+        targetCtx.lineTo(ax, ay + 42);
+        targetCtx.lineTo(ax + 8, ay + 42);
+        targetCtx.lineTo(ax + 20, ay + 16);
+        targetCtx.lineTo(ax + 32, ay + 42);
+        targetCtx.lineTo(ax + 40, ay + 42);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillRect(ax + 11, ay + 29, 18, 5);
+
+        // ARCHITECT STUDIO wordmark
+        targetCtx.fillStyle = '#F3DFA8';
+        targetCtx.font = '600 28px system-ui,-apple-system,sans-serif';
+        targetCtx.textAlign = 'left';
+        targetCtx.textBaseline = 'middle';
+        targetCtx.fillText('ARCHITECT STUDIO', ax + 56, py + plateH / 2 + 2);
+
+      } else if (overlayPreset === 'elegant') {
+        // Mock 2 — Elegant Inset: thin shimmering gold hairline inset with softly rounded corners,
+        // vertical gold centre divider ending in an A-diamond medallion at the bottom border,
+        // and subtle translucent gold ARCHITECT STUDIO bug in lower-right corner.
+        const inset = 22, r = 14;
+        const gHair = targetCtx.createLinearGradient(inset, inset, W - inset, H - inset);
+        gHair.addColorStop(0.0, '#C99E4E');
+        gHair.addColorStop(0.3, '#F8E4AA');
+        gHair.addColorStop(0.6, '#D8B062');
+        gHair.addColorStop(1.0, '#F3D892');
+
+        // Rounded hairline outer inset frame
+        targetCtx.beginPath();
+        targetCtx.roundRect(inset, inset, W - inset * 2, H - inset * 2, r);
+        targetCtx.strokeStyle = gHair;
+        targetCtx.lineWidth = 3;
+        targetCtx.stroke();
+
+        // Luminous vertical gold centre divider
+        const gLine = targetCtx.createLinearGradient(cx, inset, cx, H - inset);
+        gLine.addColorStop(0.0, 'rgba(232,196,123,0.45)');
+        gLine.addColorStop(0.3, '#F8E4AA');
+        gLine.addColorStop(0.7, '#E8C47B');
+        gLine.addColorStop(1.0, '#F8E4AA');
+        targetCtx.fillStyle = gLine;
+        targetCtx.fillRect(cx - 2.5, inset, 5, H - inset * 2);
+
+        // Bottom-centre geometric gold A-diamond medallion
+        const dy = H - inset - 4;
+        const dm = 34;
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx, dy - dm);
+        targetCtx.lineTo(cx + dm, dy);
+        targetCtx.lineTo(cx, dy + dm * 0.62);
+        targetCtx.lineTo(cx - dm, dy);
+        targetCtx.closePath();
+        targetCtx.fillStyle = '#121317';
+        targetCtx.fill();
+        targetCtx.strokeStyle = gHair;
+        targetCtx.lineWidth = 2.5;
+        targetCtx.stroke();
+
+        // Crisp A inside diamond
+        targetCtx.fillStyle = '#E8C47B';
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx, dy - 16);
+        targetCtx.lineTo(cx - 12, dy + 11);
+        targetCtx.lineTo(cx - 7, dy + 11);
+        targetCtx.lineTo(cx, dy - 5);
+        targetCtx.lineTo(cx + 7, dy + 11);
+        targetCtx.lineTo(cx + 12, dy + 11);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillRect(cx - 5, dy + 3, 10, 3);
+
+        // Subtle translucent ARCHITECT STUDIO bug in bottom-right corner
+        targetCtx.save();
+        targetCtx.globalAlpha = 0.78;
+        const bx = W - inset - 250, by = H - inset - 54;
+        targetCtx.fillStyle = '#E8C47B';
+        targetCtx.beginPath();
+        targetCtx.moveTo(bx + 15, by + 4);
+        targetCtx.lineTo(bx, by + 36);
+        targetCtx.lineTo(bx + 6, by + 36);
+        targetCtx.lineTo(bx + 15, by + 16);
+        targetCtx.lineTo(bx + 24, by + 36);
+        targetCtx.lineTo(bx + 30, by + 36);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillStyle = '#F3DFA8';
+        targetCtx.font = '600 21px system-ui,-apple-system,sans-serif';
+        targetCtx.textAlign = 'left';
+        targetCtx.textBaseline = 'top';
+        targetCtx.fillText('ARCHITECT', bx + 40, by + 4);
+        targetCtx.fillStyle = '#E8C47B';
+        targetCtx.font = '600 13px system-ui,-apple-system,sans-serif';
+        targetCtx.fillText('S T U D I O', bx + 41, by + 27);
+        targetCtx.restore();
+      }
+
+      targetCtx.restore();
+    }
+
+    // Item 4: Checkbox-operated Live Lower Third (smooth fade in / fade out)
+    // Absolute time keeps fades independent of preview/recorder callback frequency.
+    function thirdAlpha(third, now, visible=third.toggle.checked) {
+      const elapsed = Math.max(0, now-third.since);
+      return visible ? Math.min(1,third.from+elapsed/360) : Math.max(0,third.from-elapsed/300);
+    }
+
+    // Locations come only from the host's two fields. Pin and text share the plate's opacity.
+    function drawLocator(c, W, H, role, now, offset, lift) {
+      const alpha = thirdAlpha(locator,now);
+      if (alpha <= 0.002) return;
+      const text = locator[role].value.trim();
+      if (!text) return;
+      const eased = alpha*alpha*(3-2*alpha);
+      const x = offset + 64 - (1-eased)*18, y = H - 58 - lift - 54;
+      c.save();
+      c.globalAlpha = eased;
+      c.translate(x,y);
+      c.font = '600 27px system-ui,-apple-system,sans-serif';
+      const width = Math.min(W*0.44, Math.ceil(c.measureText(text).width)+78);
+      c.fillStyle = 'rgba(18,19,23,0.94)';
+      c.strokeStyle = 'rgba(232,196,123,0.72)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.roundRect(0,0,width,54,8);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#E8C47B';
+      c.beginPath();
+      c.moveTo(27,43);
+      c.bezierCurveTo(24,38,15,30,15,22);
+      c.arc(27,22,12,Math.PI,2*Math.PI);
+      c.bezierCurveTo(39,30,30,38,27,43);
+      c.closePath();
+      c.moveTo(31.5,22);
+      c.arc(27,22,4.5,0,2*Math.PI);
+      c.fill('evenodd');
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(text,52,27,width-74);
+      c.restore();
+    }
+
+    function drawPersonGraphics(targetCtx, W, H, role, now, offset=0) {
+      const third=thirds[role];
+      if(!third)return;
+      const alpha=thirdAlpha(third,now);
+      const name = third.name.value.trim();
+      const title = third.title.value.trim();
+      const boxH = title ? 112 : 76;
+      const eased = alpha * alpha * (3 - 2 * alpha); // smoothstep
+      // Raise the pin smoothly as its name fades in. Reveal only the space
+      // already cleared by the locator, so the plates never cross mid-fade.
+      const lift = (name || title) ? (boxH+10)*eased : 0;
+      drawLocator(targetCtx, W, H, role, now, offset, lift);
+      if (alpha <= 0.002 || (!name && !title)) return;
+
+      targetCtx.save();
+      if (eased < 1 && thirdAlpha(locator,now) > 0.002 && locator[role].value.trim()) {
+        targetCtx.beginPath();
+        targetCtx.rect(offset,H-58-lift+10,W/2,lift);
+        targetCtx.clip();
+      }
+      targetCtx.globalAlpha = eased;
+      const slideOffset = (1 - eased) * 18;
+
+      targetCtx.font = '700 38px system-ui,-apple-system,sans-serif';
+      const nameW = name ? targetCtx.measureText(name).width : 0;
+      targetCtx.font = '600 22px system-ui,-apple-system,sans-serif';
+      const titleW = title ? targetCtx.measureText(title).width : 0;
+
+      const boxW = Math.min(W * 0.44, Math.max(320, Math.max(nameW, titleW) + 84));
+      const x = offset + 64 - slideOffset;
+      const y = H - boxH - 58;
+
+      // Dark broadcast plate
+      const gBg = targetCtx.createLinearGradient(x, y, x + boxW, y + boxH);
+      gBg.addColorStop(0, 'rgba(18,19,23,0.92)');
+      gBg.addColorStop(1, 'rgba(26,28,34,0.84)');
+      targetCtx.beginPath();
+      targetCtx.roundRect(x, y, boxW, boxH, 8);
+      targetCtx.fillStyle = gBg;
+      targetCtx.fill();
+
+      // Subtle champagne-gold hairline border
+      targetCtx.strokeStyle = 'rgba(232,196,123,0.55)';
+      targetCtx.lineWidth = 2;
+      targetCtx.stroke();
+
+      // Left shimmering gold accent bar
+      const gBar = targetCtx.createLinearGradient(x, y, x, y + boxH);
+      gBar.addColorStop(0, '#F7E1A4');
+      gBar.addColorStop(0.5, '#E8C47B');
+      gBar.addColorStop(1, '#B88D3E');
+      targetCtx.fillStyle = gBar;
+      targetCtx.beginPath();
+      targetCtx.roundRect(x, y, 8, boxH, [8, 0, 0, 8]);
+      targetCtx.fill();
+
+      // Text
+      targetCtx.textAlign = 'left';
+      targetCtx.textBaseline = 'middle';
+      if (name) {
+        targetCtx.fillStyle = '#F7F8FA';
+        targetCtx.font = '700 38px system-ui,-apple-system,sans-serif';
+        targetCtx.fillText(name, x + 30, title ? y + 40 : y + boxH / 2, boxW - 48);
+      }
+      if (title) {
+        targetCtx.fillStyle = '#E8C47B';
+        targetCtx.font = '600 22px system-ui,-apple-system,sans-serif';
+        targetCtx.fillText(title, x + 30, name ? y + 80 : y + boxH / 2, boxW - 48);
+      }
+      targetCtx.restore();
+    }
+
+    function drawTwoBoxComposite(targetCtx, W, H, now) {
+      drawTwoBoxFrame(targetCtx, W, H);
+      drawTwoBoxOverlay(targetCtx, W, H);
+      drawPersonGraphics(targetCtx, W, H, 'host', now);
+      drawPersonGraphics(targetCtx, W, H, 'guest', now, W/2);
+    }
+
+    function drawProgramFrame() {
+      if (!ctx || !canvas) return;
+      const W = canvas.width, H = canvas.height;
+      const now = performance.now();
+      if (layout === 'twobox') {
+        drawTwoBoxComposite(ctx, W, H, now);
+      } else {
+        const d = getDrawableForKind(programKind);
+        drawBoxFitted(ctx, d, 0, 0, W, H, 'contain', labelFor(programKind));
+        if (!d?.isSlide) drawPersonGraphics(ctx, W, H, roleForSourceId(programKind), now);
+      }
+    }
+
+    function startPreviewLoop() {
+      if (rafId) return;
+      const loop = () => {
+        if (!active) { rafId = 0; return; }
+        drawProgramFrame();
+        rafId = requestAnimationFrame(loop);
+      };
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function stopPreviewLoop() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    }
+
+    // Build recording streams for loaded slides + Two-Box composite
+    function prepareRecordingStreams() {
+      const out = [];
+      for (const s of slides) {
+        const c = document.createElement('canvas');
+        c.width = 1920; c.height = 1080;
+        const cctx = c.getContext('2d');
+        const paintSlide = () => {
+          const d = (s.img && s.img.complete && s.img.naturalWidth > 0)
+            ? { el: s.img, w: s.img.naturalWidth, h: s.img.naturalHeight, isSlide: true } : null;
+          drawBoxFitted(cctx, d, 0, 0, 1920, 1080, 'contain', s.label);
+        };
+        paintSlide();
+        const iv = setInterval(paintSlide, 500);
+        const stream = c.captureStream(2);
+        out.push({
+          id: s.id,
+          label: `Slide · ${s.label}`,
+          resTag: '1080p',
+          isSlide: true,
+          stream,
+          cleanup: () => {
+            clearInterval(iv);
+            stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+          }
+        });
+      }
+      if (active || layout === 'twobox') {
+        twoBoxRecCanvas = document.createElement('canvas');
+        twoBoxRecCanvas.width = 1920; twoBoxRecCanvas.height = 1080;
+        twoBoxRecCtx = twoBoxRecCanvas.getContext('2d');
+        drawTwoBoxComposite(twoBoxRecCtx, 1920, 1080, performance.now());
+        let running = true;
+        const pumpTwoBox = () => {
+          if (!running || !twoBoxRecCtx) return;
+          drawTwoBoxComposite(twoBoxRecCtx, 1920, 1080, performance.now());
+          twoBoxRecRaf = requestAnimationFrame(pumpTwoBox);
+        };
+        twoBoxRecRaf = requestAnimationFrame(pumpTwoBox);
+        const stream = twoBoxRecCanvas.captureStream(30);
+
+        // Attach host reference audio (+ guest audio when live) via cloned tracks and live mute gains
+        // so muting Host silences Host while keeping Guest audible, without ever stopping original mic tracks.
+        const liveList = getLiveSources();
+        const hostSrc = liveList.find(s => s.id === hostKind);
+        const guestSrc = liveList.find(s => s.id === guestKind && s.id !== hostKind);
+        const hostTrack = (hostSrc?.audioStream || hostSrc?.stream)?.getAudioTracks?.().find(t => t.readyState === 'live');
+        const guestTrack = (guestSrc?.audioStream || guestSrc?.stream)?.getAudioTracks?.().find(t => t.readyState === 'live');
+
+        // Share the user-gesture-warmed clock, never the monitored speaker output.
+        // Only the sync oscillator feeds both. Programme stays on a take-local bus.
+        const mixCtx = warmSyncChirpContext();
+        const clonedAudioTracks = [], sources = [];
+        let dest = null, mixError = null;
+        if (hostTrack || guestTrack) {
+          try {
+            if (!mixCtx) throw Error('Web Audio unavailable');
+            dest = mixCtx.createMediaStreamDestination();
+            for (const [role,track] of [['host',hostTrack],['guest',guestTrack]]) {
+              if (!track) continue;
+              const clone = track.clone();
+              clonedAudioTracks.push(clone);
+              clone.enabled = true;
+              const source = mixCtx.createMediaStreamSource(new MediaStream([clone]));
+              sources.push(source);
+              const gain = mixCtx.createGain();
+              activeMixGains[role] = gain;
+              gain.gain.value = roleMute[role].audio ? 0 : 1;
+              source.connect(gain);
+              gain.connect(dest);
+            }
+            stream.addTrack(dest.stream.getAudioTracks()[0]);
+          } catch (e) { mixError = e; }
+        }
+        async function waitForAudio(){
+          if(mixError)throw Error('Two-Box audio unavailable. '+mixError.message);
+          if(!dest)return; // no audio sources armed
+          const start=mixCtx.currentTime, deadline=performance.now()+3000;
+          while(mixCtx.state!=='running'||mixCtx.currentTime-start<0.04){
+            if(performance.now()>=deadline || mixCtx.state==='closed')
+              throw Error('Two-Box audio did not start. Check audio permissions and retry.');
+            await new Promise(resolve=>setTimeout(resolve,10));
+          }
+          if(clonedAudioTracks.some(t=>t.readyState!=='live') || stream.getAudioTracks()[0]?.readyState!=='live')
+            throw Error('Two-Box audio disconnected. Reconnect before recording.');
+        }
+        out.push({
+          id: 'twobox',
+          cueDestination: dest, waitForAudio,
+          label: 'Interview Two-Box',
+          resTag: '1080p',
+          isSlide: false,
+          stream,
+          cleanup: () => {
+            running = false;
+            if (twoBoxRecRaf) { cancelAnimationFrame(twoBoxRecRaf); twoBoxRecRaf = 0; }
+            sources.forEach(source=>source.disconnect());
+            activeMixGains.host?.disconnect();
+            activeMixGains.guest?.disconnect();
+            activeMixGains.host = null;
+            activeMixGains.guest = null;
+            clonedAudioTracks.forEach(t => { try { t.stop(); } catch (e) {} });
+            stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+            dest?.stream.getTracks().forEach(t=>{if(t.readyState==="live")t.stop()});
+            twoBoxRecCanvas = null; twoBoxRecCtx = null;
+          }
+        });
+      }
+      return out;
+    }
+
+    async function persistInterviewCutsToEditor(tag, cutsCopy, totalMs) {
+      if (!tag || !cutsCopy.length) return;
+      const FPS = 30;
+      const payload = {
+        version: 1,
+        tag,
+        hostKind,
+        guestKind,
+        totalMs,
+        cuts: cutsCopy
+      };
+      try {
+        await fetch(`/api/multicam/save-artifact?tag=${encodeURIComponent(tag)}&fileName=${encodeURIComponent(tag + '_interview_cuts.json')}&copyToTakes=0`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload, null, 2)
+        });
+      } catch (e) {}
+
+      setTimeout(async () => {
+        try {
+          if(window._ivGuest?.pending||cutsCopy.some(c=>c.kind==='guest')){
+            while(window._ivGuest?.pending||pendingFiles)await new Promise(resolve=>setTimeout(resolve,500));
+          }
+          const r = await fetch('/api/multicam/takes', { cache: 'no-store' });
+          if (!r.ok) return;
+          const data = await r.json();
+          const g = (data.groups || []).find(x => x.tag === tag);
+          if (!g) return;
+          const ordered = [];
+          const camClip = g.angles?.camera || g.angles?.extras?.find(f => f.kind === 'usbcam2') || null;
+          ordered[0] = camClip?.fileName || null;
+          ordered[1] = g.angles?.macbook?.fileName || null;
+          ordered[2] = g.angles?.screen?.fileName || null;
+          const used = new Set(ordered.filter(Boolean));
+          for (const ex of (g.angles?.extras || [])) {
+            if (!used.has(ex.fileName) && ordered.length < 9) {
+              ordered.push(ex.fileName);
+              used.add(ex.fileName);
+            }
+          }
+          const kindToAngle = new Map();
+          ordered.forEach((fn, idx) => {
+            if (!fn) return;
+            const clip = (g.clips || []).find(c => c.fileName === fn);
+            if (clip) kindToAngle.set(clip.kind, idx + 1);
+          });
+          const totalFrames = Math.max(1, Math.round((totalMs / 1000) * FPS));
+
+          const mapped = [];
+          for (let i = 0; i < cutsCopy.length; i++) {
+            const c = cutsCopy[i];
+            const sf = i === 0 ? 0 : Math.min(totalFrames - 1, Math.round((c.startMs / 1000) * FPS));
+            const ef = i === cutsCopy.length - 1 ? totalFrames : Math.max(sf + 1, Math.min(totalFrames, Math.round((c.endMs / 1000) * FPS)));
+            if(!kindToAngle.has(c.kind))throw Error('Missing '+c.kind+'. Interview cuts retained, editor unchanged.');
+            const angle = kindToAngle.get(c.kind);
+            if (mapped.length && mapped[mapped.length - 1].angle === angle) {
+              mapped[mapped.length - 1].endFrame = ef;
+            } else if (ef > sf) {
+              mapped.push({ startFrame: mapped.length ? mapped[mapped.length - 1].endFrame : 0, endFrame: ef, angle });
+            }
+          }
+          if (mapped.length) {
+            mapped[mapped.length - 1].endFrame = totalFrames;
+            const key = 'directCuts1:' + JSON.stringify(ordered);
+            localStorage.setItem(key, JSON.stringify({
+              version: 2,
+              tag,
+              trimIn: 0,
+              trimOut: totalFrames / FPS,
+              cuts: mapped
+            }));
+          }
+        } catch (e) {showLoudSaveError('Interview cuts: '+e.message)}
+      }, 2200);
+    }
+
+    function onRecordingStart(session, startedAt) {
+      document.getElementById('ivSaveStatus').hidden = true;
+      recSession = session;
+      recStartMs = startedAt || Date.now();
+      const kind = currentProgramKind();
+      liveCuts = [{ startMs: 0, endMs: 0, kind, layout, label: shortRoleLabel(kind) }];
+      renderCutStrip(true);
+      syncControls();
+    }
+
+    function onRecordingStop(session, totalMs) {
+      const tag = session?.tag || recSession?.tag || '';
+      if (liveCuts.length) {
+        const finalMs = Math.max(liveCuts[liveCuts.length - 1].startMs + 100, totalMs || (Date.now() - recStartMs));
+        liveCuts[liveCuts.length - 1].endMs = finalMs;
+        renderCutStrip();
+        if (active || liveCuts.length > 1 || slides.length > 0) {
+          persistInterviewCutsToEditor(tag, liveCuts.map(c => ({ ...c })), finalMs);
+        }
+      }
+      recSession = null;
+      syncControls();
+    }
+
+    // Wire UI events
+    if (recBtnEl) recBtnEl.addEventListener('click', () => {
+      if (['preview', 'recording', 'countdown'].includes(camState)) handleRecordButton();
+    });
+    if (openEditorBtn) openEditorBtn.addEventListener('click', () => {
+      if (typeof window._studioSwitchTab === 'function') window._studioSwitchTab('multicam');
+    });
+    if (layoutSingleBtn) layoutSingleBtn.addEventListener('click', () => setLayout('single'));
+    if (layoutTwoBoxBtn) layoutTwoBoxBtn.addEventListener('click', () => setLayout('twobox'));
+    if (swapRolesBtn) swapRolesBtn.addEventListener('click', () => {
+      const tmp = hostKind; hostKind = guestKind; guestKind = tmp;
+      applyLiveTrackMutes();
+      syncControls();
+    });
+    if (overlayGroup) {
+      overlayGroup.querySelectorAll('[data-iv-overlay]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          overlayPreset = btn.dataset.ivOverlay || 'off';
+          overlayGroup.querySelectorAll('[data-iv-overlay]').forEach(b => {
+            const on = b === btn;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-checked', String(on));
+          });
+          drawProgramFrame();
+        });
+      });
+    }
+    for (const third of [...Object.values(thirds), locator]) {
+      const inputs = third === locator ? [locator.host, locator.guest] : [third.name, third.title];
+      for (const inp of inputs) {
+        inp.addEventListener('keydown', e => e.stopPropagation());
+        inp.addEventListener('input', drawProgramFrame);
+      }
+      third.toggle.addEventListener('change', () => {
+        const now = performance.now();
+        third.from = thirdAlpha(third, now, !third.toggle.checked);
+        third.since = now;
+        drawProgramFrame();
+      });
+    }
+    if (fullscreenBtn && programStageEl) {
+      fullscreenBtn.addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else programStageEl.requestFullscreen?.().catch(() => {});
+      });
+    }
+    if (addImageBtn && imageInput) {
+      addImageBtn.addEventListener('click', () => imageInput.click());
+      imageInput.addEventListener('change', () => {
+        if (imageInput.files && imageInput.files.length) addImageFiles(imageInput.files);
+        imageInput.value = '';
+      });
+    }
+    if (sourcesRow) {
+      sourcesRow.addEventListener('dragover', (e) => { e.preventDefault(); sourcesRow.classList.add('drag-over'); });
+      sourcesRow.addEventListener('dragleave', () => sourcesRow.classList.remove('drag-over'));
+      sourcesRow.addEventListener('drop', (e) => {
+        e.preventDefault();
+        sourcesRow.classList.remove('drag-over');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          addImageFiles(e.dataTransfer.files);
+        }
+      });
+    }
+    pane.addEventListener('click', () => {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    });
+
+    // Keyboard shortcuts while Interview Panel is active
+    document.addEventListener('keydown', (e) => {
+      if (!active || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (e.target && e.target.closest && e.target.closest('input,textarea,select,button')) return;
+      if (document.documentElement.classList.contains('prompter-focus')) return;
+      const k = e.key.toLowerCase();
+      if (k === '1') { e.preventDefault(); cutToSource(hostKind); }
+      else if (k === '2') { e.preventDefault(); cutToSource(guestKind); }
+      else if (k === 't') { e.preventDefault(); setLayout('twobox'); }
+      else if (/^[3-8]$/.test(k)) {
+        const s = slides[Number(k) - 3];
+        if (s) { e.preventDefault(); cutToSource(s.id); }
+      }
+    });
+
+    // Periodic UI & audio meter tick while Interview Panel is open
+    setInterval(() => {
+      if (!active) return;
+      syncControls();
+    }, 150);
+
+    renderCutStrip();
+
+    window._studioInterview = {
+      onEnter() {
+        active = true;
+        syncControls();
+        startPreviewLoop();
+      },
+      onLeave() {
+        active = false;
+        stopPreviewLoop();
+      },
+      prepareRecordingStreams,
+      onRecordingStart,
+      onRecordingStop,
+      getState: () => ({ active, layout, programKind, hostKind, guestKind, slides: slides.map(s => s.id), cuts: liveCuts.length })
+    };
+  })();
+
     if(layoutMode==='desktop')reopenSaves();
     loadProfilePrefs(profileKey);
     loadLibrary();
@@ -19312,3 +22683,4 @@ function studioGold(api){
 <div id="hfxCreditLine" style="position:fixed;left:0;right:0;bottom:3px;z-index:40;text-align:center;font-size:10px;letter-spacing:.05em;color:rgba(255,255,255,.45);pointer-events:none;">© 2026 Architect Studio · Web development by HalifaxFX · Est. 2009</div>
 </body>
 </html>
+

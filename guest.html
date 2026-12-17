@@ -9,25 +9,85 @@ body{margin:4vh auto;padding:0 5%;max-width:760px;background:#111215;color:#faf8
 small{color:#eccd87;letter-spacing:.18em}
 video{background:#202127;width:100%;max-height:45vh;border-radius:14px;display:block}
 #self{max-height:32vh;object-fit:contain}
-.joined #self{width:32%;max-height:20vh}
+#stage{position:relative}
+.joined #stage{background:#090a0d;border-radius:12px;overflow:hidden;isolation:isolate}
+.joined #remote{object-fit:contain;height:min(58vh,430px);max-height:none}
+.joined #self{position:absolute;right:3%;bottom:calc(60px + env(safe-area-inset-bottom,0px));width:26%;max-height:26%;object-fit:cover;aspect-ratio:16/9;outline:2px solid #fff9;box-shadow:0 3px 12px #0009}
+#stage video{pointer-events:none}
+#viewTools{display:none}
+.joined #viewTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#191b1f}
+#viewTools button{font-size:14px;padding:9px 12px}
+#viewTools #expand{margin-left:auto}
+#hear:not([hidden]) ~ :is(#mute,#volume){display:none}
+#volume{min-width:45px;width:18%;accent-color:#efd49b}
+.joined #stage.expanded{position:fixed;inset:0;z-index:1000;width:100%;height:100%;height:100dvh;border-radius:0;display:flex;flex-direction:column}
+.joined #stage.expanded #remote{flex:1;min-height:0;height:0}
+#stage.expanded #viewTools{flex:none}
+#stage.expanded #self{max-width:32vh}
+#stage.expanded #self,.joined #self{bottom:calc(var(--tools,52px) + 12px)}
+body:has(#stage.expanded){overflow:hidden}
 button,a,select{display:inline-block;background:#efd49b;color:#191919;border:0;padding:13px 16px;border-radius:9px;font:600 16px system-ui}
 button:disabled{opacity:.48}
 button:enabled{cursor:pointer}
 #inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin:16px 0}
 label{font-size:14px;min-width:0}
 select{display:block;color:inherit;background:#26272d;width:100%;margin-top:5px}
-p{line-height:1.5}#status{color:#efd49b}#prepare{background:#35363d;color:white}
+p{line-height:1.5}#status{color:#efd49b}#prepare{background:#39db87;color:#062a19;font-weight:750}#prepare:hover:enabled{background:#65efa8}button:disabled{filter:grayscale(1)}
 </style>
 <small>ARCHITECT STUDIO</small><h1>Join your interview</h1>
 <p>Use headphones. Check your camera and microphone before joining. The host can start and stop recording once you join. Keep this page open until your original is saved on the host.</p>
-<video id="remote" playsinline autoplay controls hidden></video>
+<div id="stage">
+<video id="remote" playsinline autoplay disablepictureinpicture hidden></video>
 <video id="self" playsinline autoplay muted hidden aria-label="Your local preview"></video>
+<div id="viewTools">
+<button id="hear" hidden>Enable sound</button>
+<button id="mute" type="button">Mute sound</button>
+<input type="range" id="volume" min="0" max="1" value="1" step=".05" aria-label="Host volume">
+<button id="expand" type="button" aria-pressed="false">Fullscreen</button>
+</div>
+</div>
 <div id="inputs">
 <label>Camera<select id="camera" disabled><option value="">Allow access to list cameras</option></select></label>
 <label>Microphone<select id="mic" disabled><option value="">Allow access to list microphones</option></select></label>
 </div>
-<button id="prepare">Allow camera &amp; mic</button>
-<button id="join" disabled>Join interview</button> <button id="hear" hidden>Enable sound</button>
+<button id="prepare">Connect Camera</button>
+<button id="join" disabled>Join interview</button>
 <p id="status" role="status">Only you can see the preview until you join.</p>
 <div id="copies"></div>
-<script src="/guest-link.js"></script></html>
+<script src="/guest-link.js"></script>
+<script>
+(()=>{
+ const stage=document.getElementById('stage'), expand=document.getElementById('expand');
+ const remote=document.getElementById('remote'), mute=document.getElementById('mute'), volume=document.getElementById('volume');
+ const tools=document.getElementById('viewTools');
+ new ResizeObserver(()=>stage.style.setProperty('--tools',tools.offsetHeight+'px')).observe(tools);
+ const fullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ function display(on){
+   stage.classList.toggle('expanded',on);
+   expand.textContent=on?'Exit fullscreen':'Fullscreen';
+   expand.setAttribute('aria-pressed',String(on));
+ }
+ for(const event of ['fullscreenchange','webkitfullscreenchange']){
+   document.addEventListener(event,()=>display(fullscreen()===stage));
+ }
+ expand.onclick=async()=>{
+   if(fullscreen()===stage){
+     await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+   }else if(stage.classList.contains('expanded'))display(false);
+   else{
+     // Safari without element fullscreen keeps both videos in one viewport.
+     const enter=stage.requestFullscreen||stage.webkitRequestFullscreen;
+     display(true);
+     if(enter)try{await enter.call(stage)}catch{display(true)}
+   }
+ };
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!fullscreen())display(false)});
+ // An interrupted play() when the second track arrives can expose the fallback
+ // even after autoplay succeeds. Only offer Enable sound until playback starts.
+ remote.addEventListener('playing',()=>{document.getElementById('hear').hidden=true});
+ mute.onclick=()=>{remote.muted=!remote.muted};
+ volume.oninput=()=>{remote.volume=Number(volume.value);remote.muted=false};
+ remote.onvolumechange=()=>{volume.value=remote.volume;mute.textContent=remote.muted?'Unmute sound':'Mute sound'};
+})();
+</script>
+</html>

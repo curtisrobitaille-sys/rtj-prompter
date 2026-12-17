@@ -1,0 +1,9 @@
+{
+  "name": "rtj-prompter",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Architect Studio site + Interview Panel guest relay (Option A)",
+  "scripts": {
+    "start": "node interview-server.cjs"
+  }
+}

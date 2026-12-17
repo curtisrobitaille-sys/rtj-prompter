@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architect Studio · Guest</title>
+<style>
+[hidden]{display:none!important}
+body{margin:4vh auto;padding:0 5%;max-width:760px;background:#111215;color:#faf8f3;font:17px system-ui}
+small{color:#eccd87;letter-spacing:.18em}
+video{background:#202127;width:100%;max-height:45vh;border-radius:14px;display:block}
+#self{max-height:32vh;object-fit:contain}
+.joined #self{width:32%;max-height:20vh}
+button,a,select{display:inline-block;background:#efd49b;color:#191919;border:0;padding:13px 16px;border-radius:9px;font:600 16px system-ui}
+button:disabled{opacity:.48}
+button:enabled{cursor:pointer}
+#inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin:16px 0}
+label{font-size:14px;min-width:0}
+select{display:block;color:inherit;background:#26272d;width:100%;margin-top:5px}
+p{line-height:1.5}#status{color:#efd49b}#prepare{background:#35363d;color:white}
+</style>
+<small>ARCHITECT STUDIO</small><h1>Join your interview</h1>
+<p>Use headphones. Check your camera and microphone before joining. The host can start and stop recording once you join. Keep this page open until your original is saved on the host.</p>
+<video id="remote" playsinline autoplay controls hidden></video>
+<video id="self" playsinline autoplay muted hidden aria-label="Your local preview"></video>
+<div id="inputs">
+<label>Camera<select id="camera" disabled><option value="">Allow access to list cameras</option></select></label>
+<label>Microphone<select id="mic" disabled><option value="">Allow access to list microphones</option></select></label>
+</div>
+<button id="prepare">Allow camera &amp; mic</button>
+<button id="join" disabled>Join interview</button> <button id="hear" hidden>Enable sound</button>
+<p id="status" role="status">Only you can see the preview until you join.</p>
+<div id="copies"></div>
+<script src="/guest-link.js"></script></html>

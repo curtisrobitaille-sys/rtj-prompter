@@ -52,6 +52,7 @@ p{line-height:1.5}#status{color:#efd49b}#prepare{background:#39db87;color:#062a1
 </div>
 <button id="prepare">Connect Camera</button>
 <button id="join" disabled>Join interview</button>
+<p id="orientBanner" role="status" hidden style="padding:10px 14px;border-radius:10px;background:#2a2415;border:1px solid #d4a74a;color:#fce9b5;font-size:15px;margin:12px 0;"></p>
 <p id="status" role="status">Only you can see the preview until you join.</p>
 <div id="copies"></div>
 <script src="/guest-link.js"></script>
@@ -88,6 +89,61 @@ p{line-height:1.5}#status{color:#efd49b}#prepare{background:#39db87;color:#062a1
  mute.onclick=()=>{remote.muted=!remote.muted};
  volume.oninput=()=>{remote.volume=Number(volume.value);remote.muted=false};
  remote.onvolumechange=()=>{volume.value=remote.volume;mute.textContent=remote.muted?'Unmute sound':'Mute sound'};
+})();
+</script>
+<script>
+(()=>{
+  const params = new URLSearchParams(location.search);
+  const req = ['landscape','portrait','follow'].includes(params.get('orient')) ? params.get('orient') : 'landscape';
+  const banner = document.getElementById('orientBanner');
+  const selfVid = document.getElementById('self');
+  if (!banner || !selfVid) return;
+  let lastConstraintTrackId = '';
+
+  function renderOrient() {
+    if (req === 'follow') {
+      banner.hidden = true;
+      return;
+    }
+    const wantLabel = req === 'landscape' ? 'Landscape (sideways)' : 'Vertical (upright)';
+    const w = selfVid.videoWidth || 0, h = selfVid.videoHeight || 0;
+    if (!w || !h) {
+      banner.hidden = false;
+      banner.style.background = '#2a2415';
+      banner.style.borderColor = '#d4a74a';
+      banner.style.color = '#fce9b5';
+      banner.textContent = `Host requested ${wantLabel} — please orient your camera before joining.`;
+      return;
+    }
+    const actual = w >= h ? 'landscape' : 'portrait';
+    const actLabel = actual === 'landscape' ? 'Landscape' : 'Vertical';
+    if (actual === req) {
+      banner.hidden = false;
+      banner.style.background = '#12291c';
+      banner.style.borderColor = '#39db87';
+      banner.style.color = '#b8f7d6';
+      banner.textContent = `${actLabel} detected (${w}×${h}) ✓ Ready to join.`;
+    } else {
+      banner.hidden = false;
+      banner.style.background = '#332011';
+      banner.style.borderColor = '#f59e0b';
+      banner.style.color = '#fde68a';
+      banner.textContent = `Host requested ${wantLabel}, but your camera is currently ${actLabel} (${w}×${h}). Please rotate your device.`;
+    }
+    // Best-effort aspect constraint on new camera tracks (never throws/blocks)
+    const vt = selfVid.srcObject && selfVid.srcObject.getVideoTracks ? selfVid.srcObject.getVideoTracks()[0] : null;
+    if (vt && vt.id && vt.id !== lastConstraintTrackId && typeof vt.applyConstraints === 'function') {
+      lastConstraintTrackId = vt.id;
+      const ratio = req === 'landscape' ? 16 / 9 : 9 / 16;
+      vt.applyConstraints({ aspectRatio: { ideal: ratio } }).catch(() => {});
+    }
+  }
+  selfVid.addEventListener('loadedmetadata', renderOrient);
+  selfVid.addEventListener('resize', renderOrient);
+  window.addEventListener('orientationchange', () => setTimeout(renderOrient, 250));
+  window.addEventListener('resize', renderOrient);
+  renderOrient();
+  setInterval(()=>{if(!document.hidden)renderOrient()}, 1200);
 })();
 </script>
 </html>

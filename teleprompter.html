@@ -2611,7 +2611,6 @@
     position: relative;
     aspect-ratio: 16 / 9;
     width: 100%;
-    height: var(--mc-prog-h, auto);
     max-height: 76vh;
     background: #030504;
     border-radius: 8px;
@@ -2620,9 +2619,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-  .mc-program-canvas-wrap.custom-h {
-    aspect-ratio: auto;
   }
   #mcProgramCanvas {
     width: 100%;
@@ -2950,7 +2946,7 @@
 #studioShell .mc-program-canvas-wrap{border-radius:calc(var(--round)*.78);background:#070709;border:0;flex:none}
 .a-pgm{display:flex;position:absolute;inset:.84em .9em auto;justify-content:space-between;z-index:4;pointer-events:none;font-size:var(--sm);color:#e4e2de}
 .a-pgm span{background:#111114c9;border:1px solid #d9d7cc3b;border-radius:5px;padding:.23em .66em}
-#studioShell .mc-transport{font-size:var(--sm);border-top:1px solid var(--edge);margin:0 calc(-1 * var(--ip));padding:.75em var(--ip);gap:.5em;flex:1}
+#studioShell .mc-transport{font-size:var(--sm);border-top:1px solid var(--edge);margin:var(--ip) calc(-1 * var(--ip)) 0;padding:.75em var(--ip);gap:.5em;flex:1}
 #studioShell .mc-transport>div{gap:.48em!important}
 #studioShell .mc-transport .studio-btn,#studioShell .mc-transport .a-key{padding:0;min-width:2.1em;height:2.1em;border-radius:.36em;background:#28282c;color:#dedcd5}
 #studioShell .mc-timecode{font:520 clamp(14px,1.08vw,27px)/1.25 var(--mono);color:var(--gold);letter-spacing:-.045em}
@@ -3084,7 +3080,7 @@
  #studioShell .studio-check-list{gap:.29em}
  #studioShell [data-card-kind=info] .studio-card-body{padding:.58em .9em}
  #studioShell .mc-angle-vid-wrap{max-height:var(--mc-angle-h,16.3vh)}
- #studioShell .mc-program-canvas-wrap{max-height:var(--mc-prog-h,39.8vh)}
+ #studioShell .mc-program-canvas-wrap{max-height:39.8vh}
  #studioShell .mc-export-bar{padding:.6em var(--ip)}
  #studioShell .mc-angle-top{min-height:24px}
 }
@@ -3145,6 +3141,33 @@
 
 #studioShell .mc-program-card .mc-collapsible-body,#studioShell .mc-angles-card .mc-collapsible-body{gap:0!important}
 #studioShell .mc-collapsible-body .mc-h-resizer{min-height:8px;flex-shrink:0}
+/* In split view only the angle tiles set the row's natural height. The
+   picture yields to the controls, and excess rows scroll inside the grid. */
+@media (min-width:891px){
+  #studioShell #mcStageGrid:not(.angles-collapsed,.program-collapsed){
+    flex:0 1 auto;
+    grid-template-rows:minmax(0,1fr);
+    min-height:calc(var(--mc-program-ui,0px) + 80px);
+    max-height:calc(var(--mc-program-ui,0px) + var(--mc-picture-limit,100vh) + var(--ip));
+    & #mcProgramCard{grid-column:3;contain:size}
+    & .mc-collapsible-body{min-height:0}
+    & #mcAnglesCol{grid-auto-rows:max-content;max-height:calc(var(--mc-angle-rows,100vh) + var(--ip))}
+    & #mcProgramCanvasWrap{flex:0 1 auto;min-height:0;max-height:none}
+    & .mc-transport{flex:none}
+  }
+}
+/* Reserve the on-air badge height before the first tally appears. */
+@media (min-width:960px) and (min-aspect-ratio:181/100){
+  #studioShell #mcStageGrid:not(.angles-collapsed,.program-collapsed) #mcAnglesCard:not(.a-info-on) .mc-angle-top{
+    min-height:clamp(max(22px,2.1em),3.4vh,42px);
+  }
+}
+/* Leave room for both rows of meters on very short, wide displays. */
+@media (min-width:960px) and (max-height:800px) and (min-aspect-ratio:5/2){
+  #studioShell #mcStageGrid:not(.angles-collapsed,.program-collapsed) #mcAnglesCard:not(.a-info-on) .mc-angle-vid-wrap{
+    max-height:var(--mc-angle-h,15.5vh);
+  }
+}
 #studioShell #mcAudioReportBadge{text-align:center;font-size:.91em}
 #studioShell .a-master .a-led{mask-image:repeating-linear-gradient(90deg,#000 0 1.25%,transparent 1.25% 2.34%)}
 #studioShell #mcTakeGroupSel{min-width:7em!important}
@@ -3175,7 +3198,7 @@
   #studioShell #studioMulticamPane{--p:1.8vh;--ip:1.7vh}
   #studioShell .mc-banner{min-height:max(44px,7.4vh)}
   #studioShell #studioMulticamPane .studio-card-head{min-height:max(32px,4vh)}
-  #studioShell .mc-program-canvas-wrap{max-height:var(--mc-prog-h,41.6vh)}
+  #studioShell .mc-program-canvas-wrap{max-height:41.6vh}
   #studioShell .mc-angle-vid-wrap{max-height:var(--mc-angle-h,17.55vh)}
   #studioShell .mc-track-wrap{height:max(119px,20vh)}
   #studioShell .mc-export-bar{padding-block:.5em}
@@ -5232,7 +5255,7 @@ body.project-start #studioShell{display:grid!important;grid-template-columns:1fr
       <!-- Interactive Split Divider between Angle Monitors & Program Monitor -->
       <div class="mc-v-resizer" id="mcStageResizer" title="Drag left/right to resize Angle Monitors vs Program Monitor"></div>
 
-      <!-- Right: Program Monitor (1920x1080 30.000fps Master Timeline — Adjustable & Collapsible) -->
+      <!-- Right: Program Monitor (1920x1080 30.000fps Master Timeline — Auto-height & Collapsible) -->
       <div class="mc-program-card" id="mcProgramCard">
         <div class="studio-card-head" style="cursor:default;">
           <span>Program Monitor · 1920×1080 @ 30.00 fps</span>
@@ -5248,7 +5271,6 @@ body.project-start #studioShell{display:grid!important;grid-template-columns:1fr
           <span id="csBadge" hidden></span><canvas id="mcProgramCanvas" width="1920" height="1080"></canvas>
           <div id="mcSafeMargins" hidden style="position:absolute; inset:0; pointer-events:none; z-index:4;"><div title="Action Safe (90%)" style="position:absolute; inset:5%; border:1px solid rgba(255,255,255,.55);"></div><div title="Title Safe (80%)" style="position:absolute; inset:10%; border:1px solid rgba(255,210,63,.7);"></div><div style="position:absolute; left:50%; top:0; bottom:0; border-left:1px dashed rgba(255,255,255,.22);"></div><div style="position:absolute; top:50%; left:0; right:0; border-top:1px dashed rgba(255,255,255,.22);"></div></div>
         </div>
-        <div class="mc-h-resizer" id="mcProgramResizer" title="Drag up/down to resize Program Monitor height"></div>
         <div class="mc-transport">
           <div style="display:flex; align-items:center; gap:7px;">
             <button class="studio-btn" id="mcPlayBtn" type="button">▶ Play (Space)</button>
@@ -20730,7 +20752,7 @@ onmessage = ({ data }) => {
       });
     }
 
-    // Adjustable & Collapsible Multi-Cam Cards (Split-Width, Program/Angle Height Resizers, Collapse Toggles, Persistence)
+    // Adjustable & Collapsible Multi-Cam Cards (Split-Width, Angle Height, Auto Program Height, Collapse Toggles, Persistence)
     (() => {
       const MC_LAYOUT_KEY = 'archMcGoldV1';
       const stageGrid = document.getElementById('mcStageGrid');
@@ -20739,7 +20761,6 @@ onmessage = ({ data }) => {
       const progWrap = document.getElementById('mcProgramCanvasWrap');
       const timelineCard = document.getElementById('mcTimelineCard');
       const stageResizer = document.getElementById('mcStageResizer');
-      const progResizer = document.getElementById('mcProgramResizer');
       const anglesResizer = document.getElementById('mcAnglesResizer');
       const colAnglesBtn = document.getElementById('mcCollapseAnglesBtn');
       const colProgBtn = document.getElementById('mcCollapseProgBtn');
@@ -20747,7 +20768,7 @@ onmessage = ({ data }) => {
       const expandProgBtn = document.getElementById('mcExpandProgBtn');
       const resetMcLayoutBtn = document.getElementById('mcResetLayoutBtn');
 
-      let layout = { leftPct: 49.35, progH: 0, angleH: 0, anglesCol: false, progCol: false, tlCol: false };
+      let layout = { leftPct: 49.35, angleH: 0, anglesCol: false, progCol: false, tlCol: false };
       try {
         const raw = storeGet(MC_LAYOUT_KEY, '');
         if (raw) {
@@ -20771,15 +20792,6 @@ onmessage = ({ data }) => {
         if (colAnglesBtn) colAnglesBtn.textContent = layout.anglesCol ? '▸' : '▾';
         if (progCard) progCard.classList.toggle('mc-card-collapsed', !!layout.progCol);
         if (colProgBtn) colProgBtn.textContent = layout.progCol ? '▸' : '▾';
-        if (progWrap) {
-          if (layout.progH && layout.progH >= 160) {
-            progWrap.classList.add('custom-h');
-            progWrap.style.setProperty('--mc-prog-h', `${clamp(layout.progH, 160, 760)}px`);
-          } else {
-            progWrap.classList.remove('custom-h');
-            progWrap.style.removeProperty('--mc-prog-h');
-          }
-        }
         if (expandProgBtn) expandProgBtn.textContent = layout.anglesCol ? '⤡ Normal' : '⤢ Expand';
         if (timelineCard) timelineCard.classList.toggle('mc-card-collapsed', !!layout.tlCol);
         if (colTimelineBtn) colTimelineBtn.textContent = layout.tlCol ? '▸' : '▾';
@@ -20798,7 +20810,7 @@ onmessage = ({ data }) => {
       }
       if (resetMcLayoutBtn) {
         resetMcLayoutBtn.addEventListener('click', () => {
-          layout = { leftPct: 49.35, progH: 0, angleH: 0, anglesCol: false, progCol: false, tlCol: false };
+          layout = { leftPct: 49.35, angleH: 0, anglesCol: false, progCol: false, tlCol: false };
           applyMcLayout();
           saveMcLayout();
           showToast('Multi-Cam layout reset.');
@@ -20832,31 +20844,33 @@ onmessage = ({ data }) => {
         stageResizer.addEventListener('pointercancel', endV);
       }
 
-      if (progResizer && progWrap) {
-        let drag = false, pid = null, startY = 0, startH = 0;
-        progResizer.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          drag = true; pid = e.pointerId;
-          startY = e.clientY;
-          startH = progWrap.getBoundingClientRect().height || 360;
-          progResizer.classList.add('active');
-          try { progResizer.setPointerCapture(pid); } catch (err) {}
-        });
-        progResizer.addEventListener('pointermove', (e) => {
-          if (!drag || e.pointerId !== pid) return;
-          layout.progH = clamp(Math.round(startH + (e.clientY - startY)), 160, 760);
-          applyMcLayout();
-        });
-        const endP = (e) => {
-          if (!drag || e.pointerId !== pid) return;
-          drag = false;
-          progResizer.classList.remove('active');
-          try { progResizer.releasePointerCapture(pid); } catch (err) {}
-          pid = null;
-          saveMcLayout();
+      // Cap long angle lists at a full 16:9 picture plus the actual controls.
+      // Observe the fixed rows, never the shrinking picture or the stage itself.
+      if (stageGrid && progCard && progWrap && typeof ResizeObserver !== 'undefined') {
+        const transport = progCard.querySelector('.mc-transport');
+        const trims = transport.nextElementSibling;
+        const first = document.getElementById('mcTile1');
+        const third = document.getElementById('mcTile3');
+        const fitProgram = () => {
+          const picture = progWrap.getBoundingClientRect();
+          if (!picture.width) return;
+          // Keep the two initial rows stable when a take adds more angles.
+          const row1 = first.getBoundingClientRect(), row2 = third.getBoundingClientRect();
+          if (row1.height && row2.height) {
+            stageGrid.style.setProperty('--mc-angle-rows', (row2.bottom - row1.top) + 'px');
+          }
+          const last = trims.hidden ? transport : trims;
+          const ui = last.getBoundingClientRect().bottom - progCard.getBoundingClientRect().top
+            - picture.height + progCard.clientTop;
+          stageGrid.style.setProperty('--mc-program-ui', Math.ceil(ui) + 'px');
+          stageGrid.style.setProperty('--mc-picture-limit', picture.width * 9 / 16 + 'px');
         };
-        progResizer.addEventListener('pointerup', endP);
-        progResizer.addEventListener('pointercancel', endP);
+        // An already populated editor must fit on reveal, before its first resize delivery.
+        const editor = document.getElementById('studioMulticamPane');
+        new MutationObserver(fitProgram).observe(editor, { attributes: true, attributeFilter: ['style'] });
+        const sizes = new ResizeObserver(fitProgram);
+        [progCard.querySelector('.studio-card-head'), transport, trims, first, third].forEach(el => sizes.observe(el));
+        fitProgram();
       }
 
       if (anglesResizer && anglesCard) {
